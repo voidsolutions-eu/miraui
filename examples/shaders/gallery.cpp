@@ -1,6 +1,8 @@
 #include "gallery.h"
 
 #include <shaders/aurora.h>
+#include <shaders/burn.h>
+#include <shaders/crumble.h>
 #include <shaders/dots.h>
 #include <shaders/lens.h>
 #include <shaders/neon.h>
@@ -9,8 +11,10 @@
 #include <shaders/shine.h>
 #include <shaders/spotlight.h>
 #include <shaders/stripes.h>
+#include <shaders/wave.h>
 
-// what a shader can do in CelosUI: be the background of the window, fill the widgets and text, draw a picture, bend what's behind it.
+// what a shader can do in CelosUI: be the background of the window, fill the widgets and text, draw a picture, bend what's behind it,
+// lead from one look of the window to another.
 // save one of the files in shaders/ while a debug build runs and the window shows the change
 
 using namespace celosia;
@@ -19,6 +23,25 @@ static t_rect tile(float height) { // room for a shader as wide as the groupbox
 	const t_vec2 min = core::cursor(), size(core::available().x - style::general::padding.x, height * style::scale);
 	core::layout(size);
 	return t_rect(min, min + size);
+}
+
+static void other_theme(const effects::t_fill& shader, float seconds) { // it leads there
+	static bool light = false;
+	light = !light;
+	style::themes::set(light ? style::themes::light : style::themes::dark);
+	ui::transition(shader, seconds);
+}
+
+static void themes_line() {
+	const auto place = [] { return core::in_window(core::last.rect).center() / ui::size; }; // the button's, 0 to 1 across the window
+	if (widgets::button("Burn"))
+		other_theme(shaders::burn{ .from = place() }, 1.f);
+	core::same_line();
+	if (widgets::button("Wave"))
+		other_theme(shaders::wave{ .from = place() }, 1.f);
+	core::same_line();
+	if (widgets::button("Crumble"))
+		other_theme(shaders::crumble{}, 1.2f);
 }
 
 static void widgets_box() {
@@ -40,6 +63,7 @@ static void widgets_box() {
 	widgets::toggle("Toggle", &on);
 	widgets::slider_float("Slider", &value, 0.f, 100.f, "%.0f");
 	widgets::segmented("Choices", &picked, choices, count(choices));
+	themes_line();
 	render::groupbox::end();
 }
 

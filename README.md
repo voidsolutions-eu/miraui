@@ -903,9 +903,10 @@ effects::as_code(fill);                 // "shaders::plasma{ .speed = 2.f }"
 | `right_to_left` | 1 in a UI that goes from right to left. The shader isn't mirrored then, `lerp(uv.x, 1.0 - uv.x, right_to_left)` is for one that begins at a side |
 | `image(uv)` | the picture it's given: `shaders::ripple{ .image = resources::images::get("test").texture }` |
 | `behind(uv)` | what's drawn under it. `.reach` is how far past its edges it looks, less is cheaper |
+| `before(uv)` | what the window looked like before, for [`ui::transition()`](#from-one-look-to-the-next) |
 | `rounded_rect_distance()`, `coverage()`, `dither()` | see `ui/shaders/effect.hlsli` |
 
-Pictures can have names: `parameter(image, photo, none)` is `.photo` in C++ and read with `photo(uv)`. A shader has up to two, or one and `behind()`. What it returns is blended by its alpha, except with `behind()`, where it takes the place of what's there. One that uses `time` keeps the window drawing while it shows, the others don't, and a line like `parameter(float, fps, 30)` says how often.
+Pictures can have names: `parameter(image, photo, none)` is `.photo` in C++ and read with `photo(uv)`. A shader has up to two, `behind()` and `before()` count as one each. What it returns is blended by its alpha, except with `behind()`, where it takes the place of what's there. One that uses `time` keeps the window drawing while it shows, the others don't, and a line like `parameter(float, fps, 30)` says how often.
 
 **Around its shape:** with a parameter called `outside` a shader draws that far past its shape too, for a glow, a shadow or a ring. A widget filled with one leaves out its own border and glow. It may leave the panel it's in, but not where the panel cuts off the shape itself, like one that's scrolled halfway out.
 ```hlsl
@@ -927,9 +928,36 @@ core::drawlist()->circle(center, radius, t_color(255, 255, 255), 6.f);
 effects::end(core::drawlist());
 ```
 
-**Debug builds reload it.** Save the file, or one it includes, while the app runs and the window shows the change. That goes for its parameters too, a new one or another default doesn't need a build, F12 has them all [to try out](#tools). Only the struct in C++ gets them with the next one. A mistake shows in the window with the line it's in, and the last version that worked stays. Release builds have nothing of this in them, and `-DCELOSUI_SHADER_RELOAD=OFF` turns it off for debug builds.
+### From one look to the next
+`ui::transition()` keeps a picture of the window as it is, and a shader leads from there to what the window shows from now on. That can be anything, another theme, tab or page:
+```cpp
+if (widgets::button("Night")) {
+    const t_vec2 from = core::in_window(core::last.rect).center() / ui::size; // the button, 0 to 1 across the window
+    ui::transition(shaders::burn{ .from = from }, 0.8f);
+    style::themes::set(style::themes::dark);
+}
+```
+```hlsl
+parameter(float, progress, 0.0) // goes from 0 to 1 in those 0.8 seconds
 
-`examples/shaders/` (`build/celos_shaders`) is a gallery to start from: light curtains as the background, buttons lit up by the mouse, one with a light running around it, stripes, a grid of dots, a light that slides over text, a picture under water, a glass lens and a picture pressed into glass. `celosui_benchmark --shaders` lists what each shader costs the GPU.
+float4 effect_main(float2 uv, float2 pixel)
+{
+    return uv.x < progress ? behind(uv) : before(uv); // the new picture comes in from the left
+}
+```
+![fire leads from the dark theme to the light one](assets/preview_transition.jpg)
+
+* It's drawn over everything, popups too, and everything can be used meanwhile. What eases by itself, like a theme's colors, is there at once under it.
+* Another one that begins before the first is done starts with what the window shows by then.
+* A third argument is the part of the window it's for, a card that turns or a page next to a list. It's all of it without one.
+* With less motion, or when the window hasn't shown anything yet, there's just the new look.
+
+The one in the picture is `burn.hlsl` in `examples/shaders/shaders/`, `wave.hlsl` and `crumble.hlsl` are next to it.
+
+### Changing a shader while the app runs
+Debug builds reload a shader. Save its file, or one it includes, while the app runs and the window shows the change. That goes for its parameters too, a new one or another default doesn't need a build, F12 has them all [to try out](#tools). Only the struct in C++ gets them with the next one. A mistake shows in the window with the line it's in, and the last version that worked stays. Release builds have nothing of this in them, and `-DCELOSUI_SHADER_RELOAD=OFF` turns it off for debug builds.
+
+`examples/shaders/` (`build/celos_shaders`) is a gallery to start from: light curtains as the background, buttons lit up by the mouse, one with a light running around it, stripes, a grid of dots, a light that slides over text, a picture under water, a glass lens, a picture pressed into glass, and fire, a wave and falling grains that lead from one theme to the other. `celosui_benchmark --shaders` lists what each shader costs the GPU.
 
 The built-in ones in `ui/shaders/` bring their own `main()` and share one set of constants (`effects::t_constants`), `celosui_add_shader(app file.hlsl OWN_MAIN)` takes such a file. In `cUI.vcxproj` it says what it uses, `<Uses>0</Uses>` or `<Uses>uses_backdrop</Uses>`.
 
