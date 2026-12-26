@@ -34,6 +34,7 @@ namespace celosia::lists {
 		int averaged = 0;       // how many rows the estimate is the average of
 		int columns = 0;        // how many there are in a row
 		std::vector<t_built> built; // in its last frame
+		double last_used = 0.0;
 
 		// what the ids in a row come from. where it is, up to the first time that one gets another place: from then on they keep theirs, so what
 		// a row has open and where the keyboard is go along with it

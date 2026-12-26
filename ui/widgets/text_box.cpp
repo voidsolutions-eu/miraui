@@ -878,11 +878,7 @@ namespace {
         }
     };
 
-    double checked = 0.0;
     void forget() { // the states of boxes that are gone
-        if (ui::time - checked < 10.0)
-            return;
-        checked = ui::time;
         std::erase_if(states, [](const auto& entry) { return ui::time - entry.second.last_used > keep; });
     }
 }
@@ -1013,7 +1009,7 @@ static widgets::t_text_result edit_text(const char* label, std::string* text, in
     state.read_only = options.read_only;
     state.password = options.password;
     state.drawn = core::frame();
-    forget();
+    core::once_a_second(forget);
     const t_vec2 text_min = area ? surface->cursor_start : frame.min + padding;
     const float text_width = grows ? room - (state.scrolls ? style::scrollbar::width : 0.f) : area ? surface->work.width() : frame.width() - padding.x * 2.f;
     t_editor editor{ id, state, *text, options, area, font, full(text_width), line_height, from_right };
@@ -1459,4 +1455,4 @@ bool celosia::widgets::number(const char* label, int* v, int min, int max, int s
         [](std::string& out, int value) { out = std::to_string(value); });
 }
 
-static const celosia::ui::t_kept kept(states, to_put_in, typed_last, checked, formatted_given, typing, showing, formatted, typing_in, typing_frame);
+static const celosia::ui::t_kept kept(states, to_put_in, typed_last, formatted_given, typing, showing, formatted, typing_in, typing_frame);

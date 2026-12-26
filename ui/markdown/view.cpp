@@ -10,7 +10,6 @@ using namespace celosia::markdown;
 namespace {
     std::unordered_map<t_id, t_view> views;
     const double keep = 10.0; // seconds one that isn't drawn stays, a list has many of them
-    double checked = 0.0;
 
     struct t_selection {
         t_id view = 0;
@@ -26,9 +25,6 @@ namespace {
     std::string said; // only for as long as it's being put together
 
     void forget() {
-        if (ui::time - checked < 1.0)
-            return;
-        checked = ui::time;
         std::erase_if(views, [](const auto& entry) { return ui::time - entry.second.last_used > (entry.first == selection.view ? 600.0 : keep); });
     }
 
@@ -411,7 +407,7 @@ namespace {
 }
 
 t_view& celosia::markdown::view(t_id id, e_shows shows) {
-    forget();
+    core::once_a_second(forget);
     auto found = views.find(id);
     if (found != views.end() && found->second.shows != shows) { // an app can use the same label for code first and then for what changed in it
         views.erase(found);
@@ -529,4 +525,4 @@ void celosia::markdown::read_code(t_view& view, int block) {
     view.parts.resize(at);
 }
 
-static const celosia::ui::t_kept kept(views, checked, selection);
+static const celosia::ui::t_kept kept(views, selection);

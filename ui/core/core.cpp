@@ -1,4 +1,5 @@
 #include "../ui.h"
+#include "forget.h"
 #include <algorithm>
 #include <tuple>
 #include <unordered_set>
@@ -22,7 +23,13 @@ static std::vector<t_surface*> stack;              // surfaces being filled, the
 static std::vector<t_surface*> roots, roots_last;  // windows and popups in the order they were begun, this frame and last
 static int frame_count = 0;
 static t_typeface* default_font = nullptr;
-static std::unordered_map<t_id, uint64_t> values; // see keep()
+struct t_kept_bytes {
+	uint64_t bytes = 0;
+	double last_used = 0.0;
+};
+static std::unordered_map<t_id, t_kept_bytes> values; // see keep()
+static double looked = 0.0; // for what isn't there anymore
+static std::vector<void (*)()> looks; // and what else does then
 
 // a ui from the right, see core.h. shared.turned while something in it stays from the left
 static bool from_right = false;  // this frame's ui::right_to_left
@@ -514,6 +521,22 @@ static void add_to_draw_data(t_surface* s) {
 		add_to_draw_data(child);
 }
 
+static void forget() { // what isn't there anymore, the items of a tab that isn't open for example
+	using namespace celosia;
+	const auto gone = [](const auto& one) { return ui::time - one.last_used > animations::forget_after; };
+	std::erase_if(animations::values, [&](const auto& entry) { return gone(entry.second); });
+	for (const auto& entry : surfaces) // they keep where they're scrolled to, their draw lists let go of their memory
+		if (entry.second->drawlist.vertices.has_memory() && gone(*entry.second))
+			entry.second->drawlist.free();
+	core::forget_oldest(surfaces, 1000, [](const std::unique_ptr<t_surface>& s) { return s->last_used; });
+	core::forget_oldest(values, 10000, [](const t_kept_bytes& value) { return value.last_used; });
+}
+
+void celosia::core::once_a_second(void (*f)()) {
+	if (std::find(looks.begin(), looks.end(), f) == looks.end())
+		looks.push_back(f);
+}
+
 void celosia::core::end_frame() {
 	widgets::draw_over();
 	if (widgets::drag::ends && !trial)
@@ -578,10 +601,11 @@ void celosia::core::end_frame() {
 		mirror();
 	roots_last = roots;
 
-	for (auto& entry : surfaces) { // what hasn't been drawn for a while keeps its scroll, its draw list lets go of its memory
-		t_surface* s = entry.second.get();
-		if (s->frame < frame_count && s->drawlist.vertices.has_memory() && ui::time - s->last_used > animations::forget_after)
-			s->drawlist.free();
+	if (!trial && ui::time - looked >= 1.0) {
+		looked = ui::time;
+		forget();
+		for (void (*const f)() : looks)
+			f();
 	}
 	if (costs::counting)
 		costs::built();
@@ -1084,13 +1108,15 @@ bool celosia::core::activated(t_id id) { return active_id == id && active_frame 
 bool celosia::core::only_pressed() { return active() == 0 || !(active_flags & (item_text | item_moves)); }
 void celosia::core::keeps_mouse() { active_flags |= item_moves; }
 void celosia::core::let_go() { active_id = void_id; }
-void celosia::core::keep_bytes(t_id id, uint64_t bytes) { values[id] = bytes; }
+void celosia::core::keep_bytes(t_id id, uint64_t bytes) { values[id] = { bytes, ui::time }; }
 
 bool celosia::core::kept_bytes(t_id id, uint64_t* bytes) {
 	const auto it = values.find(id);
-	if (it != values.end())
-		*bytes = it->second;
-	return it != values.end();
+	if (it == values.end())
+		return false;
+	it->second.last_used = ui::time;
+	*bytes = it->second.bytes;
+	return true;
 }
 void celosia::core::hover(t_id id) { hovered_id = id; }
 
@@ -1281,5 +1307,5 @@ void celosia::core::begin_popup() {
 
 void celosia::core::end_popup() { popup_depth--; }
 
-static const celosia::ui::t_kept surfaces_kept(data, surfaces, stack, roots, roots_last, frame_count, default_font, values, from_right, width, active_id, active_alive, active_frame, active_flags, active_glides, active_from, hovered_id, text_clicked, hovered, wheel_target, scrolled, scrolled_to_side, popups, popup_depth, scratch, scratch_used, measures, last_before, celosia::core::over, celosia::core::trials);
+static const celosia::ui::t_kept surfaces_kept(data, surfaces, stack, roots, roots_last, frame_count, default_font, values, looked, from_right, width, active_id, active_alive, active_frame, active_flags, active_glides, active_from, hovered_id, text_clicked, hovered, wheel_target, scrolled, scrolled_to_side, popups, popup_depth, scratch, scratch_used, measures, last_before, celosia::core::over, celosia::core::trials);
 static const celosia::ui::t_kept keyboard_kept(focusables, focus_id, focus_from, focus_level, focus_visible, focus_default, focus_default_level, focus_next, activate_id, pressed_id, pressed_by_key, edit_id, edit_cursor, edit_cursor_set, last_place, take_next, taken, keys_taken, paging, paged_to, ring, ring_goal, ring_on, ring_alpha);

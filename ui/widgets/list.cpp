@@ -1,4 +1,5 @@
 #include "../ui.h"
+#include "../core/forget.h"
 #include "../layout/glides.h"
 #include "list.h"
 #include <algorithm>
@@ -104,6 +105,8 @@ bool celosia::lists::build(const char* label, int all, void (*fill)(void* data, 
     }
     const t_id list_id = core::id(label);
     t_list& l = all_lists[list_id];
+    l.last_used = ui::time;
+    core::once_a_second([] { core::forget_oldest(all_lists, 100, [](const t_list& list) { return list.last_used; }); });
     if (order)
         all = order->begin(l, list_id);
     l.count(all);

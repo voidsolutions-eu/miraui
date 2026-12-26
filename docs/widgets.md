@@ -10,7 +10,7 @@ widgets::color_edit("Color", color);               // float[4]
 widgets::image("cover", { 0, 0 }, 8.f);            // 0, 0 is the picture's own size, 8 how round its corners are
 widgets::text("Ready");
 ```
-Two with the same text need something to tell them apart: what's after a `##` isn't shown, `"Delete##2"`, and `core::push_id(i)` up to `core::pop_id()` is for all of them in a loop. There's also `progress()`, `spinner()`, `segmented()`, `underline_tabs()`, `icon_button()`, `swatches()`, `paragraph()` and more in `ui/widgets/widgets.h`. `examples/widgets/` (`build/celos_widgets`) shows most of them.
+Two with the same text need something to tell them apart: what's after a `##` isn't shown, `"Delete##2"`, and `core::push_id(i)` up to `core::pop_id()` is for all of them in a loop. What a widget remembers goes by that name, where it's scrolled to for example, and is still there when it comes back. Of thousands that don't only the last ones are remembered, so a name can be anything. There's also `progress()`, `spinner()`, `segmented()`, `underline_tabs()`, `icon_button()`, `swatches()`, `paragraph()` and more in `ui/widgets/widgets.h`. `examples/widgets/` (`build/celos_widgets`) shows most of them.
 
 A groupbox has some of them on a panel with a title, see [An app](app.md):
 ```cpp

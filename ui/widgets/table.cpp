@@ -1,4 +1,5 @@
 #include "../ui.h"
+#include "../core/forget.h"
 #include "table_columns.h"
 #include "table_rows.h"
 #include <algorithm>
@@ -56,7 +57,8 @@ namespace {
     class t_table : t_remembered {
     public:
         t_table_result build(const char* label, const t_table_source& source, const t_table_options& options);
-        void rest(); // when it wasn't built for a while
+        double seen = 0.0; // when it was built last
+        void rest(); // once that's a while ago
         float below() const { return columns.width() > view ? style::scrollbar::width : 0.f; } // the bar there takes up
     private:
         using t_one = t_shown_columns::t_one;
@@ -115,7 +117,7 @@ namespace {
         std::vector<int> find_in;
 
         t_shown_rows rows;
-        double seen = 0.0; // when it was built last, below 0 once it rests
+        bool rests = false;
     };
 }
 static std::unordered_map<t_id, t_table> tables;
@@ -1106,7 +1108,7 @@ void t_table::bar_below(const t_rect& rect) { // like core::scrollbar(), for wha
 
 t_table_result t_table::build(const char* label, const t_table_source& from, const t_table_options& with) {
     const std::optional<t_remembered> before = core::trial ? std::optional(static_cast<const t_remembered&>(*this)) : std::nullopt; // nobody sees this frame, so nothing is remembered of it
-    seen = ui::time;
+    seen = ui::time, rests = false;
     source = &from, options = &with;
     result = {};
     id = core::id(label), body_id = hash("##rows", id);
@@ -1199,10 +1201,10 @@ t_table_result t_table::build(const char* label, const t_table_source& from, con
 }
 
 void t_table::rest() { // what it knows about a million rows is a lot of memory
-    if (seen < 0.0 || ui::time - seen < 60.0)
+    if (rests || ui::time - seen < 60.0)
         return;
     rows.let_go();
-    seen = -1.0;
+    rests = true;
 }
 
 t_table_result celosia::widgets::table(const char* label, const t_table_source& source, const t_table_options& options) {
@@ -1211,9 +1213,10 @@ t_table_result celosia::widgets::table(const char* label, const t_table_source& 
         core::layout(t_vec2(whole(core::room().x), height_of(source, options, row_height_of(source, options), known != tables.end() ? known->second.below() : 0.f)));
         return {};
     }
-    ui::after_frames([] {
+    core::once_a_second([] {
         for (auto& [id, one] : tables)
             one.rest();
+        core::forget_oldest(tables, 100, [](const t_table& table) { return table.seen; });
     });
     return tables[core::id(label)].build(label, source, options);
 }

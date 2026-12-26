@@ -1,4 +1,5 @@
 #include "../ui/testing/testing.h"
+#include "../ui/core/forget.h"
 #include "../ui/effects/source.h"
 #include "../ui/resources/breaks.h"
 #include "../ui/resources/shaping.h"
@@ -4879,6 +4880,95 @@ static void whole_windows() { // window::begin() and window::page()
     accessibility::listen(false);
 }
 
+static void gone_for_good() { // an app that makes its names out of something new every time doesn't need more and more memory
+    std::unordered_map<t_id, double> all;
+    const auto forget = [&all] { core::forget_oldest(all, 10, [](double used) { return used; }); };
+    ui::t_state other;
+    {
+        ui::within in(other);
+        ui::time = 100.0;
+        for (int i = 0; i < 19; i++)
+            all[1 + i] = i;
+        forget();
+        const bool all_there = all.size() == 19;
+        all[20] = 19.0;
+        forget();
+        const bool newest = all.size() == 10 && all.contains(20) && all.contains(11) && !all.contains(10);
+        for (int i = 0; i < 100; i++)
+            all[100 + i] = 95.0;
+        forget();
+        report("", all_there && newest && all.size() == 100, "of many the last ones are remembered, and all that were there a moment ago");
+        ui::time = 200.0;
+        all[1] = 100.0;
+        forget();
+        report("", all.size() == 1 && all.contains(1), "as many as that at the same time are forgotten together");
+    }
+
+    accessibility::reduced_motion = accessibility::on;
+    accessibility::listen(true);
+    static bool shows;
+    static int others;
+    static t_id one;
+    static std::vector<t_id> gone; // the others
+    shows = true, others = 0, gone.clear();
+    static const auto area = [](const char* name) {
+        scroll_area::begin(name, t_vec2(200.f, 60.f));
+        const t_id id = core::surface()->id;
+        scroll_area::begin("in it", t_vec2(180.f, 30.f));
+        scroll_area::end();
+        for (int i = 0; i < 20; i++)
+            widgets::text("a line");
+        scroll_area::end();
+        return id;
+    };
+    static const auto draw = [] {
+        window::begin();
+        if (shows)
+            one = area("one");
+        for (int i = 0; i < others; i++) {
+            core::push_id((int)gone.size());
+            gone.push_back(area("another"));
+            core::pop_id();
+        }
+        window::end();
+    };
+    testing::t_app app(+draw);
+    app.wheel("a line", -2.f);
+    double scrolled = 0.0, now = 0.0;
+    app.use([&] { scrolled = core::find(one)->scroll; });
+    const auto among = [&](int frames) { // ten others in each
+        shows = false, others = 10;
+        app.frames(frames);
+        others = 0;
+        app.wait(20.0);
+        int left = 0;
+        app.use([&] { left = (int)std::count_if(gone.begin(), gone.end(), [](t_id id) { return core::find(id); }); });
+        shows = true;
+        app.settle();
+        app.use([&] { now = core::find(one)->scroll; });
+        return left;
+    };
+    const int few = among(40);
+    report("", scrolled > 0.0 && now == scrolled && few == 400, "a scroll area is where it was left after a while, and after hundreds of others");
+    const int many = among(300);
+    report("", now == 0.0 && many >= 400 && many < 1000, "of thousands only the last ones are remembered");
+    app.use([] {
+        for (int i = 0; i < 30000; i++)
+            core::keep(hash("a value", i), i);
+    });
+    app.wait(5.0);
+    app.use([] { core::keep(hash("a new value"), 1); });
+    app.wait(10.0);
+    app.use([] {
+        int left = 0;
+        for (int i = 0; i < 30000; i++)
+            left += core::kept(hash("a value", i), -1) == i;
+        report("", left == 0 && core::kept(hash("a new value"), 0) == 1, "and so it is with what widgets keep");
+    });
+    accessibility::reduced_motion = accessibility::follow_system;
+    accessibility::listen(false);
+}
+
 static void several_windows() { // off-screen, tests/window.cpp has real ones
     accessibility::reduced_motion = accessibility::on;
     accessibility::listen(true);
@@ -5396,6 +5486,7 @@ int main(int argc, char** argv) {
     if (!from_the_right)
         ::from_the_right();
     whole_windows();
+    gone_for_good();
     several_windows();
     whose_drawing();
     made_by_an_app();

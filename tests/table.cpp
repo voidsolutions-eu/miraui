@@ -1061,12 +1061,19 @@ static void out_of_sight() { // for a while
     start(20000);
     options.version = 1; // so nobody looks for changes in them
     static bool shows;
-    shows = true;
+    static int others;
+    shows = true, others = 0;
     t_page app([] {
         window::begin("page", t_vec2(0.f, 0.f), ui::size);
         widgets::button("Something else");
         if (shows)
             widgets::table("Files", files, { { "Name", [](const t_file& file) -> const std::string& { asked++; return file.name; } } }, options);
+        static const std::vector<t_file> few = some_files(3);
+        for (int i = 0; i < others; i++) {
+            core::push_id(i);
+            widgets::table("Others", few, { { "Name", &t_file::name } });
+            core::pop_id();
+        }
         window::end();
     });
     app.click(column("Name"));
@@ -1087,6 +1094,16 @@ static void out_of_sight() { // for a while
     const int late = away(70.0);
     check(same && late - soon > 15000, "what's known about the rows of a table that isn't there anymore doesn't take up memory forever");
     check(app.first() == first && app.rows()[3]->state & accessibility::state_picked && app.value(column("Name")) == "Descending", "it comes back the way it was");
+    const auto among = [&](int count) { // that many others are there after it
+        shows = false, others = count;
+        app.frames(2);
+        others = 0;
+        app.wait(15.0);
+        shows = true;
+        app.settle();
+        return app.value(column("Name"));
+    };
+    check(among(50) == "Descending" && among(300).empty(), "but not once hundreds of others were there after it");
 }
 
 static void sorted_by_the_app() {

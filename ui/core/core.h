@@ -117,6 +117,7 @@ namespace celosia::core {
 	void hover(t_id id); // hovered whatever button() said, for one dragged outside of itself (the scrollbar)
 
 	// what items remember between frames, by an id. a number, a position or something as small
+	void once_a_second(void (*f)()); // f is called about that often after a frame, by parts of celosui that an app may not have: to let go of what isn't there anymore, see forget.h
 	void keep_bytes(t_id id, uint64_t bytes);
 	bool kept_bytes(t_id id, uint64_t* bytes);
 	template<class T> void keep(t_id id, const T& value) {

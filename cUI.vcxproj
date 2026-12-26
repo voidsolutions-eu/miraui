@@ -495,6 +495,7 @@
     <ClInclude Include="ui\core\core.h" />
     <ClInclude Include="ui\core\costs.h" />
     <ClInclude Include="ui\core\drawing.h" />
+    <ClInclude Include="ui\core\forget.h" />
     <ClInclude Include="examples\demo\demo.h" />
     <ClInclude Include="examples\demo\sigil.h" />
     <ClInclude Include="examples\demo\press.h" />

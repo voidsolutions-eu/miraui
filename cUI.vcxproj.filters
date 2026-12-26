@@ -757,6 +757,9 @@
     <ClInclude Include="ui\core\drawing.h">
       <Filter>Header Files</Filter>
     </ClInclude>
+    <ClInclude Include="ui\core\forget.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
     <ClInclude Include="ui\accessibility\accessibility.h">
       <Filter>Header Files</Filter>
     </ClInclude>
