@@ -23,6 +23,8 @@ says(wrong.hlsl 5 "there's a parameter called a already" "parameter(float, a, 1.
 says(wrong.hlsl 1 "it's parameter(image, photo, none)" "parameter(image, photo, test)\n${main}")
 says(wrong.hlsl 1 "it's parameter(pixels, outside, 12)" "parameter(float, outside, 12)\n${main}")
 says(wrong.hlsl 1 "a shader can have two pictures" "parameter(image, a, none)\nparameter(image, b, none)\nparameter(image, c, none)\n${main}")
+says(wrong.hlsl 1 "behind() and before() are one each" "parameter(image, a, none)\nfloat4 effect_main(float2 uv, float2 pixel) { return behind(uv) + before(uv); }\n")
+says(wrong.hlsl 2 "before is something every shader has" "\nparameter(float, before, 1.0)\n${main}")
 
 file(WRITE ${FOLDER}/parts/a.hlsli "// a\n#include \"b.hlsli\"\n")
 file(WRITE ${FOLDER}/parts/b.hlsli "\n\nparameter(float2, b)\n")

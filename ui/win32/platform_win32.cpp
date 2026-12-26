@@ -270,7 +270,7 @@ bool celosia::platform::open_window(const char* title, t_vec2 pos, t_vec2 size, 
 }
 
 void celosia::platform::close_window() {
-    celosia_win32::effect_renderer::destroy_backdrop();
+    celosia_win32::effect_renderer::destroy_window();
     celosia_win32::d3d::destroy_frames();
     if (!hwnd)
         return;
@@ -515,7 +515,7 @@ static void destroy_device() { // with everything on it
     celosia_win32::renderer::destroy();
     celosia_win32::effect_renderer::destroy();
     celosia::windows::each([] {
-        celosia_win32::effect_renderer::destroy_backdrop();
+        celosia_win32::effect_renderer::destroy_window();
         celosia_win32::d3d::destroy_frames();
     });
     celosia_win32::d3d::destroy_device();

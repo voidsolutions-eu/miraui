@@ -25,7 +25,7 @@ void celosia::animations::functions::tab_switch() {
 		debug::log("tab switch animation activated");
 	}
 
-	if (accessibility::less_motion) {
+	if (accessibility::less_motion || at_once > 0) {
 		fading_out = false;
 		progress = 0.f;
 		ui::tab_current = ui::tab_active;

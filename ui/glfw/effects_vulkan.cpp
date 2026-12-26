@@ -44,6 +44,15 @@ static_assert(constants_range <= 16384 && celosia::effects::t_fill::max_floats *
 
 static VkDescriptorSet backdrop_set = VK_NULL_HANDLE; // what the blur is drawn with, null when there was no memory for it
 
+namespace {
+    struct t_before { // see platform::keep_frame()
+        celosia_glfw::vulkan::t_image image;
+        VkDescriptorPool pool = VK_NULL_HANDLE;
+        VkDescriptorSet set = VK_NULL_HANDLE;
+    };
+}
+static t_before before;
+
 static t_pipeline make_pipeline(const void* code, size_t size, bool blend = true, bool covers = false) {
     t_pipeline out;
     out.result = celosia_glfw::renderer::create_pipeline(&out.handle, code, size, blend, covers);
@@ -237,8 +246,54 @@ void celosia_glfw::effect_renderer::create_backdrop() {
     }
 }
 
+void celosia::platform::free_kept_frame() { // once the frames on their way don't need it anymore
+    if (before.image.image)
+        celosia_glfw::vulkan::later([old = before]() mutable {
+            vkDestroyDescriptorPool(celosia_glfw::vulkan::device, old.pool, nullptr); // the set with it
+            old.image.destroy();
+        });
+    before = {};
+}
+
+static bool make_before() {
+    using namespace celosia_glfw;
+    if (!before.image.create((int)vulkan::target.width, (int)vulkan::target.height, vulkan::frame_format, VK_IMAGE_USAGE_TRANSFER_DST_BIT | VK_IMAGE_USAGE_SAMPLED_BIT))
+        return false;
+    const VkDescriptorPoolSize size = { VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER, 1 };
+    VkDescriptorPoolCreateInfo pool = { VK_STRUCTURE_TYPE_DESCRIPTOR_POOL_CREATE_INFO };
+    pool.maxSets = 1;
+    pool.poolSizeCount = 1;
+    pool.pPoolSizes = &size;
+    if (vkCreateDescriptorPool(vulkan::device, &pool, nullptr, &before.pool) != VK_SUCCESS)
+        return false;
+    before.set = renderer::create_texture_set(before.pool, before.image.view);
+    return before.set != VK_NULL_HANDLE;
+}
+
+bool celosia::platform::keep_frame() {
+    using namespace celosia_glfw;
+    free_kept_frame();
+    const VkCommandBuffer commands = vulkan::blank || device_lost ? VK_NULL_HANDLE : vulkan::before_frame();
+    if (!commands)
+        return false;
+    if (!make_before()) {
+        free_kept_frame();
+        return false;
+    }
+    const VkImageMemoryBarrier write = vulkan::barrier(before.image.image, VK_IMAGE_LAYOUT_UNDEFINED, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, 0, VK_ACCESS_TRANSFER_WRITE_BIT);
+    vkCmdPipelineBarrier(commands, VK_PIPELINE_STAGE_TOP_OF_PIPE_BIT, VK_PIPELINE_STAGE_TRANSFER_BIT, 0, 0, nullptr, 0, nullptr, 1, &write);
+    const VkImageCopy all = vulkan::to_copy(t_rect(0.f, 0.f, (float)vulkan::target.width, (float)vulkan::target.height));
+    vkCmdCopyImage(commands, vulkan::canvas.image, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL, before.image.image, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, 1, &all); // the canvas has the last frame until the next one is drawn
+    const VkImageMemoryBarrier read = vulkan::barrier(before.image.image, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL, VK_ACCESS_TRANSFER_WRITE_BIT, VK_ACCESS_SHADER_READ_BIT);
+    vkCmdPipelineBarrier(commands, VK_PIPELINE_STAGE_TRANSFER_BIT, VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT, 0, 0, nullptr, 0, nullptr, 1, &read);
+    return true;
+}
+
+t_texture celosia::platform::kept_frame() { return before.set ? &before.set : nullptr; }
+
 void celosia_glfw::effect_renderer::destroy_window() {
     destroy_backdrop();
+    celosia::platform::free_kept_frame();
     destroy_constants();
 }
 
@@ -345,4 +400,4 @@ t_texture celosia::platform::backdrop_texture() {
     return backdrop_set ? &backdrop_set : nullptr;
 }
 
-static const celosia::ui::t_kept kept(celosia::ui::of_window, backdrop, backdrop_wanted, backdrop_used, levels, backdrop_pool, backdrop_set, constant_buffers, constant_pool);
+static const celosia::ui::t_kept kept(celosia::ui::of_window, backdrop, backdrop_wanted, backdrop_used, levels, backdrop_pool, backdrop_set, before, constant_buffers, constant_pool);

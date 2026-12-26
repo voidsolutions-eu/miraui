@@ -186,6 +186,7 @@ namespace celosia {
 		inline double forget_after = 10.0; // seconds a value can go unused before it's dropped, it starts at its goal again when it's back
 		inline float base_speed = 2.f;
 		inline float delta_time = 0.f; // the frame time animations step by, ui::delta_time evened out, see new_frame()
+		inline int at_once = 0; // for so many frames everything that eases is where it goes right away: nobody sees it under the first ones of a ui::transition()
 
 		enum e_method{ smooth, linear };
 
@@ -243,6 +244,17 @@ namespace celosia {
 		void animate_in(float seconds); // the same for something that only changes in a while (the text box's blinking cursor), the window can idle until then
 		void redraw();  // the next frame is drawn even when it's the same
 		bool idle();    // nothing moved for a few frames
+
+		// a shader leads from what the window shows now to what it shows from this frame on, whatever changes: another theme, tab or page.
+		//   if (widgets::button("Night")) {
+		//       const t_vec2 from = core::in_window(core::last.rect).center() / ui::size; // the button
+		//       ui::transition(shaders::burn{ .from = from }, 0.8f);
+		//       style::themes::set(style::themes::dark);
+		//   }
+		// in the shader before(uv) is the old picture, behind(uv) the new one, and its parameter(float, progress, 0.0) goes from 0, where it
+		// should show all of the old one, to 1. everything can be used in the meantime. another one begins with what shows by then. with
+		// less motion the new one is there at once. area is the part of the window it's for, all of it when that's empty
+		void transition(const effects::t_fill& shader, float seconds = 0.6f, const t_rect& area = {});
 
 		// for begin(), end(), poll() and the platform
 		void show(bool draw = true);     // draw false only looks whether it changed
@@ -538,6 +550,9 @@ namespace celosia {
 		bool replace_shader(const effects::t_shader& shader, const void* code, size_t size); // draws with this code from now on, false when it's not a shader the renderer can use and the old one stays
 		void draw_effect(const t_drawlist* drawlist, const t_draw* command); // a t_draw_callback, switches to the shader of effects::commands[command->data]
 		t_texture backdrop_texture(); // copy of the frame drawn so far, refreshed by every blur. null when the renderer can't copy the frame
+		bool keep_frame();       // the window as it is now, for before() in a shader. false when it never showed anything, or there's no memory for it
+		t_texture kept_frame();  // null when there's none
+		void free_kept_frame();
 	}
 
 	namespace window {

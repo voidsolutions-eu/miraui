@@ -233,7 +233,8 @@ void celosia::style::themes::update() {
 	reload_changed();
 	const t_theme& target = goal_theme();
 	const scoped who(core::costs::because, "the theme");
-	const float close = 0.0005f; // it never gets all the way there otherwise, less than a step of an 8 bit color
+	const bool at_once = animations::at_once > 0;
+	const float close = at_once ? FLT_MAX : 0.0005f; // it never gets all the way there otherwise, less than a step of an 8 bit color
 	const float t = 1.f - expf(-animations::delta_time * ui::shared_step * lerp_speed); // the same share of the way each second, whatever the frame rate and however many windows there are
 	for (t_color t_theme::* color : eased) {
 		const t_vec4 from = (active.*color).value, to = (target.*color).value;
@@ -258,7 +259,7 @@ void celosia::style::themes::update() {
 		float* from = (float*)&active.sizes;
 		const float* to = (const float*)&target.sizes;
 		for (size_t i = 0; i < sizeof(t_sizes) / sizeof(float); i++)
-			from[i] = fabsf(to[i] - from[i]) < 0.02f || accessibility::less_motion ? to[i] : lerp(from[i], to[i], t);
+			from[i] = fabsf(to[i] - from[i]) < 0.02f || accessibility::less_motion || at_once ? to[i] : lerp(from[i], to[i], t);
 		use_sizes(active.sizes, before);
 		ui::animate();
 	}

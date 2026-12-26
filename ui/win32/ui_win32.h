@@ -36,6 +36,7 @@ namespace celosia_win32 {
 		inline IDXGISwapChain* swapchain;           // off-screen there's none
 		inline ID3D11Texture2D* canvas;             // what frames are drawn into, it always has the last one. the window gets what's new in them copied from it
 		inline ID3D11RenderTargetView* canvas_view;
+		inline bool blank = true;                   // nothing was drawn into it yet
 
 		bool create_device(bool compose); // for all windows. compose: their frames go through directcomposition, when there's any
 		void destroy_device();
@@ -73,7 +74,7 @@ namespace celosia_win32 {
 		bool create(); // what all windows share
 		void destroy();
 		void update_backdrop(); // before each frame, keeps the window's backdrop the size of the canvas
-		void destroy_backdrop();
+		void destroy_window(); // what a window has of its own
 		void upload_batch(); // before drawing a frame
 		void clear(const celosia::core::changes::t_region& parts); // of the image that's drawn into.
 	}

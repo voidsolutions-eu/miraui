@@ -203,6 +203,9 @@
     <ClCompile Include="ui\effects\source.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
+    <ClCompile Include="ui\effects\transition.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
     <ClCompile Include="ui\win32\effects_d3d11.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>

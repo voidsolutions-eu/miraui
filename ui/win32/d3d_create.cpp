@@ -29,7 +29,6 @@ using celosia_win32::release;
 // when it's presented: that's copied from the last one's image
 static ID3D11Texture2D* window_image = nullptr; // the one that's next
 static IDXGISwapChain1* takes_parts = nullptr;  // the window's swapchain, when it works like that
-static bool blank = true;                       // nothing was drawn into the canvas yet
 static bool all_of_it = true;                   // the next frame goes to the window as a whole, there's no telling what its image has
 
 static bool create() { // the device
@@ -355,4 +354,4 @@ void celosia_win32::d3d::destroy_device() { // once the windows' frames are gone
     release(device);
 }
 
-static const celosia::ui::t_kept kept(celosia::ui::of_window, celosia_win32::d3d::swapchain, celosia_win32::d3d::canvas, celosia_win32::d3d::canvas_view, window_image, takes_parts, blank, all_of_it, composition_target, composition_visual, frame_shown, frames_waiting, presented_at, timers, timer);
+static const celosia::ui::t_kept kept(celosia::ui::of_window, celosia_win32::d3d::swapchain, celosia_win32::d3d::canvas, celosia_win32::d3d::canvas_view, window_image, takes_parts, celosia_win32::d3d::blank, all_of_it, composition_target, composition_visual, frame_shown, frames_waiting, presented_at, timers, timer);

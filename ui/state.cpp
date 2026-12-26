@@ -113,7 +113,7 @@ ui::meanwhile::~meanwhile() {
 }
 
 static const ui::t_kept window(variables::title, ui::size, ui::active, ui::time, ui::delta_time, ui::display_size, ui::framebuffer_scale, ui::cursor, ui::tab_active, ui::tab_current,
-    inputsystem::registry::watched, inputsystem::registry::state, inputsystem::registry::previous, animations::values, animations::delta_time, effects::time);
+    inputsystem::registry::watched, inputsystem::registry::state, inputsystem::registry::previous, animations::values, animations::delta_time, animations::at_once, effects::time);
 static const ui::t_kept items(core::last, core::disabled, core::reached, render::tab_content, render::groupbox::room, render::groupbox::index, style::scale, style::opacity);
 static const ui::t_kept values(ui::of_app, variables::config::ints, variables::config::floats, variables::config::bools, variables::config::vec2, variables::config::strings,
     variables::temporary::ints, variables::temporary::floats, variables::temporary::bools, variables::temporary::vec2, variables::temporary::strings, ui::idle_interval, ui::right_to_left, core::keyboard_nav);

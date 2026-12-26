@@ -515,6 +515,11 @@ void celosia::core::end_frame() {
 		over();
 		end_surface();
 	}
+	if (last_of_all && !trial) {
+		begin_surface(hash("##last of all"), t_surface::popup, t_vec2(), ui::display_size, t_vec2())->shown = true;
+		last_of_all();
+		end_surface();
+	}
 	// a click on no item holds nothing, so what the mouse passes over until it's let go doesn't light up (dragging the titlebar)
 	if (input::mouse_clicked(input::left) && active_id == 0 && hovered_id == 0)
 		active_id = void_id;

@@ -98,4 +98,14 @@ float4 behind(float2 uv) { // what's drawn under the shape, uv 0 to 1 across the
 }
 #endif
 
+// what the window looked like before a ui::transition(), at the same place. nothing is drawn with it at any other time
+#define effect_before(slot, set) \
+    effect_texture(before_texture, slot, set); \
+    float4 before(float2 uv) { \
+        float2 frame; \
+        before_texture.GetDimensions(frame.x, frame.y); \
+        float4 color = before_texture.SampleLevel(source_sampler, (effect_rect.xy + uv * size) / frame, 0); \
+        return float4(color.rgb / max(color.a, 0.001), color.a); \
+    }
+
 #endif

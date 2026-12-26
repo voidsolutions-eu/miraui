@@ -138,6 +138,10 @@ bool testing::t_app::step(bool show) { // a frame of all the app's windows. true
     platform::resize_offscreen(app.size);
     windows::make_calls();
     ui::build(app.draw);
+    static const t_app* drawn = nullptr; // the last one that was, there's one picture for all of them
+    show |= !accessibility::less_motion; // a ui::transition() begins with it
+    if (show && std::exchange(drawn, &app) != &app)
+        ui::redraw();
     ui::show(show);
     const bool still = windows::step(show);
     return ui::idle() && still;

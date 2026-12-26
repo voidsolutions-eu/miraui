@@ -443,6 +443,7 @@
     <ClCompile Include="ui\effects\parameters.cpp" />
     <ClCompile Include="ui\effects\reload.cpp" />
     <ClCompile Include="ui\effects\source.cpp" />
+    <ClCompile Include="ui\effects\transition.cpp" />
     <ClCompile Include="ui\system\app.cpp" />
     <ClCompile Include="ui\system\as_text.cpp" />
     <ClCompile Include="ui\system\file_window.cpp" />

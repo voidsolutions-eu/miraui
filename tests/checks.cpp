@@ -1595,7 +1595,7 @@ static void shader_sources() { // debug builds read a shader's files again while
         same("code", now.main == text_in(std::filesystem::path(EDITED_SHADER).parent_path() / "shaders" / (name + "_main.hlsl")));
         count++;
     }
-    report("", count == 11 && wrong.empty(), "a shader that's read while the app runs is what the build made of it: " + (wrong.empty() ? std::to_string(count) + " are" : wrong));
+    report("", count == 13 && wrong.empty(), "a shader that's read while the app runs is what the build made of it: " + (wrong.empty() ? std::to_string(count) + " are" : wrong));
 
     // the same mistakes, and what it says about them
     const std::filesystem::path folder = std::filesystem::path(EDITED_SHADER).parent_path() / "mistakes_while_running";
@@ -1622,7 +1622,7 @@ static void shader_sources() { // debug builds read a shader's files again while
             wrong += "\n---- " + line + "\n---- " + mistake.file + ", line " + std::to_string(mistake.line) + ": " + mistake.text;
         count++;
     }
-    report("", count == 11 && wrong.empty(), "and finds the same mistakes" + wrong);
+    report("", count == 13 && wrong.empty(), "and finds the same mistakes" + wrong);
 
     // defaults that are worked out
     const auto usual = [&](const char* type, const char* text) {

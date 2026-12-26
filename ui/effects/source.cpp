@@ -195,8 +195,8 @@ void t_reader::read_include(const std::string& path, int number, std::string_vie
 }
 
 void t_reader::read_parameter(const std::string& path, int number, std::string_view line) {
-    static constexpr std::string_view taken[] = { "size", "mouse", "time", "rounding", "hovered", "held", "scale", "right_to_left", "from_edge", "image", "behind", "reach", "shader", "uses", "main", "files", "write",
-        "floats", "images", "put_images", "parameters", "source_texture", "source_sampler", "behind_texture" };
+    static constexpr std::string_view taken[] = { "size", "mouse", "time", "rounding", "hovered", "held", "scale", "right_to_left", "from_edge", "image", "behind", "before", "reach", "shader", "uses", "main", "files", "write",
+        "floats", "images", "put_images", "parameters", "source_texture", "source_sampler", "behind_texture", "before_texture" };
     const size_t begins = smaller(line.find("//"), line.size());
     std::string_view code = trimmed(line.substr(0, begins)), comment = line.substr(smaller(begins + 2, line.size()));
     while (comment.starts_with(' ')) comment.remove_prefix(1);
@@ -310,9 +310,9 @@ void t_reader::read_file(const std::string& path) {
 }
 
 void t_reader::put_together() {
-    const bool time = has(body, "time", false), behind = has(body, "behind", true), image = has(body, "image", true);
+    const bool time = has(body, "time", false), behind = has(body, "behind", true), before = has(body, "before", true), image = has(body, "image", true);
     const auto of = [&](std::string_view name) { return std::any_of(out.parameters.begin(), out.parameters.end(), [&](const t_parameter& other) { return other.name == name; }); };
-    out.uses = (time ? uses_time : 0) | (has(body, "mouse", false) ? uses_mouse : 0) | (behind ? uses_backdrop : 0);
+    out.uses = (time ? uses_time : 0) | (has(body, "mouse", false) ? uses_mouse : 0) | (behind ? uses_backdrop : 0) | (before ? uses_before : 0);
     const std::string file = std::filesystem::path(out.files[0]).filename().string();
     out.main = "// generated from " + file + " by celosui_add_shader()\n#define EFFECT_MAIN\n#define EFFECT_PARAMETERS" + fields + "\n";
     if (of("outside"))
@@ -330,6 +330,10 @@ void t_reader::put_together() {
         fits &= add("fps", parameter_float, "how often a second it moves, 0 is in every frame. a slow one looks the same with 30 and is cheaper", 0.f);
     out.main += "#include \"effect.hlsli\"\n";
     int slot = behind ? 2 : 1; // 0 is the draw's own, vulkan's set 1 has the constants
+    if (before) {
+        out.main += "effect_before(" + std::to_string(slot) + ", " + std::to_string(slot + 1) + ")\n";
+        slot++;
+    }
     for (const std::string_view name : pictures) {
         out.main += "effect_picture(" + std::string(name) + ", " + std::to_string(slot) + ", " + std::to_string(slot + 1) + ")\n";
         slot++;
@@ -339,7 +343,7 @@ void t_reader::put_together() {
     if (!has(body, "effect_main", true))
         wrong(out.files[0], 1, "there's no float4 effect_main(float2 uv, float2 pixel) in it");
     else if (slot > 3)
-        wrong(out.files[0], 1, "a shader can have two pictures, or one and behind()");
+        wrong(out.files[0], 1, "a shader can have two pictures, behind() and before() are one each");
     else if (!fits)
         wrong(out.files[0], 1, "there are too many parameters");
 }

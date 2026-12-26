@@ -8,6 +8,7 @@ namespace celosia::effects {
 		uses_mouse = 2,
 		uses_image = 4,    // pictures given to it
 		uses_backdrop = 8, // what's drawn under it. it works out the final pixel itself instead of being blended
+		uses_before = 16,  // what the window looked like before, see ui::transition()
 	};
 
 	struct t_fill;
@@ -81,7 +82,7 @@ namespace celosia::effects {
 	inline void put(float* out, const t_tint& value) { put(out, value.get()); }
 	float to_pixels(float size); // framebuffer pixels from units of the ui
 
-	inline constexpr int max_textures = 2; // a shader's pictures and what's behind it together, vulkan doesn't promise room for more
+	inline constexpr int max_textures = 2; // a shader's pictures, what's behind it and what was before together, vulkan doesn't promise room for more
 
 #ifdef CELOSUI_SHADER_RELOAD
 #define CELOSUI_FROM const char* file = __builtin_FILE(), int line = __builtin_LINE() // the line of code that calls it
@@ -192,7 +193,7 @@ namespace celosia::effects {
 	struct t_command {
 		const t_shader* shader;
 		int first, floats;  // its constants in effects::constants
-		t_texture textures[max_textures] = {}; // beside the one of the draw: what's behind it, then its pictures
+		t_texture textures[max_textures] = {}; // beside the one of the draw: what's behind it, what was before, then its pictures
 		float reach = 0.f;  // for a shader reading the backdrop: how many framebuffer pixels past its shape it looks
 		int level = 0;      // for the blur: which of the backdrop's levels it reads the blurred frame from
 		int copy = -1;      // the one of core::drawing::copies that has to be made before it. -1: the backdrop has what it needs

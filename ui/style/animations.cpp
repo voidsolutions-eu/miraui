@@ -13,7 +13,7 @@ float celosia::animations::functions::calc_linear(float current_value, const flo
     if (speed < 0)
         speed = 0;
 
-    if (current_value == goal_value || accessibility::less_motion) return goal_value;
+    if (current_value == goal_value || accessibility::less_motion || at_once > 0) return goal_value;
     ui::animate();
 
     if (current_value > goal_value) {
@@ -39,7 +39,7 @@ float celosia::animations::functions::calc_smooth(float current_value, const flo
 
     // close enough to stop: a thousandth is below a pixel and below a step of an 8 bit color.
     // snapping from further away shows as a jump at the end
-    if (fabsf(goal_value - current_value) < 0.001f || accessibility::less_motion)
+    if (fabsf(goal_value - current_value) < 0.001f || accessibility::less_motion || at_once > 0)
         return goal_value;
     ui::animate();
 
@@ -58,6 +58,7 @@ void celosia::animations::new_frame() {
         delta_time = dt;
     else
         delta_time += (dt - delta_time) * 0.1f;
+    at_once = larger(at_once - 1, 0);
 
     // once a second, drop what hasn't been animated for a while, e.g. the items of a tab that isn't open
     const double now = ui::time;

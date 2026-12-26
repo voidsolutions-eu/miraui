@@ -246,6 +246,8 @@ static bool add_command(const celosia::effects::t_fill& fill, t_vec2 min, t_vec2
     int count = 0;
     if (fill.shader->uses & uses_backdrop)
         textures[count++] = platform::backdrop_texture();
+    if (fill.shader->uses & uses_before)
+        textures[count++] = platform::kept_frame();
     for (int i = 0; i < fill.images && count < max_textures; i++)
         textures[count++] = fill.image[i];
     for (int i = 0; i < count; i++)

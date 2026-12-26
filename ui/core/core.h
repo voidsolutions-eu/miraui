@@ -12,6 +12,7 @@ namespace celosia::core {
 
 	// for tools::open(), every window has its own
 	inline std::function<void()> over; // draws over everything else in the window, the mouse goes through it
+	inline void (*last_of_all)() = nullptr; // for ui::transition(), it draws over that too. every ui has its own
 	inline void (*trials)(void (*window)()) = nullptr; // ui::build() calls it before the next frame, it can build some that nobody sees with try_out() to find out what something changes
 	void try_out(void (*window)(), const std::function<void()>& look = nullptr); // look: what's in the draw lists, before all of it is as it was again
 	inline bool trial = false; // one of those is being built. nothing comes in, the time stands still and what eases is there at once

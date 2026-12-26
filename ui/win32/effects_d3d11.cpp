@@ -28,16 +28,23 @@ namespace {
     };
 }
 static std::vector<t_level> levels;
+static ID3D11Texture2D* before = nullptr; // see platform::keep_frame()
+static ID3D11ShaderResourceView* before_view = nullptr;
 
-void celosia_win32::effect_renderer::destroy_backdrop() {
+static void destroy_backdrop() {
     for (t_level& level : levels) {
-        release(level.view);
-        release(level.target);
+        celosia_win32::release(level.view);
+        celosia_win32::release(level.target);
     }
     levels.clear();
     celosia::core::changes::lost.clear(); // everything that was in it
-    release(backdrop_view);
-    release(backdrop);
+    celosia_win32::release(backdrop_view);
+    celosia_win32::release(backdrop);
+}
+
+void celosia_win32::effect_renderer::destroy_window() {
+    destroy_backdrop();
+    celosia::platform::free_kept_frame();
 }
 
 static ID3D11PixelShader* make_shader(const void* code, size_t size) {
@@ -233,4 +240,27 @@ t_texture celosia::platform::backdrop_texture() {
     return backdrop_view ? &backdrop_view : nullptr;
 }
 
-static const celosia::ui::t_kept kept(celosia::ui::of_window, backdrop, backdrop_view, backdrop_wanted, levels);
+void celosia::platform::free_kept_frame() {
+    celosia_win32::release(before_view);
+    celosia_win32::release(before);
+}
+
+bool celosia::platform::keep_frame() {
+    using namespace celosia_win32;
+    free_kept_frame();
+    if (!d3d::canvas || d3d::blank || device_lost)
+        return false;
+    D3D11_TEXTURE2D_DESC desc;
+    d3d::canvas->GetDesc(&desc);
+    desc.BindFlags = D3D11_BIND_SHADER_RESOURCE;
+    if (FAILED(d3d::device->CreateTexture2D(&desc, nullptr, &before)) || FAILED(d3d::device->CreateShaderResourceView(before, nullptr, &before_view))) {
+        free_kept_frame();
+        return false;
+    }
+    d3d::device_context->CopyResource(before, d3d::canvas); // it has the last frame until the next one is drawn
+    return true;
+}
+
+t_texture celosia::platform::kept_frame() { return before_view ? &before_view : nullptr; }
+
+static const celosia::ui::t_kept kept(celosia::ui::of_window, backdrop, backdrop_view, backdrop_wanted, levels, before, before_view);
