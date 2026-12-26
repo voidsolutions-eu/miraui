@@ -32,6 +32,8 @@ static t_id active_id = 0;    // the item being held
 static bool active_alive = false; // it was there this frame
 static int active_frame = -1;     // the frame it was clicked
 static int active_flags = 0;      // what button() was told of it
+static bool active_glides = false; // it was on its way to its place then, see layout::glides()
+static t_vec2 active_from;        // where the mouse was then
 static t_id hovered_id = 0;   // the first item to be hovered this frame, the ones after it under the mouse aren't
 static t_id text_clicked = 0; // the text box of a right click in this frame
 static t_surface* hovered = nullptr;      // the surface under the mouse, from where they were last frame
@@ -55,6 +57,7 @@ static int popup_depth = 0;         // popups being drawn
 struct t_focusable {
 	t_id id;
 	t_rect rect;
+	t_rect place; // where it ends up, it may still glide there
 	t_surface* surface;
 	int level; // the popup level it's in, 0 outside of popups
 	bool text; // item_text
@@ -273,19 +276,19 @@ static float box_gap(float min_a, float max_a, float min_b, float max_b) { // fr
 
 static int nearest(int from, int arrow) { // the closest item that way, by the gap between them and then between their centers
 	const t_focusable& current = focusables[from];
-	const t_vec2 center = current.rect.center();
+	const t_vec2 center = current.place.center();
 	int best = -1;
 	float best_gap = FLT_MAX, best_centers = FLT_MAX;
 	for (int i = 0; i < (int)focusables.size(); i++) {
 		const t_focusable& f = focusables[i];
 		if (i == from || f.level != current.level || f.passed_over)
 			continue;
-		if (f.surface != current.surface && !f.rect.overlaps(clip_in_ui(f.surface))) // in another surface only what shows, in its own it scrolls into view
+		if (f.surface != current.surface && !f.place.overlaps(clip_in_ui(f.surface))) // in another surface only what shows, in its own it scrolls into view
 			continue;
 		// which way it is: along the gap between the boxes, or between the centers when they overlap
-		t_vec2 d(box_gap(current.rect.min.x, current.rect.max.x, f.rect.min.x, f.rect.max.x), box_gap(current.rect.min.y, current.rect.max.y, f.rect.min.y, f.rect.max.y));
+		t_vec2 d(box_gap(current.place.min.x, current.place.max.x, f.place.min.x, f.place.max.x), box_gap(current.place.min.y, current.place.max.y, f.place.min.y, f.place.max.y));
 		const float gap = fabsf(d.x) + fabsf(d.y);
-		const t_vec2 c = f.rect.center() - center;
+		const t_vec2 c = f.place.center() - center;
 		const float centers = fabsf(c.x) + fabsf(c.y);
 		if (d.x == 0.f && d.y == 0.f)
 			d = c;
@@ -352,7 +355,7 @@ static void page(t_surface* s, const t_focusable* current, int key) { // current
 	if (!current || !is_in(current->surface, s))
 		return;
 	if (paging != s->id) // otherwise it's still on its way from the last time
-		paged_to = current->rect.center() + t_vec2(0.f, (float)(s->scroll - before));
+		paged_to = current->place.center() + t_vec2(0.f, (float)(s->scroll - before));
 	paging = s->id;
 	if (all || s->scroll_target == before) // it goes to the last one, or the first
 		paged_to.y = down ? s->clip.max.y : s->clip.min.y;
@@ -368,7 +371,7 @@ static int paged() { // the item that's at paged_to once the surface is there, -
 	int best = -1;
 	float best_gap = FLT_MAX;
 	for (int i = 0; i < (int)focusables.size(); i++) {
-		t_rect rect = focusables[i].rect;
+		t_rect rect = focusables[i].place;
 		rect.move(t_vec2(0.f, (float)(s->scroll - s->scroll_target)));
 		if (focusables[i].passed_over || !is_in(focusables[i].surface, s) || rect.max.y <= s->clip.min.y || rect.min.y >= s->clip.max.y)
 			continue;
@@ -400,7 +403,7 @@ static void navigate() {
 		focus_level = level;
 		focus_visible = true;
 		core::edit(focusables[i].text ? focus_id : 0);
-		scroll_into_view(focusables[i].surface, focusables[i].rect);
+		scroll_into_view(focusables[i].surface, focusables[i].place);
 		current = i;
 	};
 	const int asked = focus_next ? find_focusable(focus_next) : -1;
@@ -463,11 +466,12 @@ static void navigate() {
 	const auto pressed = [](int key) { return input::key_pressed(key, false) && !keys_taken[key]; };
 	if (focus_visible && !core::typing() && current >= 0 && focusables[current].level == level && (pressed(keys::enter) || pressed(keys::space))) {
 		activate_id = focus_id;
-		scroll_into_view(focusables[current].surface, focusables[current].rect); // it may have been scrolled away
+		scroll_into_view(focusables[current].surface, focusables[current].place); // it may have been scrolled away
 	}
 }
 
-static t_rect ring;
+static t_rect ring, ring_goal; // ring_goal: in the last frame, around ring_on
+static t_id ring_on = 0;
 static float ring_alpha = 0.f;
 
 static void draw_ring() { // around the item the keyboard is on, sliding from the last one, fading in and out
@@ -486,6 +490,10 @@ static void draw_ring() { // around the item the keyboard is on, sliding from th
 	goal.expand(margin);
 	if (ring_alpha < 0.05f) // coming in, it starts where it goes
 		ring = goal;
+	else if (ring_on == f.id) // it goes along when that's scrolled or glides
+		ring.move(goal.min - ring_goal.min);
+	ring_on = f.id;
+	ring_goal = goal;
 	const float speed = look.speed;
 	ring = t_rect(animations::functions::calc_smooth(ring.min.x, goal.min.x, speed), animations::functions::calc_smooth(ring.min.y, goal.min.y, speed),
 		animations::functions::calc_smooth(ring.max.x, goal.max.x, speed), animations::functions::calc_smooth(ring.max.y, goal.max.y, speed));
@@ -582,7 +590,7 @@ void celosia::core::end_frame() {
 // a frame that nobody sees leaves everything as it was: where things are and are scrolled to, what's open, where the keyboard is,
 // how far what eases got and what's drawn. it has the number of the one that comes next
 static auto all_but_surfaces() {
-	return std::tie(frame_count, data, roots, roots_last, values, active_id, active_alive, active_frame, active_flags, hovered_id, text_clicked, hovered, wheel_target, scrolled, popups, focusables, focus_id, focus_from, focus_level, focus_visible, focus_default,
+	return std::tie(frame_count, data, roots, roots_last, values, active_id, active_alive, active_frame, active_flags, active_glides, active_from, hovered_id, text_clicked, hovered, wheel_target, scrolled, popups, focusables, focus_id, focus_from, focus_level, focus_visible, focus_default,
 		focus_default_level, focus_next, activate_id, pressed_id, pressed_by_key, edit_id, edit_cursor, edit_cursor_set, last_place, take_next, taken, keys_taken, paging, paged_to, celosia::animations::values);
 }
 template<class... T> static std::tuple<T...> copy(const std::tuple<T&...>& of) { return of; }
@@ -618,18 +626,35 @@ t_draw_data* celosia::core::draw_data() { return &data; }
 int celosia::core::frame() { return frame_count; }
 
 static t_id seed() { return stack.empty() ? 0 : stack.back()->id_stack.back(); }
-t_id celosia::core::id(const char* label) {
-	const t_id id = hash(label, seed());
+static t_id named(t_id id, [[maybe_unused]] const char* label) {
 #ifdef CELOSUI_DEBUG
 	if (!id_labels.contains(id))
 		id_labels[id] = label;
 #endif
 	return id;
 }
+t_id celosia::core::id(const char* label) { return named(hash(label, seed()), label); }
 t_id celosia::core::id(int n) { return hash_of(n, seed()); }
 void celosia::core::push_id(const char* label) { stack.back()->id_stack.push_back(id(label)); }
 void celosia::core::push_id(int n) { stack.back()->id_stack.push_back(id(n)); }
 void celosia::core::pop_id() { stack.back()->id_stack.pop_back(); }
+
+int celosia::core::push_place(int n) {
+	push_id(n);
+	return std::exchange(stack.back()->place_at, (int)stack.back()->id_stack.size() - 1);
+}
+void celosia::core::pop_place(int before) {
+	pop_id();
+	stack.back()->place_at = before;
+}
+
+static bool in_a_place(const t_surface* s) { return s->place_at > 0 && s->place_at == (int)s->id_stack.size() - 1; }
+static t_id lasting_seed() {
+	const t_surface* s = stack.back();
+	return in_a_place(s) ? s->id_stack[s->place_at - 1] : s->id_stack.back();
+}
+t_id celosia::core::lasting_id(const char* label, bool anywhere) { return named(hash(label, anywhere ? 0 : lasting_seed()), label); }
+t_id celosia::core::lasting_id(int n, bool anywhere) { return hash_of(n, anywhere ? 0 : lasting_seed()); }
 
 void celosia::core::repeated_id([[maybe_unused]] t_id id) {
 #ifdef CELOSUI_DEBUG
@@ -637,6 +662,13 @@ void celosia::core::repeated_id([[maybe_unused]] t_id id) {
 		return;
 	const auto label = id_labels.find(id);
 	debug::log("two items share the id of \"" + (label != id_labels.end() ? label->second : std::to_string(id)) + "\", give one of them another label (\"label##2\" shows the same text) or push_id() around it");
+#endif
+}
+
+void celosia::core::there_once([[maybe_unused]] t_id id) {
+#ifdef CELOSUI_DEBUG
+	if (!ids_added.insert(id).second)
+		repeated_id(id);
 #endif
 }
 
@@ -683,7 +715,7 @@ void celosia::core::same_line(float spacing) {
 static t_vec2 region_max(const t_surface* s) { // the bottom right of where content goes, scrolled along with it
 	if (s->in_cell)
 		return s->cell.max;
-	return t_vec2(s->pos.x + s->size.x - s->padding.x - (s->scrollbar ? celosia::style::scrollbar::width : 0.f), (float)(s->pos.y - s->scroll + s->size.y - s->padding.y));
+	return s->glide + t_vec2(s->pos.x + s->size.x - s->padding.x - (s->scrollbar ? celosia::style::scrollbar::width : 0.f), (float)(s->pos.y - s->scroll + s->size.y - s->padding.y));
 }
 
 t_vec2 celosia::core::available() { return region_max(stack.back()) - stack.back()->cursor; }
@@ -723,7 +755,7 @@ void celosia::core::layout(const t_vec2& size, float text_baseline) {
 	const float line_height = larger(s->line_height, s->cursor.y - line_top + size.y + baseline_offset);
 
 	s->cursor_line_end = t_vec2(s->cursor.x + size.x, line_top);
-	s->cursor = t_vec2(whole(s->in_cell ? s->cell.min.x : s->pos.x + s->padding.x), whole(line_top + line_height + spacing)); // the next line, on whole pixels
+	s->cursor = t_vec2(whole(s->in_cell ? s->cell.min.x : s->pos.x + s->padding.x + s->glide.x), whole(line_top + line_height + spacing)); // the next line, on whole pixels
 	s->cursor_max = t_vec2(larger(s->cursor_max.x, s->cursor_line_end.x), larger(s->cursor_max.y, s->cursor.y - spacing));
 	s->line_height_last = line_height;
 	s->line_height = 0.f;
@@ -739,6 +771,14 @@ static std::vector<std::unique_ptr<t_surface>> scratch;
 static int scratch_used = 0, measures = 0;
 static std::vector<celosia::core::t_last> last_before; // of each measure
 
+static void nothing_glides(t_surface* s) {
+	s->glide = t_vec2();
+	s->covered = false;
+	s->group = {};
+	s->groups = 0;
+	s->place_at = -1;
+}
+
 static t_surface* push_scratch() {
 	if (scratch_used == (int)scratch.size())
 		scratch.push_back(std::make_unique<t_surface>());
@@ -750,6 +790,7 @@ static t_surface* push_scratch() {
 	s->shown = false;
 	s->from_left = shared.turned;
 	s->about = shared.turned_about;
+	nothing_glides(s);
 	stack.push_back(s);
 	return s;
 }
@@ -761,7 +802,9 @@ void celosia::core::begin_measure() {
 	last_before.push_back(last);
 	s->kind = from->kind;
 	s->id = from->id;
-	s->id_stack.assign(1, from->id_stack.back());
+	s->id_stack.assign(from->id_stack.end() - (in_a_place(from) ? 2 : 1), from->id_stack.end());
+	s->place_at = in_a_place(from) ? 1 : -1;
+	s->glide = from->glide;
 	s->pos = from->pos, s->size = from->size, s->padding = from->padding;
 	s->inner = from->inner, s->work = from->work, s->content_width = from->content_width, s->content_height = from->content_height;
 	s->scroll = from->scroll, s->scroll_max = from->scroll_max, s->scrollbar = from->scrollbar;
@@ -826,8 +869,10 @@ bool celosia::core::add(const t_rect& bb, t_id id, int flags) {
 #endif
 	if (id != 0 && id == active_id)
 		active_alive = true;
-	if (takes_focus) // clipped ones too, the keyboard scrolls to them
-		focusables.push_back({ id, in_ui(bb), stack.back(), popup_depth, (flags & item_text) != 0, passed_over });
+	if (takes_focus) { // clipped ones too, the keyboard scrolls to them
+		const t_vec2 glide = stack.back()->glide;
+		focusables.push_back({ id, in_ui(bb), in_ui(t_rect(bb.min - glide, bb.max - glide)), stack.back(), popup_depth, (flags & item_text) != 0, passed_over });
+	}
 	if (trial) { // it may be out of view only because of what's being tried
 		accessibility::drawing();
 		return true;
@@ -840,7 +885,7 @@ bool celosia::core::hoverable(const t_rect& bb, t_id id) {
 	if (measuring())
 		return false;
 	t_surface* s = stack.back();
-	if (s != hovered)
+	if (s != hovered || s->covered)
 		return false;
 	t_rect visible = in_ui(bb);
 	visible.clip(clip_in_ui(s));
@@ -880,7 +925,7 @@ float celosia::core::wheel_to_side(const t_rect& bb, t_id id) {
 }
 
 bool celosia::core::over_last(bool whatever_is_held) {
-	if (measuring() || !last.surface || (last.surface != hovered && (!last.on_it || last.on_it != hovered)))
+	if (measuring() || stack.back()->covered || !last.surface || (last.surface != hovered && (!last.on_it || last.on_it != hovered)))
 		return false;
 	t_rect visible = in_ui(last.rect);
 	visible.clip(clip_in_ui(last.surface));
@@ -903,6 +948,8 @@ bool celosia::core::button(const t_rect& bb, t_id id, bool* out_hovered, bool* o
 		active_alive = true;
 		active_frame = frame_count;
 		active_flags = flags;
+		active_glides = length_squared(stack.back()->glide) > 0.f;
+		active_from = input::mouse_pos();
 		if (!(flags & item_no_focus)) { // the keyboard carries on from here
 			focus_id = id;
 			focus_level = popup_depth;
@@ -918,8 +965,8 @@ bool celosia::core::button(const t_rect& bb, t_id id, bool* out_hovered, bool* o
 	if (active_id == id) {
 		if (input::mouse_down(input::left))
 			is_held = true;
-		else { // let go, a press when it's over the item
-			pressed = is_hovered;
+		else { // let go, a press when it's over the item. or that went on from under it, and the mouse stayed where it was
+			pressed = is_hovered || (active_glides && length_squared(input::mouse_pos() - active_from) < 16.f);
 			active_id = 0;
 		}
 	}
@@ -1101,6 +1148,8 @@ t_surface* celosia::core::begin_surface(t_id id, t_surface::e_kind kind, t_vec2 
 	s->scrollbar = kind != t_surface::window && (!created || s->content_known) && s->content_height + padding.y * 2.f > size.y;
 	s->inner = t_rect(s->pos, s->pos + size - t_vec2(s->scrollbar ? style::scrollbar::width : 0.f, 0.f));
 	s->scroll_max = larger(0.0, s->content_height + padding.y * 2.f - s->inner.height());
+	if (!appearing)
+		s->cut += larger(s->scroll - s->scroll_max, 0.0);
 	s->scroll = smaller(s->scroll, s->scroll_max);
 
 	// what's around it clips it: the viewport, a scroll area also what it's in. the hover rect is the part that shows
@@ -1148,6 +1197,8 @@ t_surface* celosia::core::begin_surface(t_id id, t_surface::e_kind kind, t_vec2 
 	s->same_line = false;
 	s->in_cell = false;
 	s->margin = 0.f;
+	nothing_glides(s);
+	s->covered = s->parent && s->parent->covered;
 	return s;
 }
 
@@ -1226,5 +1277,5 @@ void celosia::core::begin_popup() {
 
 void celosia::core::end_popup() { popup_depth--; }
 
-static const celosia::ui::t_kept surfaces_kept(data, surfaces, stack, roots, roots_last, frame_count, default_font, values, from_right, width, active_id, active_alive, active_frame, active_flags, hovered_id, text_clicked, hovered, wheel_target, scrolled, scrolled_to_side, popups, popup_depth, scratch, scratch_used, measures, last_before, celosia::core::over, celosia::core::trials);
-static const celosia::ui::t_kept keyboard_kept(focusables, focus_id, focus_from, focus_level, focus_visible, focus_default, focus_default_level, focus_next, activate_id, pressed_id, pressed_by_key, edit_id, edit_cursor, edit_cursor_set, last_place, take_next, taken, keys_taken, paging, paged_to, ring, ring_alpha);
+static const celosia::ui::t_kept surfaces_kept(data, surfaces, stack, roots, roots_last, frame_count, default_font, values, from_right, width, active_id, active_alive, active_frame, active_flags, active_glides, active_from, hovered_id, text_clicked, hovered, wheel_target, scrolled, scrolled_to_side, popups, popup_depth, scratch, scratch_used, measures, last_before, celosia::core::over, celosia::core::trials);
+static const celosia::ui::t_kept keyboard_kept(focusables, focus_id, focus_from, focus_level, focus_visible, focus_default, focus_default_level, focus_next, activate_id, pressed_id, pressed_by_key, edit_id, edit_cursor, edit_cursor_set, last_place, take_next, taken, keys_taken, paging, paged_to, ring, ring_goal, ring_on, ring_alpha);

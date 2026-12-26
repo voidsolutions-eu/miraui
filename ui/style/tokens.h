@@ -388,6 +388,10 @@ namespace celosia::style {
 			float grain = 1.f;      // window::noise
 			float background = 1.f; // the shader background, at 0 it's the theme's color and nothing moves
 		} effects;
+		struct t_glide { // what has another place now, see layout::glides()
+			float speed = 16.f; // how fast it goes there, most of the way in about a quarter second. at 0 it's there at once
+			float fade = 12.f;  // one that's new among others fades in
+		} glide;
 		float disabled = 0.4f;    // how much of a disabled widget shows
 		float color_speed = 10.f; // hover and press colors ease by this, most of the way in about a quarter second
 	};

@@ -23,13 +23,14 @@ namespace celosia::lists {
 		void moved(); // rows were put somewhere else
 	};
 
-	struct t_built { int index, from, to; }; // its items are the ones from this core::item_count() up to that
+	struct t_built { int index, from, to; bool shows; }; // its items are the ones from this core::item_count() up to that
 	struct t_list {
 		t_heights heights;
 		float width = 0.f, scale = 0.f, font_size = 0.f; // what the heights are for
 		double total = 0.0;     // of all rows
 		double end = -1.0;      // where the surface was sent to stay at its end, -1 when it wasn't
 		double above = 0.0;     // what's in the surface before it
+		double shifted = 0.0;   // how far down its rows went without being anywhere else, because the ones above them turned out taller
 		int averaged = 0;       // how many rows the estimate is the average of
 		int columns = 0;        // how many there are in a row
 		std::vector<t_built> built; // in its last frame

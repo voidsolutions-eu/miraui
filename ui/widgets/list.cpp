@@ -1,4 +1,5 @@
 #include "../ui.h"
+#include "../layout/glides.h"
 #include "list.h"
 #include <algorithm>
 
@@ -126,10 +127,11 @@ bool celosia::lists::build(const char* label, int all, void (*fill)(void* data, 
         l.above = above;
     const double start = content_top + l.above;
     const float left = s->cursor.x - s->pos.x;
+    const layout::t_group group(list_id, left - s->glide.x, l.above - s->glide.y + l.shifted);
     const bool at_end = s->scroll_target >= s->scroll_max - 0.01 || s->scroll_target == l.end; // or nobody scrolled since it was sent there. fingers that go up slowly take it less than a pixel away
     int first = heights.at(larger(s->clip.min.y - start, 0.0)); // the first row that shows, it stays where it is
     const float content_max = s->cursor_max.y;
-    const double first_y = start + heights.top(first);
+    double first_y = start + heights.top(first);
     int goal = heights.at(larger(s->clip.min.y - start + s->scroll_target - s->scroll, 0.0)); // and where it's scrolling to
     const double goal_top = heights.top(goal);
     if (l.width != s->work.width() || l.scale != style::scale || l.font_size != core::font_size()) { // text wraps elsewhere, or everything has another size
@@ -149,31 +151,10 @@ bool celosia::lists::build(const char* label, int all, void (*fill)(void* data, 
     }
 
     core::push_id(label);
-    accessibility::begin(list_id, accessibility::e_role::list, label, { .count = all });
-    int keyboard = -1; // the row it's in. it may have come there after that was built, the ones next to it have to be there when the next key comes
-    for (const t_built& one : l.built)
-        if (core::keyboard_from() >= one.from && core::keyboard_from() < one.to)
-            keyboard = one.index / columns.count;
-    l.built.clear();
-    const auto add = [&](int i) {
-        const int items = core::item_count();
-        core::t_last row{ .rect = t_rect(core::cursor(), core::cursor() + t_vec2(core::room().x, 0.f)), .surface = s, .vertices = s->drawlist.vertices.size(), .indices = s->drawlist.indices.size(), .areas = (int)s->children.size() };
-        core::push_id(l.number(i));
-        accessibility::begin(core::id("##row"), accessibility::e_role::row, nullptr, { .position = i + 1, .count = all });
-        fill(data, i);
-        accessibility::end();
-        if (order) {
-            row.id = core::id("##row");
-            row.rect.max.y = larger(row.rect.min.y, cells ? s->cursor_max.y : s->cursor.y - style::general::spacing.y);
-            order->add(i, row, items, columns);
-        }
-        core::pop_id();
-        l.built.push_back({ i, items, core::item_count() });
-    };
-    const auto build = [&](int row, double y, bool shows) { // returns where the next one goes
-        core::set_cursor(left, y - s->pos.y + s->scroll);
+    const auto fill_row = [&](int row, const auto& add) { // at the cursor, with what adds the one with a number. returns how tall it is with the gap after it
+        const t_vec2 pos = core::cursor();
         if (cells) {
-            const t_vec2 pos = core::cursor(), room = core::room();
+            const t_vec2 room = core::room();
             float height = 0.f;
             for (int column = 0; column < columns.count && row * columns.count + column < all; column++) {
                 const core::t_cell_before before = core::begin_cell(t_rect(pos.x + columns.left(column), pos.y, pos.x + columns.right(column), pos.y + room.y), true);
@@ -184,7 +165,57 @@ bool celosia::lists::build(const char* label, int all, void (*fill)(void* data, 
         }
         else
             add(row);
-        const float height = larger((float)(s->cursor.y - y) + columns.gap - style::general::spacing.y, 0.f);
+        return larger(core::cursor().y - pos.y + columns.gap - style::general::spacing.y, 0.f);
+    };
+
+    // scrolled up, rows that haven't been built yet come in above ones that show. those stay where they are, so how tall the new ones
+    // are has to be known before
+    const auto measured = [&](int row) {
+        core::begin_measure();
+        const float height = fill_row(row, [&](int i) {
+            const int place = core::push_place(l.number(i));
+            fill(data, i);
+            core::pop_place(place);
+        });
+        core::end_measure();
+        return height;
+    };
+    if (l.averaged > 0) {
+        int shown = count; // the first of those
+        for (const t_built& one : l.built)
+            if (const int row = one.index / columns.count; one.shows && row >= first)
+                shown = smaller(shown, row);
+        if (shown < count && std::any_of(heights.rows.begin() + first, heights.rows.begin() + shown, [](float height) { return height < 0.f; })) {
+            first_y = start + heights.top(shown);
+            for (first = shown; first > 0 && first_y > s->clip.min.y; first_y -= heights.rows[first])
+                if (heights.rows[--first] < 0.f)
+                    heights.set(first, measured(first));
+        }
+    }
+    accessibility::begin(list_id, accessibility::e_role::list, label, { .count = all });
+    int keyboard = -1; // the row it's in. it may have come there after that was built, the ones next to it have to be there when the next key comes
+    for (const t_built& one : l.built)
+        if (core::keyboard_from() >= one.from && core::keyboard_from() < one.to)
+            keyboard = one.index / columns.count;
+    l.built.clear();
+    const auto add = [&](int i, bool shows) {
+        const int items = core::item_count();
+        const int place = core::push_place(l.number(i));
+        core::t_last row{ .rect = t_rect(core::cursor(), core::cursor() + t_vec2(core::room().x, 0.f)), .surface = s, .vertices = s->drawlist.vertices.size(), .indices = s->drawlist.indices.size(), .areas = (int)s->children.size() };
+        accessibility::begin(core::id("##row"), accessibility::e_role::row, nullptr, { .position = i + 1, .count = all });
+        fill(data, i);
+        accessibility::end();
+        if (order) {
+            row.id = core::id("##row");
+            row.rect.max.y = larger(row.rect.min.y, cells ? s->cursor_max.y : s->cursor.y - style::general::spacing.y);
+            order->add(i, row, items, columns);
+        }
+        core::pop_place(place);
+        l.built.push_back({ i, items, core::item_count(), shows });
+    };
+    const auto build = [&](int row, double y, bool shows) { // returns where the next one goes
+        core::set_cursor(left, y - s->pos.y + s->scroll);
+        const float height = fill_row(row, [&](int i) { add(i, shows); });
         if (shows || heights.rows[row] < 0.f) // one that's far away isn't measured as well
             heights.set(row, height);
         return y + height;
@@ -201,8 +232,11 @@ bool celosia::lists::build(const char* label, int all, void (*fill)(void* data, 
         s->clip = t_rect();
         s->drawlist.push_clip(t_vec2(0.f, 0.f), t_vec2(0.f, 0.f));
         for (int k = 0; k < (int)std::size(hidden); k++)
-            if (hidden[k] >= from && hidden[k] < to && (k == 0 || hidden[k] != hidden[k - 1]))
-                build(hidden[k], first_y + heights.top(hidden[k]) - heights.top(first), false);
+            if (const int row = hidden[k]; row >= from && row < to && (k == 0 || row != hidden[k - 1])) {
+                s->group.unsure = row != next || (row < first && heights.rows[row] < 0.f); // others are as far away as is estimated
+                build(row, first_y + heights.top(row) - heights.top(first), false);
+                s->group.unsure = false;
+            }
         s->drawlist.pop_clip();
         s->clip = clip;
     };
@@ -225,6 +259,7 @@ bool celosia::lists::build(const char* label, int all, void (*fill)(void* data, 
     const double total = heights.top(count), moved = start + heights.top(first) - first_y;
     core::set_cursor(left, start + total - moved - s->pos.y + s->scroll);
     s->cursor_max.y = larger(content_max, (float)(start + total - (count > 0 ? columns.gap : 0.f)));
+    l.shifted += moved;
     s->scroll += moved; // from the next frame on, this one's items have their place already
     s->scroll_eased += moved;
     s->scroll_target += heights.top(goal) - goal_top;

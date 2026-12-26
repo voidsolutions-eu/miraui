@@ -188,6 +188,7 @@ set(celosui_sources
     ui/system/starts.cpp
     ui/system/take_files.cpp
     ui/system/tray.cpp
+    ui/layout/glides.cpp
     ui/layout/layout.cpp
     ui/tools/code_places.cpp
     ui/tools/costs_page.cpp

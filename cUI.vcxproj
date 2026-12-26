@@ -348,6 +348,7 @@
     <ClCompile Include="ui\widgets\segmented.cpp" />
     <ClCompile Include="ui\accessibility\accessibility.cpp" />
     <ClCompile Include="ui\win32\ui_automation.cpp" />
+    <ClCompile Include="ui\layout\glides.cpp" />
     <ClCompile Include="ui\layout\layout.cpp" />
     <ClCompile Include="ui\widgets\swatches.cpp" />
     <ClCompile Include="ui\widgets\custom.cpp" />
@@ -497,6 +498,7 @@
     <ClInclude Include="examples\demo\glow.h" />
     <ClInclude Include="examples\demo\shader_text.h" />
     <ClInclude Include="ui\accessibility\accessibility.h" />
+    <ClInclude Include="ui\layout\glides.h" />
     <ClInclude Include="ui\layout\layout.h" />
     <ClInclude Include="ui\code\code.h" />
     <ClInclude Include="ui\code\compare.h" />

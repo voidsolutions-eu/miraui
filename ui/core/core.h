@@ -25,9 +25,17 @@ namespace celosia::core {
 	void push_id(int n);
 	void pop_id();
 
+	// what can change places isn't told apart by where it is. push_place() is push_id() for one that only says that, and lasting_id() leaves
+	// it out when it's the last one pushed: the cards of a grid are the same ones in another order, see layout::glides()
+	int push_place(int n); // pop_place() needs what it returns
+	void pop_place(int before);
+	t_id lasting_id(const char* label, bool anywhere = false); // anywhere: it's the same in every surface
+	t_id lasting_id(int n, bool anywhere = false);
+
 	// two items with the same id in a frame get in each other's way: only the first can be clicked, and two scroll areas
 	// overwrite each other's content. debug builds log each such id once, tell them apart with "##" or push_id()
 	void repeated_id(t_id id);
+	void there_once(t_id id); // the same for one that isn't an item's
 	int repeated_ids(); // how many were logged so far, always 0 in release builds
 
 	// a ui from the right, ui::right_to_left. it's laid out, drawn and clicked as if it began on the left, and the finished frame is
@@ -203,6 +211,22 @@ namespace celosia::core {
 		t_rect cell;         // where its content goes, scrolled along with it
 		bool from_left = false; // begun in a from_left, all of it is
 		float about = 0.f;   // and x would be about - x in the ui
+
+		// what can change places, see layout::glides()
+		t_vec2 glide;        // how far what's being added is from its place, it's on its way there
+		double cut = 0.0;    // how much less it's scrolled because its content got shorter, all in all
+		bool covered = false; // something else on its way is drawn over it where the mouse is, and gets the mouse
+		struct t_group {     // what's being filled with several of those: a flow, a grid, a list or one of them
+			t_id id = 0;
+			float x = 0.f;   // where it begins in the content
+			double y = 0.0;
+			t_rect view;     // what shows of it, from there
+			int seen = -1;
+			bool glides = false; // it's one of them
+			bool unsure = false; // where the ones being added are isn't known yet, only that they're there
+		} group;
+		int groups = 0;      // flows and grids in it so far this frame
+		int place_at = -1;   // the one in id_stack that's only the place of one of several, see push_place()
 	};
 	struct t_surface : t_surface_place { t_drawlist drawlist; };
 	t_surface* surface();          // the one being filled

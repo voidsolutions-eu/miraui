@@ -467,6 +467,9 @@
     <ClCompile Include="ui\win32\ui_automation.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
+    <ClCompile Include="ui\layout\glides.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
     <ClCompile Include="ui\layout\layout.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
@@ -743,6 +746,9 @@
       <Filter>Header Files</Filter>
     </ClInclude>
     <ClInclude Include="ui\accessibility\accessibility.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="ui\layout\glides.h">
       <Filter>Header Files</Filter>
     </ClInclude>
     <ClInclude Include="ui\layout\layout.h">

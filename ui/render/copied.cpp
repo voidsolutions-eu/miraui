@@ -4,6 +4,17 @@
 
 using celosia::render::t_copy;
 
+void celosia::render::fade(t_drawlist* list, int from, float alpha) {
+    for (int i = from; i < list->vertices.size(); i++)
+        list->vertices[i].color = faded(list->vertices[i].color, alpha);
+}
+
+void celosia::render::fade(core::t_surface* surface, int from, int areas, float alpha) {
+    fade(&surface->drawlist, from, alpha);
+    for (size_t i = areas; i < surface->children.size(); i++)
+        fade(surface->children[i], 0, 0, alpha);
+}
+
 static bool is_batched(const celosia::t_vertex& vertex) { return vertex.uv.x > celosia::effects::batched_uv - 0.5f; }
 static int batched_at(const celosia::t_vertex& vertex) { return (int)(vertex.uv.x - celosia::effects::batched_uv + 0.5f); }
 

@@ -67,6 +67,7 @@ namespace {
         FIELD(titlebar.fill), FIELD(titlebar.text), FIELD(titlebar.accent), FIELD(titlebar.button), FIELD(titlebar.close), FIELD(titlebar.icon), FIELD(titlebar.close_icon),
         FIELD(snap.fill), FIELD(snap.border), FIELD(snap.border_size), FIELD(snap.rounding), FIELD(snap.gap), FIELD(snap.speed),
         FIELD(effects.glow), FIELD(effects.glass), FIELD(effects.gradient), FIELD(effects.grain), FIELD(effects.background),
+        FIELD(glide.speed), FIELD(glide.fade),
         FIELD(disabled), FIELD(color_speed),
     };
 #undef FIELD

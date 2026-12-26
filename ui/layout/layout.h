@@ -58,6 +58,24 @@ namespace celosia::layout {
 		flow(count, [](void* data, int index) { (*(std::remove_reference_t<T>*)data)(index); }, (void*)std::addressof(fill));
 	}
 
+	// what fill adds is one thing that can change places: a card, a tag, a preset. when it has another one than in the last frame it goes there
+	// over a moment, and one that's new among others fades in. label is what it's told apart by, so it stays the same wherever it is. what the
+	// widgets in it remember goes along with it:
+	//   layout::grid(220.f, (int)cards.size(), [&](int i) {
+	//       layout::glides(cards[i].name.c_str(), [&] { draw(cards[i]); });
+	//   });
+	// only its place among the others counts. it's no other one when all of them are somewhere else, by scrolling or by what's above them. with
+	// less motion it's there at once, style::themes::active.glide says how fast it goes
+	struct t_glide_options {
+		bool anywhere = false; // it can come from another surface too: a card that goes to another column. there's only one with that label in the window then
+	};
+	void glide_cell(const char* label, const t_cell& fill, const t_glide_options& options);
+	void glide_cell(int number, const t_cell& fill, const t_glide_options& options);
+	template<class T> requires std::is_invocable_v<T&>
+	void glides(const char* label, T&& fill, const t_glide_options& options = {}) { glide_cell(label, cell(fill), options); }
+	template<class T> requires std::is_invocable_v<T&>
+	void glides(int number, T&& fill, const t_glide_options& options = {}) { glide_cell(number, cell(fill), options); }
+
 	struct t_columns { // of a grid, in the room there is now
 		int count;
 		float width, gap;

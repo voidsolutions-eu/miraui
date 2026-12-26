@@ -5,6 +5,8 @@
 // what's under them
 namespace celosia::render {
 	constexpr t_rgba faded(t_rgba color, float alpha) { return (color & 0x00FFFFFF) | (t_rgba)((float)(color >> 24) * saturate(alpha) + 0.5f) << 24; }
+	void fade(t_drawlist* list, int from, float alpha);                       // what was drawn from that vertex on
+	void fade(core::t_surface* surface, int from, int areas, float alpha);    // and in it from that scroll area on
 
 	class t_copy {
 	public:

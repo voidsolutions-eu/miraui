@@ -4288,13 +4288,19 @@ static void states() { // one ui doesn't notice another being built between its 
         int dropped = 0;
     };
     static t_values app;
-    static int dragging = 0; // in so many frames something was
+    static int dragging = 0, gliding = 0; // in so many frames something was
     static const char* const picks[] = { "one", "two", "three" };
     const t_ui items = [] {
         widgets::checkbox("State", &app.on);
         widgets::tooltip("What it's for");
         widgets::slider_float("Amount", &app.amount, 0.f, 1.f);
         widgets::list("In any order", &app.order, [](std::string& row) { widgets::text(row.c_str()); });
+        layout::flow((int)app.order.size(), [](int i) {
+            layout::glides(app.order[i].c_str(), [i] {
+                widgets::button(app.order[i].c_str());
+                gliding += i == 0 && core::surface()->glide.x != 0.f;
+            });
+        });
         widgets::button(("Dropped " + std::to_string(app.dropped) + "###dropped").c_str());
         app.dropped += widgets::takes<std::string>().has_value();
         dragging += widgets::dragged<std::string>() != nullptr;
@@ -4344,6 +4350,7 @@ static void states() { // one ui doesn't notice another being built between its 
         if (i % 37 == 13) input::add_mouse_button(input::right, false);
         if (i % 19 == 8) given::drag(t_vec2(60.f, 60.f + i), { .paths = { "/a", "/b" } });
         if (i % 19 == 14) given::drop();
+        if (i % 23 == 4) std::reverse(app.order.begin(), app.order.end());
         if (i == 30) style::themes::set(style::themes::light);
         if (i == 60) style::set_scale(1.5f);
         if (i == 80) widgets::toast("saved", widgets::toast_success, 0.4f);
@@ -4377,9 +4384,9 @@ static void states() { // one ui doesn't notice another being built between its 
     const t_vec2 mouse = input::mouse_pos();
     const std::string theme = style::themes::active.name;
     run([](int) {}); // the glyphs and what else is shared are there after this
-    dragging = 0;
+    dragging = gliding = 0;
     const auto alone = run([](int) {});
-    report("", dragging > 5, "something is dragged in " + std::to_string(dragging) + " frames of the next ones");
+    report("", dragging > 5 && gliding > 20, "something is dragged in " + std::to_string(dragging) + " frames of the next ones, and glides in " + std::to_string(gliding));
     ui::t_state other;
     const auto among = run([&](int i) {
         const t_values before = app;

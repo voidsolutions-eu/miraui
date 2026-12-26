@@ -1,4 +1,5 @@
 #include "../ui.h"
+#include "glides.h"
 #include <algorithm>
 
 // cells narrow the surface's layout down to a part of it (core::begin_cell()). how wide or tall one is that fits what's in
@@ -135,6 +136,15 @@ void celosia::layout::column(const t_size* sizes, const t_cell* cells, int count
     core::layout(t_vec2(room.x, y - gap - pos.y));
 }
 
+celosia::layout::t_group::t_group(t_id id, float x, double y) : surface(core::surface()), before(surface->group) {
+    if (core::measuring())
+        return;
+    const t_vec2 from = surface->glide + t_vec2(surface->pos.x + x, (float)(core::content_top(surface) + y - surface->cut));
+    surface->group = { .id = id, .x = x, .y = y, .view = t_rect(surface->clip.min - from, surface->clip.max - from) };
+}
+celosia::layout::t_group::t_group() : t_group(hash_of(core::surface()->groups++, hash("##group", core::surface()->id)), core::cursor().x - core::surface()->glide.x - core::surface()->pos.x,
+    (double)(core::cursor().y - core::surface()->glide.y) - core::content_top(core::surface())) {}
+
 celosia::layout::t_columns celosia::layout::columns(float min_width) {
     const float room = core::room().x, gap = rounded(style::layout::gap), least = larger(rounded(min_width * style::scale), 1.f);
     const int count = larger((int)((room + gap) / (least + gap)), 1);
@@ -144,6 +154,7 @@ celosia::layout::t_columns celosia::layout::columns(float min_width) {
 void celosia::layout::grid(float min_width, int count, void (*fill)(void* data, int index), void* data) {
     if (count <= 0)
         return;
+    const t_group group;
     const t_vec2 pos = core::cursor(), room = core::room();
     const t_columns all = columns(min_width);
     float y = pos.y;
@@ -151,9 +162,9 @@ void celosia::layout::grid(float min_width, int count, void (*fill)(void* data, 
         float bottom = y;
         for (int k = i; k < smaller(i + all.count, count); k++) {
             const core::t_cell_before before = core::begin_cell(t_rect(pos.x + all.left(k - i), y, pos.x + all.right(k - i), pos.y + room.y), true);
-            core::push_id(k);
+            const int place = core::push_place(k);
             fill(data, k);
-            core::pop_id();
+            core::pop_place(place);
             bottom = larger(bottom, y + core::end_cell(before).y);
         }
         y = bottom + all.gap;
@@ -166,11 +177,16 @@ void celosia::layout::flow(int count, void (*fill)(void* data, int index), void*
         return;
     static std::vector<t_vec2> sizes; // what's in one can be a flow too, its sizes come after these
     const size_t first = sizes.size();
+    const t_group group;
     const t_vec2 pos = core::cursor(), room = core::room();
     const float gap = rounded(style::layout::gap);
     for (int i = 0; i < count; i++) {
-        const auto one = [&] { fill(data, i); };
-        const t_vec2 size = measure_in(cell(one), i, room, false);
+        const auto one = [&] {
+            const int place = core::push_place(i);
+            fill(data, i);
+            core::pop_place(place);
+        };
+        const t_vec2 size = measure_in(cell(one), -1, room, false);
         sizes.push_back(t_vec2(ceilf(size.x), size.y));
     }
     float widest = 0.f, y = pos.y;
@@ -184,9 +200,9 @@ void celosia::layout::flow(int count, void (*fill)(void* data, int index), void*
         for (int k = i; k < end; k++) {
             const t_vec2 size = sizes[first + k], at(x, y + whole((height - size.y) * style::layout::align));
             const core::t_cell_before before = core::begin_cell(t_rect(at, t_vec2(at.x + size.x, pos.y + room.y)), false);
-            core::push_id(k);
+            const int place = core::push_place(k);
             fill(data, k);
-            core::pop_id();
+            core::pop_place(place);
             core::end_cell(before);
             x += size.x + gap;
         }

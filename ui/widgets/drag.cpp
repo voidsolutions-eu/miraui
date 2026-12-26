@@ -45,17 +45,6 @@ static t_id drags_id(t_id value) { // of drags(), by its widget and what it stan
 
 static float size_of(const t_rect& rect) { return larger(rect.width(), 0.f) * larger(rect.height(), 0.f); }
 
-static void fade(t_drawlist* list, int from, float alpha) { // what was drawn from that vertex on
-    for (int i = from; i < list->vertices.size(); i++)
-        list->vertices[i].color = render::faded(list->vertices[i].color, alpha);
-}
-
-static void fade(core::t_surface* surface, int from, int areas, float alpha) { // and in it from that scroll area on
-    fade(&surface->drawlist, from, alpha);
-    for (size_t i = areas; i < surface->children.size(); i++)
-        fade(surface->children[i], 0, 0, alpha);
-}
-
 static t_id under(t_vec2 mouse) { // of the places, the smallest
     const t_place *found = nullptr, *same = nullptr; // same: about the same widget, one is for on it and one for next to it
     for (const t_place& place : places) {
@@ -171,7 +160,7 @@ static void draw_picture(const t_shown& picture) {
             list->pop_clip();
         if (picture.framed)
             list->rect(rect.min, rect.max, look.border, rounding, larger(1.f, rounded(look.border_size * style::scale)));
-        fade(list, from, alpha);
+        render::fade(list, from, alpha);
         list->pop_clip();
     };
 
@@ -296,7 +285,7 @@ bool celosia::widgets::drag::on_its_way(bool shows) {
     const core::t_last& last = core::last;
     if (shows && way.label.empty() && !core::trial && (way.picture.empty() || core::clip_in_window(last.surface).contains(core::in_window(last.rect)))) // scrolled away it stays what it was
         way.picture.take(last);
-    fade(last.surface, last.vertices, last.areas, style::themes::active.drop.faint);
+    render::fade(last.surface, last.vertices, last.areas, style::themes::active.drop.faint);
     return true;
 }
 
