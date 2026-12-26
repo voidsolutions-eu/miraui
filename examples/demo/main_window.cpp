@@ -1,122 +1,228 @@
-#include "demo.h"
+#include "press.h"
+#include "glow.h"
 
-// the demo window: the background, titlebar and sidebar, and the open tab's groupboxes. Widgets shows what there is,
-// Appearance is a settings page for the look: presets first, the picker and the sliders for going further, all of them
-// only as far as style::limits lets them
+#include <shaders/dusk.h>
+#include <shaders/sheet.h>
+#include <shaders/wave.h>
 
-static float color[4] = { celosia::style::general::main_color.value.x, celosia::style::general::main_color.value.y, celosia::style::general::main_color.value.z, celosia::style::general::main_color.value.w };
+using namespace celosia;
 
-static void widgets_tab() {
-    using namespace celosia;
-    render::groupbox::begin("Buttons", "", render::groupbox::e_group_layout::four);
-    for (int i = 0; i < 20; i++)
-        if (widgets::button(("Button " + std::to_string(i)).c_str()))
-            debug::log("Button " + std::to_string(i) + " has been hit");
-    render::groupbox::end();
+// the window: the themes, the paper behind everything, the page that's open, and what the pages are made with
 
-    render::groupbox::begin("Checkboxes", "", render::groupbox::e_group_layout::four);
-    for (int i = 0; i < 20; i++)
-        widgets::checkbox_map(("Checkbox " + std::to_string(i)).c_str());
-    render::groupbox::end();
-
-    render::groupbox::begin("Inputs", "", render::groupbox::e_group_layout::four);
-    const char* items[] = { "Item A", "Item B", "Item C" };
-    widgets::combo("Combo", &variables::config::ints["demo_combo"], items, count(items), count(items));
-    widgets::slider_float("Slider", &variables::config::floats["demo_slider"], 0.f, 100.f, "%.0f");
-    widgets::toggle("Toggle", &variables::config::bools["demo_toggle"]);
-    widgets::text_box("Text", &variables::config::strings["demo_text"], { .hint = "Type here" });
-    render::groupbox::end();
-
-    render::groupbox::begin("Image", "", render::groupbox::e_group_layout::four);
-    const t_vec2 picture = resources::images::get("test").size; // as big as fits in the groupbox, keeping its aspect
-    const t_vec2 room = core::available();
-    if (picture.x > 0.f && picture.y > 0.f) {
-        const float fit = smaller(1.f, smaller(room.x / picture.x, room.y / picture.y));
-        if (fit > 0.f)
-            widgets::image("test", picture * fit, 8.f * style::scale);
-    }
-    render::groupbox::end();
+static void printed(style::themes::t_theme& theme, const char* name, t_color paper, t_color ink, t_color hot) { // square corners, thin lines, one font and nothing that glows
+	using style::t_tone;
+	namespace tones = style::tones;
+	const t_tone text = tones::text, accent = tones::accent, none = text.alpha(0.f);
+	const auto towards = [&](float amount) { return t_color(lerp(paper.value, ink.value, amount)); };
+	theme = style::themes::graphite;
+	theme.name = name;
+	theme.background = theme.background_darker = theme.frame_fill = paper;
+	theme.idle = towards(0.04f), theme.hovered = towards(0.14f), theme.held = towards(0.24f), theme.active = towards(0.1f);
+	theme.text = ink;
+	theme.accent = hot;
+	theme.effects = { 0.f, 0.f, 0.f, 0.f, 0.f };
+	theme.sizes = { .rounding = 0.f, .spacing_y = 8.f, .inner_spacing_x = 8.f, .border = 1.f, .titlebar = 42.f, .sidebar = 196.f };
+	theme.fonts.text = { "mono", 14.f };
+	theme.fonts.small_text = { "mono", 12.f };
+	theme.fonts.title = { "mono", 17.f };
+	const style::t_states line = { text, accent, accent }, over = { none, text.alpha(0.12f), text.alpha(0.22f) };
+	theme.button.fill = over;
+	theme.button.border = theme.checkbox.border = theme.combo.border = theme.text_box.border = line;
+	theme.segmented.fill = theme.combo.fill = theme.text_box.fill = none;
+	theme.segmented.border = theme.popup.border = theme.groupbox.border = text;
+	theme.segmented.pill = text, theme.segmented.text_on = tones::background, theme.segmented.pill_gap = 0.f;
+	theme.toggle.track = { text.alpha(0.25f), text.alpha(0.4f), text.alpha(0.4f) };
+	theme.toggle.knob = tones::background, theme.toggle.knob_on = tones::background;
+	theme.slider.track = { text.alpha(0.3f), text.alpha(0.45f), text.alpha(0.45f) };
+	theme.slider.fill = theme.slider.knob = text, theme.slider.knob_border = text;
+	theme.slider.track_height = 2.f;
+	theme.groupbox.fill = theme.groupbox.title_minimal = theme.titlebar.fill = tones::background;
+	theme.groupbox.title_start = theme.groupbox.title_end = text;
+	theme.popup.tint = tones::background;
+	theme.table.row_picked = accent.alpha(0.9f);
+	theme.table.line = theme.menu.separator = text;
+	theme.table.name = text, theme.table.faint = text.alpha(0.65f);
+	theme.scrollbar.grab = { text.alpha(0.5f), accent, accent };
+	theme.markdown.block_fill = none, theme.markdown.block_border = text;
+	theme.code.keyword = accent, theme.code.type = theme.code.function = text, theme.code.text = theme.code.value = accent.mix(text, 0.35f), theme.code.special = accent;
 }
 
-static void appearance_tab() {
-    using namespace celosia;
-    render::groupbox::begin("Style", "Theme, accent, titles, grain, the keyboard and the direction");
-    const char* themes[] = { "Dark", "Light", "Graphite" };
-    const style::themes::t_theme* const all[] = { &style::themes::dark, &style::themes::light, &style::themes::graphite };
-    int theme = 0;
-    for (int i = 0; i < count(all); i++)
-        if (style::themes::active.name == all[i]->name)
-            theme = i;
-    if (widgets::segmented("Theme", &theme, themes, count(themes)))
-        style::themes::set(*all[theme]);
+void demo::looks() {
+	ui::size = t_vec2(1240.f, 780.f);
+	style::titlebar::buttons = true;
+	style::window::background = style::window::shader; // paper instead of the desktop
+	style::window::noise = 0.f;
+	style::groupbox::title_style = style::groupbox::minimal;
+	printed(sheets[0].theme, "paper", t_color(232, 227, 215), t_color(14, 13, 12), t_color(198, 40, 26));
+	printed(sheets[1].theme, "ink", t_color(12, 11, 10), t_color(232, 225, 210), t_color(220, 58, 38));
+	printed(sheets[2].theme, "phosphor", t_color(4, 13, 8), t_color(128, 255, 156), t_color(255, 186, 74));
+	printed(sheets[3].theme, "oxide", t_color(214, 60, 38), t_color(16, 10, 9), t_color(252, 243, 226));
+	sheets[1].shown = 7, sheets[2].shown = 42, sheets[2].glow = 0.8f, sheets[3].shown = 1312, sheets[4].shown = 99, sheets[4].chrome = 1.f;
 
-    widgets::swatches("##accent", color, style::presets::accents, count(style::presets::accents));
-    core::same_line(style::general::inner_spacing.x);
-    widgets::color_edit("Accent", color, false, style::limits::saturation_min, style::limits::value_min);
-    style::general::main_color = { color[0], color[1], color[2], color[3] };
-
-    const char* titles[] = { "Full", "Minimal" };
-    int title = style::groupbox::title_style == style::groupbox::minimal ? 1 : 0;
-    if (widgets::segmented("Titles", &title, titles, count(titles)))
-        style::groupbox::title_style = title == 1 ? style::groupbox::minimal : style::groupbox::full;
-
-    const bool flat = style::themes::active.name == style::themes::graphite.name; // it has no grain and no glass
-    {
-        widgets::disabled off(flat);
-        bool grain = style::window::noise > 0.f && !flat;
-        if (widgets::toggle("Film grain", &grain))
-            style::window::noise = grain ? style::presets::noise : 0.f;
-    }
-    core::same_line(style::frame::size_padding.x * 2.f);
-    widgets::toggle("Keyboard navigation", &core::keyboard_nav); // tab, the arrows, enter, space and escape, see core.h
-    core::same_line(style::frame::size_padding.x * 2.f);
-    widgets::toggle("From right to left", &ui::right_to_left); // all of it, for arabic and hebrew
-    render::groupbox::end();
-
-    render::groupbox::begin("Glass", "What shows through the window");
-    widgets::disabled off(flat);
-    if (platform::blur_supported()) { // otherwise there's only the shader background
-        const char* backgrounds[] = { "Blur", "Shader" };
-        int background = style::window::background == style::window::shader ? 1 : 0;
-        if (widgets::segmented("Background", &background, backgrounds, count(backgrounds))) {
-            style::window::background = background == 1 ? style::window::shader : style::window::blur;
-            platform::set_blur(style::window::background == style::window::blur);
-        }
-    }
-
-    const char* glass_names[count(style::presets::glass)];
-    for (int i = 0; i < count(style::presets::glass); i++)
-        glass_names[i] = style::presets::glass[i].name;
-    int glass = style::presets::glass_current();
-    if (widgets::segmented("Glass", &glass, glass_names, count(glass_names)))
-        style::presets::set_glass(style::presets::glass[glass]);
-
-    widgets::slider_float("Glass blur", &style::window::glass_blur, style::limits::glass_blur_min * style::scale, style::limits::glass_blur_max * style::scale, "%.0f px");
-    if (style::window::background == style::window::blur) // the shader background is opaque, there's nothing behind to see
-        widgets::slider_float("Glass opacity", &style::window::glass_opacity, style::limits::glass_opacity_min, 1.f, "%.2f");
-    render::groupbox::end();
+	using style::t_tone;
+	namespace tones = style::tones;
+	style::themes::t_theme& glass = sheets[4].theme; // everything the others leave out
+	glass = style::themes::dark;
+	glass.name = "glass";
+	glass.background = t_color(13, 8, 18, 255);
+	glass.background_darker = t_color(17, 10, 24, 190);
+	glass.accent = t_color(190, 120, 255);
+	glass.sizes = { .rounding = 9.f, .rounding_popup = 12.f, .spacing_y = 8.f, .inner_spacing_x = 8.f, .border = 1.f, .titlebar = 42.f, .sidebar = 196.f };
+	glass.popup.border = glass.groupbox.border = t_tone(tones::text).alpha(0.1f);
+	glass.titlebar.fill = glass.groupbox.title_minimal = t_tone(tones::panel).alpha(0.f);
+	glass.button.fill = { t_tone(tones::text).alpha(0.07f), t_tone(tones::text).alpha(0.13f), t_tone(tones::text).alpha(0.05f) };
+	glass.button.border = { t_tone(tones::text).alpha(0.1f), t_tone(tones::accent).alpha(0.6f), t_tone(tones::accent).alpha(0.8f) };
+	glass.segmented.fill = glass.combo.fill = glass.text_box.fill = t_tone(tones::text).alpha(0.06f);
+	glass.segmented.border = t_tone(tones::text).alpha(0.1f);
+	glass.markdown.block_fill = t_tone(tones::text).alpha(0.05f);
+	choose(0, true);
 }
 
-void demo::images() {
-    celosia::resources::images::add("test", image_data::test, image_data::test_size);
+void demo::choose(int sheet, bool instant) {
+	style::themes::set(sheets[sheet].theme, instant);
+	press.ink.chrome = sheets[sheet].chrome;
+	press.ink.glow = sheets[sheet].glow;
+}
+
+int demo::chosen_sheet() {
+	for (int i = 0; i < count(sheets); i++)
+		if (style::themes::chosen().name == sheets[i].theme.name)
+			return i;
+	return 0;
+}
+
+void demo::images() { glow_images(); }
+
+float demo::step() { return press.step; }
+double demo::now() { return press.time; }
+
+void demo::moves() {
+	if (press.step > 0.f || (input::focused() && !accessibility::less_motion)) {
+		const style::scoped who(core::costs::because, "the press");
+		ui::animate();
+	}
+}
+
+void demo::go_to(const char* page) { ui::tab_active = page; }
+
+// panels
+
+void demo::begin_panel(const char* name, const t_rect& rect) {
+	t_drawlist* const drawlist = core::drawlist();
+	const float line = larger(1.f, rounded(style::scale)), padding = rounded(16.f * style::scale);
+	if (style::themes::active.effects.glass > 0.f)
+		render::panel(drawlist, rect.min, rect.max, style::themes::active.groupbox.fill, 0.f);
+	else
+		drawlist->fill_rect(rect.min, rect.max, style::tones::background);
+	drawlist->rect(rect.min - t_vec2(line, line), rect.max, style::themes::active.groupbox.border, 0.f, line); // next to each other they have one line between them
+	core::push_id(ui::tab_current.c_str());
+	const t_id id = core::id(name);
+	core::pop_id();
+	accessibility::begin(hash("##panel", id), accessibility::e_role::group, name);
+	accessibility::extent(rect);
+	core::set_cursor(rect.min + t_vec2(padding, padding));
+	scroll_area::begin(id, t_vec2(rect.width() - padding * 1.4f, rect.height() - padding * 1.4f)); // the scrollbar is in the margin
+	core::surface()->margin = padding * 0.6f;
+	render::tab_content.children.push_back(core::drawlist());
+}
+
+void demo::end_panel() {
+	scroll_area::end();
+	accessibility::end();
+}
+
+void demo::heading(const char* text, float size) {
+	t_typeface* const font = resources::fonts::get(style::themes::active.fonts.text.name, size);
+	const float room = core::room().x;
+	const t_vec2 pos = core::cursor(), taken = font->measure(text, nullptr, 0.f, room);
+	core::layout(taken);
+	const bool visible = core::add(t_rect(pos, pos + taken), 0);
+	accessibility::item(accessibility::e_role::heading, text);
+	if (visible)
+		core::drawlist()->text(pos, style::t_tone(style::tones::text), text, nullptr, { .font = font, .wrap_width = room });
+}
+
+void demo::faint(const char* text) {
+	const style::scoped opacity(style::opacity, style::opacity * 0.66f);
+	widgets::paragraph(text);
+}
+
+bool demo::main_button(const char* label, float width) {
+	const style::t_tone ink = style::tones::text, hot = style::tones::accent;
+	const style::scoped fill(style::themes::active.button.fill, style::t_states{ ink, hot, hot.mix(ink, 0.3f) });
+	const style::scoped text(style::themes::active.button.text, style::t_tone(style::tones::background));
+	return widgets::button(label, t_vec2(width > 0.f ? width : core::room().x, 0.f));
+}
+
+// the wave
+
+void demo::shake(t_vec2 from, float strength) {
+	if (accessibility::less_motion || core::trial)
+		return;
+	press.wave_from = from;
+	press.wave_age = 0.f;
+	press.wave_strength = strength;
+}
+
+void demo::draw_wave() {
+	if (press.wave_age >= 1.f)
+		return;
+	if (!core::trial)
+		press.wave_age += press.step * 0.85f;
+	moves();
+	const t_rect window = core::window_rect();
+	core::t_surface* const surface = core::begin_surface(hash("##wave"), core::t_surface::popup, window.min, window.size(), t_vec2(0.f, 0.f));
+	surface->shown = true;
+	const float slower = 1.f - (1.f - press.wave_age) * (1.f - press.wave_age); // it's fast at first
+	effects::draw(&surface->drawlist, window.min, window.max, shaders::wave{ .from = press.wave_from / window.size(), .age = saturate(slower), .strength = press.wave_strength,  });
+	core::end_surface();
+}
+
+static void behind_everything() {
+	using namespace demo;
+	if (style::window::background == style::window::blur)
+		style::fills::window = {};
+	else if (chosen_sheet() == count(sheets) - 1)
+		style::fills::window = shaders::dusk{ .strength = 0.8f, .fps = 20.f };
+	else
+		style::fills::window = shaders::sheet{ .clouds = press.ink.clouds, .glow = animations::set(animations::key("tube"), press.ink.glow, 6.f) };
+}
+
+static void page(const t_rect& room) {
+	using namespace demo;
+	const std::string& open = ui::tab_current;
+	if (open == pages[0]) proof(room);
+	else if (open == pages[1]) abyss(room);
+	else if (open == pages[2]) dust(room);
+	else if (open == pages[3]) catalog(room);
+	else if (open == pages[4]) exhibits(room);
+	else if (open == pages[5]) look(room);
 }
 
 void demo::window() {
-    using namespace celosia;
-    const t_vec2 pos(0.f, 0.f);
-    celosia::window::begin(variables::title.name.c_str(), pos, ui::size);
+	if (!core::trial) {
+		press.step = press.last_time >= 0.0 && !accessibility::less_motion ? clamp((float)(effects::time - press.last_time), 0.f, 0.05f) : 0.f; // it doesn't jump when it was in the way
+		press.last_time = effects::time;
+		press.time += press.step;
+	}
+	core::costs::count(true); // for what's under the tabs
+	behind_everything();
+	wear();
 
-    render::background();
-    render::titlebar();
-    demo::sidebar();
+	celosia::window::begin(variables::title.name.c_str(), t_vec2(0.f, 0.f), ui::size);
+	render::background();
+	const t_rect room(t_vec2(rounded(style::sidebar::width), rounded(style::titlebar::height)), ui::size);
+	render::begin_tab_content();
+	page(room);
+	render::end_tab_content();
+	render::titlebar();
+	sidebar();
+	const float line = larger(1.f, rounded(style::scale));
+	const style::t_tone border = style::themes::active.groupbox.border;
+	core::drawlist()->fill_rect(t_vec2(0.f, room.min.y - line), t_vec2(ui::size.x, room.min.y), border);
+	core::drawlist()->fill_rect(t_vec2(room.min.x - line, room.min.y), t_vec2(room.min.x, ui::size.y), border);
+	celosia::window::end();
 
-    render::groupbox::area(t_rect(t_vec2(style::sidebar::width, style::titlebar::height), ui::size)); // right of the sidebar
-    render::begin_tab_content();
-    if (ui::tab_current == "Widgets") // the tab being drawn, see ui::tab_current
-        widgets_tab();
-    else if (ui::tab_current == "Appearance")
-        appearance_tab();
-    render::end_tab_content();
-
-    celosia::window::end();
+	actions();
+	draw_wave();
 }
