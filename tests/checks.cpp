@@ -4822,6 +4822,63 @@ static void tested() { // the helpers for an app's own tests. what they can do i
     accessibility::listen(false);
 }
 
+static bool on_the_page = false;
+static int lines_on_it = 0;
+static void what_is_on_it() { // only that, window::page() is the rest
+    widgets::toggle("Switch", &on_the_page);
+    for (int i = 0; i < lines_on_it; i++)
+        widgets::text("a line");
+    if (widgets::button("More of it"))
+        windows::open("More", { 300.f, 200.f }, window::page<what_is_on_it>);
+}
+
+static void whole_windows() { // window::begin() and window::page()
+    accessibility::reduced_motion = accessibility::on;
+    accessibility::listen(true);
+    const auto near = [](t_vec2 a, t_vec2 b) { return fabsf(a.x - b.x) < 1.5f && fabsf(a.y - b.y) < 1.5f; };
+    const auto from_left = [](t_rect rect) { return core::mirrored() ? t_rect(ui::size.x - rect.max.x, rect.min.y, ui::size.x - rect.min.x, rect.max.y) : rect; };
+    const float top = style::titlebar::height;
+    const t_vec2 gap = style::frame::size_padding;
+    {
+        testing::t_app app(window::page<what_is_on_it>);
+        t_rect first = app.find("Switch")->rect;
+        app.use([&] { first = from_left(first); });
+        app.click("Switch");
+        report("", on_the_page && near(first.min, t_vec2(0.f, top) + gap * 2.f), "what a function adds is on a page of the window, in a panel");
+        lines_on_it = 100;
+        app.click("More of it"); // it scrolls there
+        testing::t_app& more = app.window("More");
+        report("", more.has("Switch") && more.on("Switch"), "a page scrolls, and another window can be one too");
+        lines_on_it = 0;
+    }
+    static t_rect lines[3], titled, untitled;
+    static t_vec2 room;
+    static const auto draw = [] {
+        window::begin();
+        room = core::room();
+        for (t_rect& line : lines) {
+            widgets::button(&line == lines ? "First" : &line == lines + 1 ? "Second" : "Third");
+            line = core::last.rect;
+        }
+        for (t_rect* const inside : { &titled, &untitled }) {
+            render::groupbox::begin(inside == &titled ? "Sound" : "##without one", "", render::groupbox::two);
+            widgets::text("in it");
+            *inside = core::last.rect;
+            render::groupbox::end();
+        }
+        window::end();
+    };
+    testing::t_app app(+draw);
+    t_vec2 size;
+    app.use([&] { size = ui::size; });
+    report("", near(lines[0].min, t_vec2(0.f, top) + gap) && lines[1].min.x == lines[0].min.x && lines[2].min.x == lines[0].min.x && lines[1].min.y > lines[0].max.y, "in a window begun without anything widgets go under the titlebar, one below the other");
+    report("", near(room, size - t_vec2(0.f, top) - gap * 2.f), "and have as much room at the other sides");
+    const float half = (size.y - top) * 0.5f;
+    report("", near(titled.min, t_vec2(0.f, top + render::groupbox::title_height()) + gap * 2.f) && near(untitled.min, t_vec2(gap.x * 2.f, top + half + gap.y)), "groupboxes share what's under it, one without a title is only its panel");
+    accessibility::reduced_motion = accessibility::follow_system;
+    accessibility::listen(false);
+}
+
 static void several_windows() { // off-screen, tests/window.cpp has real ones
     accessibility::reduced_motion = accessibility::on;
     accessibility::listen(true);
@@ -5028,6 +5085,7 @@ static void whose_drawing() { // accessibility::watcher, that's how tools::open(
         render::groupbox::end();
     };
     accessibility::watched = true;
+    variables::title = { "The ", "app" };
     frame(items);
     accessibility::watcher = [](int index, const accessibility::t_node&) { parts.push_back({ index, core::drawlist(), core::drawlist()->vertices.size() }); };
     frame(items);
@@ -5054,7 +5112,8 @@ static void whose_drawing() { // accessibility::watcher, that's how tools::open(
         if (drawn[i] == 0)
             nothing += " " + std::string(tree.nodes[i].name.empty() ? "?" : tree.nodes[i].name);
     report("", parts.size() > 20 && elsewhere == 0, "what's drawn is told apart: " + std::to_string(parts.size()) + " pieces, each inside of what it's of");
-    report("", nothing == " celosUI Files it.png, Remove it.png notes.txt, Remove notes.txt Text", "all have a part of it but what only holds others:" + nothing);
+    variables::title = {};
+    report("", nothing == " The app Files it.png, Remove it.png notes.txt, Remove notes.txt Text", "all have a part of it but what only holds others:" + nothing);
     accessibility::watched = false;
     frame(items);
     report("", accessibility::tree().count == 0, "there's no tree when nobody needs it");
@@ -5336,6 +5395,7 @@ int main(int argc, char** argv) {
     tested();
     if (!from_the_right)
         ::from_the_right();
+    whole_windows();
     several_windows();
     whose_drawing();
     made_by_an_app();

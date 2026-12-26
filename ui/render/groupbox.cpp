@@ -43,9 +43,16 @@ float celosia::render::groupbox::title_height(const char* description) { // fits
 	return larger(style::groupbox::height, text + style::groupbox::padding * 2.f);
 }
 
+static bool has_title(const char* title, const char* description) { return celosia::render::text::label_end(title) != title || (description && *description); }
+
 void celosia::render::groupbox::body(t_drawlist* drawlist, const t_vec2 offset, const t_vec2 offset_max, const char* title, const char* description) {
-	const float height = title_height(description);
 	const style::t_look::t_groupbox& look = style::themes::active.groupbox;
+	const auto border = [&] { drawlist->rect(offset, offset_max, look.border, (float)style::general::rounding, larger(1.f, rounded(look.border_size * style::scale))); };
+	if (!has_title(title, description)) { // only the panel
+		render::panel(drawlist, offset, offset_max, look.fill, (float)style::general::rounding);
+		return border();
+	}
+	const float height = title_height(description);
 	const t_color a = look.title_start, b = look.title_end;
 	t_color text_color = look.text;
 
@@ -68,7 +75,7 @@ void celosia::render::groupbox::body(t_drawlist* drawlist, const t_vec2 offset, 
 
 		break;
 	}
-	drawlist->rect(offset, offset_max, look.border, (float)style::general::rounding, larger(1.f, rounded(look.border_size * style::scale)));
+	border();
 
 	t_typeface* font_default = style::themes::active.fonts.text.get();
 	t_typeface* font_default_smaller = style::themes::active.fonts.small_text.get();
@@ -91,7 +98,7 @@ void celosia::render::groupbox::begin(const char* title, const char* description
 	t_drawlist* drawlist_window = core::drawlist();
 	t_vec2 offset, offset_max, offset_size;
 	rect(layout, &offset, &offset_max, &offset_size);
-	const float height = title_height(description);
+	const float height = has_title(title, description) ? title_height(description) : 0.f;
 
 	core::push_id(ui::tab_current.c_str()); // the scroll area is per tab, titles can repeat in other tabs without sharing it (its scroll)
 	const t_id child = core::id(title);

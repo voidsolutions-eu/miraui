@@ -16,10 +16,7 @@ static void draw_toggle(const widgets::t_item& item) { // a lever in a box, wher
 }
 
 static void draw_window() {
-	window::begin("custom", t_vec2(0.f, 0.f), ui::size);
-	render::background();
-	render::titlebar();
-	render::groupbox::area(t_rect(t_vec2(0.f, style::titlebar::height), ui::size));
+	window::begin();
 
 	static bool connected = true, sounds = true;
 	static float volume = 60.f;

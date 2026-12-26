@@ -35,9 +35,7 @@ static void show(t_card& card) {
 }
 
 void board() {
-	window::begin("board", t_vec2(0.f, 0.f), ui::size);
-	render::background();
-	render::titlebar();
+	window::begin();
 	const float top = style::titlebar::height, width = ui::size.x / count(now.columns), below = 60.f * style::scale;
 	for (int i = 0; i < count(now.columns); i++) {
 		t_column& column = now.columns[i];

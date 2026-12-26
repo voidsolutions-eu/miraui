@@ -7,7 +7,7 @@ using testing::check;
 // tests the window in signup.cpp, without opening one. every t_app starts from nothing
 
 static void signs_up() {
-    testing::t_app app(signup);
+    testing::t_app app(window::page<signup>);
     check(app.disabled("Create account"), "there's no account without a name");
     app.fill("Name", "Grace");
     app.fill("Password", "hunter2");
@@ -17,7 +17,7 @@ static void signs_up() {
 }
 
 static void picks_a_plan() {
-    testing::t_app app(signup);
+    testing::t_app app(window::page<signup>);
     check(!app.has("Seats"), "the free plan has no seats");
     app.click("Plan");
     app.click("Team");
@@ -26,7 +26,7 @@ static void picks_a_plan() {
 }
 
 static void works_with_the_keyboard() {
-    testing::t_app app(signup);
+    testing::t_app app(window::page<signup>);
     app.press(keys::tab);
     app.type("Ada");
     app.press(keys::tab);
@@ -47,7 +47,7 @@ int main(int argc, char** argv) {
     picks_a_plan();
     works_with_the_keyboard();
     if (argc > 1) { // a folder for pictures: the first time they're saved, after that it has to look the same
-        testing::t_app app(signup);
+        testing::t_app app(window::page<signup>);
         app.same_as(std::string(argv[1]) + "/signup.png");
     }
     return testing::finish();

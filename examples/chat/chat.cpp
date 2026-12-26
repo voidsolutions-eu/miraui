@@ -202,10 +202,7 @@ static void message_box() {
 
 void chat() {
 	conversation::update();
-	window::begin("chat", t_vec2(0.f, 0.f), ui::size);
-	render::background();
-	render::titlebar();
-	render::groupbox::area(t_rect(t_vec2(0.f, style::titlebar::height), ui::size));
+	window::begin();
 	render::groupbox::begin("Chat", "", render::groupbox::fullscreen);
 	layout::column({ layout::grow(), layout::fit() },
 		[] { conversation::messages.empty() ? nothing_yet() : messages(); },

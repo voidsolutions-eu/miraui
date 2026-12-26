@@ -172,6 +172,8 @@ void celosia::platform::set_shown(bool shown) {
 bool celosia::platform::create(const char* title, t_vec2 pos, t_vec2 size) {
     windows::start();
     opened_as = title;
+    if (variables::title.name.empty() && variables::title.accent.empty())
+        variables::title.name = title;
     if (volkInitialize() != VK_SUCCESS) {
         std::cerr << "[vulkan] no vulkan loader found, install your gpu's vulkan driver" << std::endl;
         return false;

@@ -1,3 +1,3 @@
 #pragma once
 
-void signup(); // the app's window, for ui::render() and for the test
+void signup(); // what's in the app's window, window::page<signup> is all of it

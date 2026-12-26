@@ -583,6 +583,7 @@ static bool twice = false;
 
 static void pointed_window() {
     tried += core::trial; // these frames nobody sees
+    variables::title = { "The ", "app" };
     in_window([] {
         if (widgets::button("Tools"))
             tools::open();
@@ -657,7 +658,7 @@ static void pointed() {
     tools.click(row("Wifi"));
     const accessibility::t_node* const wifi_node = app.find("Wifi");
     const t_vec2 size = wifi_node ? wifi_node->rect.size() : t_vec2();
-    check(shown("Wifi") && tools.has("size: " + std::to_string((int)rounded(size.x)) + " \xC3\x97 " + std::to_string((int)rounded(size.y))) && tools.has("state: on") && tools.has({ "celosUI", accessibility::e_role::link }), "it says what it is, and what it's in");
+    check(shown("Wifi") && tools.has("size: " + std::to_string((int)rounded(size.x)) + " \xC3\x97 " + std::to_string((int)rounded(size.y))) && tools.has("state: on") && tools.has({ "The app", accessibility::e_role::link }), "it says what it is, and what it's in");
     check(tools.has("toggle.track_on") && tools.has("toggle.text") && tools.has("toggle.width") && tools.has("accent") && !tools.has("toggle.track.idle") && !tools.has("button.text") && !tools.has("combo.text"), "and which values it's drawn with");
     app.click("Wifi");
     app.show(5);
@@ -691,8 +692,8 @@ static void pointed() {
     check(tools.has("accent") && tools.has("size.rounding") && !tools.has("size.frame_padding"), "an app's own widget has values as well");
     tools.click(row("Box"));
     check(tools.has("about: what it's for") && tools.has("groupbox.fill") && !tools.has("toggle.text"), "and what others are in");
-    tools.click({ "celosUI", accessibility::e_role::link });
-    check(shown("celosUI") && tools.has("It's what everything is in"), "a click on what it's in goes there");
+    tools.click({ "The app", accessibility::e_role::link });
+    check(shown("The app") && tools.has("It's what everything is in"), "a click on what it's in goes there");
     tools.click(row("button"));
     const std::string repeated = "One before it has the same label, so this one can't be used. \"Save##2\" is another one that shows the same text.";
     const bool nameless = tools.has("A screen reader can't say what it is. accessibility::name(\"...\") after it gives it a name, a tooltip does too.");

@@ -97,10 +97,8 @@ void own_widgets() {
 	float& gain = variables::config::floats["gain"];
 	float& bass = variables::config::floats["bass"];
 
-	window::begin("own widgets", t_vec2(0, 0), ui::size);
-	render::background();
-	render::groupbox::area(t_rect(t_vec2(0, 0), ui::size));
-	render::groupbox::begin("Made by the app", "", render::groupbox::e_group_layout::fullscreen);
+	window::begin();
+	render::groupbox::begin("Made by the app", "", render::groupbox::fullscreen);
 	lamp("Lamp", &lit);
 	sparkline("Load", load, count(load));
 	rating("Rating", &stars);

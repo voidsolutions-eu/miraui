@@ -209,6 +209,7 @@ void demo::window() {
 	behind_everything();
 	wear();
 
+	variables::title = { "celos", "UI" };
 	celosia::window::begin(variables::title.name.c_str(), t_vec2(0.f, 0.f), ui::size);
 	render::background();
 	const t_rect room(t_vec2(rounded(style::sidebar::width), rounded(style::titlebar::height)), ui::size);

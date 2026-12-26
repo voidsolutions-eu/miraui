@@ -50,10 +50,7 @@ static std::string days_text(int days) { return days == 0 ? "today" : days == 1 
 
 static void draw_window() {
 	variables::keep("columns", &columns);
-	window::begin("table", t_vec2(0.f, 0.f), ui::size);
-	render::background();
-	render::titlebar();
-	render::groupbox::area(t_rect(t_vec2(0.f, style::titlebar::height), ui::size));
+	window::begin();
 	const std::string title = std::to_string(files.size()) + " files###all"; // that's its id, the number changes
 	render::groupbox::begin(title.c_str(), "None of them are real", render::groupbox::fullscreen);
 	widgets::text_box("##find", &find, { .hint = "Find by name, kind or size", .width = -FLT_MIN });

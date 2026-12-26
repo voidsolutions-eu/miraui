@@ -155,10 +155,10 @@ namespace celosia {
 
 	namespace variables {
 		struct t_title {
-			std::string name = "celos"; // in the text color
-			std::string accent = "UI";  // right after it, in the accent
+			std::string name;   // in the text color
+			std::string accent; // right after it, in the accent
 		};
-		inline t_title title; // shown in the titlebar. changed later on, the window's name in the taskbar follows
+		inline t_title title; // shown in the titlebar, the one the window is opened with when it isn't set before. changed later on, the window's name in the taskbar follows
 		
 		namespace config {
 			inline t_by_name<int> ints;

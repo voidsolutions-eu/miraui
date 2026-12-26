@@ -145,6 +145,7 @@ set(celosui_sources
     ui/testing/testing.cpp
     ui/render/background.cpp
     ui/render/groupbox.cpp
+    ui/render/page.cpp
     ui/render/panel.cpp
     ui/render/copied.cpp
     ui/render/draw_list.cpp

@@ -43,10 +43,7 @@ void cards_page() {
 	static const char* const views[] = { "Cards", "Tags" };
 	static std::string search;
 	static int view = 0;
-	window::begin("cards", t_vec2(0.f, 0.f), ui::size);
-	render::background();
-	render::titlebar();
-	render::groupbox::area(t_rect(t_vec2(0.f, style::titlebar::height), ui::size));
+	window::begin();
 	render::groupbox::begin("Colors", "Search them, sort them, drag one somewhere else", render::groupbox::fullscreen);
 	layout::row({ layout::grow(), layout::fit(), layout::fit(), layout::fit(), layout::fixed(140.f) },
 		[] { widgets::text_box("##search", &search, { .hint = "Search" }); },

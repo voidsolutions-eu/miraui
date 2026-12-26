@@ -78,10 +78,7 @@ void viewer() {
 	for (const std::string& path : platform::started_with()) // also when it's opened with a picture while it runs
 		open(path);
 
-	window::begin("pictures", t_vec2(0.f, 0.f), ui::size);
-	render::background();
-	render::titlebar();
-	render::groupbox::area(t_rect(t_vec2(0.f, style::titlebar::height), ui::size));
+	window::begin();
 	shown < 0 ? all_of_them() : one_of_them();
 	for (const widgets::t_file& file : widgets::takes_files({ .endings = pictures::endings, .anywhere = true, .folders = true }))
 		if (!file.path.empty())

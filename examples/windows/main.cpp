@@ -18,29 +18,18 @@ static bool keys_work = true;
 
 static std::string window_of(const t_note& note) { return "Note##" + std::to_string(note.number); } // what's after the ## doesn't show
 
-static void begin_window(const char* title, const char* subtitle) {
-	window::begin(title, t_vec2(0.f, 0.f), ui::size);
-	render::background();
-	render::titlebar();
-	render::groupbox::area(t_rect(t_vec2(0.f, style::titlebar::height), ui::size));
-	render::groupbox::begin(title, subtitle, render::groupbox::fullscreen);
-}
-
-static void end_window() {
-	render::groupbox::end();
-	window::end();
-}
-
 static void draw_note(t_note& note) {
 	variables::title.name = note.title.empty() ? "No title" : note.title; // in the titlebar and the taskbar
-	begin_window("Note", "Saved nowhere, this is only an example");
+	window::begin();
+	render::groupbox::begin("Note", "Saved nowhere, this is only an example", render::groupbox::fullscreen);
 	if (input::shortcut("Ctrl+W"))
 		platform::close(); // this one, not the app
 	if (std::exchange(note.is_new, false))
 		core::edit(core::id("##text")); // it can be typed right away
 	widgets::text_box("Title", &note.title);
 	widgets::text_area("##text", &note.text, 0, { .hint = "Write something", .width = core::room().x }); // as many lines as there's room for
-	end_window();
+	render::groupbox::end();
+	window::end();
 }
 
 static void open_note(const std::shared_ptr<t_note>& note) {
@@ -55,7 +44,8 @@ static void new_note() {
 }
 
 static void draw_settings() {
-	begin_window("Settings", "For all of the windows");
+	window::begin();
+	render::groupbox::begin("Settings", "For all of the windows", render::groupbox::fullscreen);
 	if (widgets::toggle("Light theme", &light))
 		style::themes::set(light ? style::themes::light : style::themes::dark);
 	widgets::color_edit("Accent", &style::general::main_color.value.x);
@@ -64,7 +54,8 @@ static void draw_settings() {
 		widgets::paragraph("Another program has these keys, or the desktop doesn't give any away.");
 	if (widgets::button("Close"))
 		platform::close();
-	end_window();
+	render::groupbox::end();
+	window::end();
 }
 
 static void next_to_the_clock() {
@@ -83,7 +74,8 @@ static void next_to_the_clock() {
 
 static void draw_notes() {
 	next_to_the_clock();
-	begin_window("Notes", "Each opens in a window of its own");
+	window::begin();
+	render::groupbox::begin("Notes", "Each opens in a window of its own", render::groupbox::fullscreen);
 	if (widgets::button("New note") || input::shortcut("Ctrl+N"))
 		new_note();
 	core::same_line(8.f * style::scale);
@@ -103,7 +95,8 @@ static void draw_notes() {
 		windows::close(window_of(*gone));
 		std::erase(notes, gone);
 	}
-	end_window();
+	render::groupbox::end();
+	window::end();
 }
 
 int main() {

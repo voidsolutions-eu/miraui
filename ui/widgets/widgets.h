@@ -324,8 +324,21 @@ namespace celosia::style::drawing {
 
 // the surfaces widgets go on, core's surfaces (core/surfaces.cpp)
 namespace celosia::window {
-	void begin(const char* name, t_vec2 pos, t_vec2 size); // the window the ui fills: no title bar, can't be moved or resized by itself
+	// what's in the app's window, from its background to its titlebar. widgets go under that, and groupboxes share the room there
+	//   window::begin();
+	//   render::groupbox::begin("Sound");
+	//   widgets::slider_float("Volume", &volume, 0.f, 1.f);
+	//   render::groupbox::end();
+	//   window::end();
+	void begin();
 	void end();
+	void begin(const char* name, t_vec2 pos, t_vec2 size); // the same with nothing in it yet, for an app that draws all of it by itself
+
+	// all of a window around a function that only adds the widgets, on one panel that scrolls when there's more than fits:
+	//   static void settings() { widgets::toggle("Sound", &sound); }
+	//   ui::run("Settings", window::page<settings>);
+	void page_of(void (*fill)());
+	template<void (*fill)()> void page() { page_of(fill); }
 }
 namespace celosia::scroll_area {
 	void begin(t_id id, t_vec2 size); // a region at the cursor that scrolls smoothly when its content doesn't fit

@@ -13,10 +13,6 @@ void signup() {
     std::string& result = variables::temporary::strings["result"];
     static const char* const plans[] = { "Free", "Team", "Company" };
 
-    window::begin("signup", t_vec2(0, 0), ui::size);
-    render::background();
-    render::groupbox::area(t_rect(t_vec2(0, 0), ui::size));
-    render::groupbox::begin("Sign up", "", render::groupbox::e_group_layout::fullscreen);
     widgets::text_box("Name", &name, { .hint = "At least three letters" });
     widgets::text_box("Password", &password, { .password = true });
     widgets::combo("Plan", &plan, plans, count(plans));
@@ -30,6 +26,4 @@ void signup() {
     }
     if (!result.empty())
         widgets::text(result.c_str());
-    render::groupbox::end();
-    window::end();
 }

@@ -111,6 +111,7 @@ static void sidebar() {
 void scene::window() {
     using namespace celosia;
     const t_vec2 pos(0.f, 0.f);
+    variables::title = { "celos", "UI" };
     celosia::window::begin(variables::title.name.c_str(), pos, ui::size);
 
     render::background();

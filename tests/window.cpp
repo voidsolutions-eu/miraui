@@ -2345,6 +2345,7 @@ int main(int argc, char** argv) {
     report(hidden && shown_then && run(square, 3.f, draw_square), "a window opens with its first frame in it");
     settle();
     report(is(platform::window_normal) && close_to(ui::size, t_vec2(500.f, 400.f) * style::scale), "at its size");
+    report(variables::title.name == "CelosUI window checks" && variables::title.accent.empty(), "with what it was opened with in its titlebar, when the app didn't say anything else");
 #ifdef _WIN32
     report(messages > 0, "on_message sees windows' messages");
     platform::set_blur(false);

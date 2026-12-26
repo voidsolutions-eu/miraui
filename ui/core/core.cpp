@@ -691,8 +691,12 @@ t_surface* celosia::core::find(t_id id) {
 	return it != surfaces.end() ? it->second.get() : nullptr;
 }
 
-t_drawlist* celosia::core::drawlist() { return &stack.back()->drawlist; }
-t_vec2 celosia::core::cursor() { return stack.back()->cursor; }
+static t_surface* being_filled() { // what widgets ask for first
+	assert(!stack.empty() && "a widget needs a window around it: window::begin(), or give ui::run() window::page<draw> in place of draw");
+	return stack.back();
+}
+t_drawlist* celosia::core::drawlist() { return &being_filled()->drawlist; }
+t_vec2 celosia::core::cursor() { return being_filled()->cursor; }
 
 void celosia::core::set_cursor(t_vec2 local) { set_cursor(local.x, local.y); }
 void celosia::core::set_cursor(float x, double y) {
@@ -718,9 +722,9 @@ static t_vec2 region_max(const t_surface* s) { // the bottom right of where cont
 	return s->glide + t_vec2(s->pos.x + s->size.x - s->padding.x - (s->scrollbar ? celosia::style::scrollbar::width : 0.f), (float)(s->pos.y - s->scroll + s->size.y - s->padding.y));
 }
 
-t_vec2 celosia::core::available() { return region_max(stack.back()) - stack.back()->cursor; }
+t_vec2 celosia::core::available() { return region_max(being_filled()) - stack.back()->cursor; }
 t_vec2 celosia::core::room() {
-	const t_surface* s = stack.back();
+	const t_surface* s = being_filled();
 	const float margin = s->in_cell ? 0.f : larger(s->margin - (s->scrollbar ? style::scrollbar::width : 0.f), 0.f);
 	return larger(available() - t_vec2(margin, 0.f), t_vec2(0.f, 0.f));
 }

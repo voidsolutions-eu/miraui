@@ -65,10 +65,7 @@ static void draw_window() {
 			ui::animate();
 	}
 
-	window::begin("markdown", t_vec2(0.f, 0.f), ui::size);
-	render::background();
-	render::titlebar();
-	render::groupbox::area(t_rect(t_vec2(0.f, style::titlebar::height), ui::size));
+	window::begin();
 	render::groupbox::begin(("Markdown##" + file).c_str(), file.empty() ? "Right-click for more" : "", render::groupbox::fullscreen); // each file is scrolled by itself
 	const std::filesystem::path in = path_of(file).parent_path(); // its pictures are in there
 	const std::string_view link = widgets::markdown("##text", text, { .growing = growing, .pictures = resources::pictures::in(utf8_of(in)) });

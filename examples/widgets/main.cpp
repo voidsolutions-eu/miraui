@@ -112,9 +112,7 @@ static void contact() {
 }
 
 static void draw_window() {
-	window::begin("widgets", t_vec2(0.f, 0.f), ui::size);
-	render::background();
-	render::titlebar();
+	window::begin();
 	const float half = whole(ui::size.x * 0.5f);
 	render::groupbox::area(t_rect(t_vec2(0.f, style::titlebar::height), t_vec2(half, ui::size.y)));
 	files();

@@ -157,11 +157,8 @@ void gallery::window() {
 	style::fills::button = shaders::spotlight{};
 	style::fills::accent = shaders::stripes{ .width = 6.f };
 
-	window::begin("gallery", t_vec2(0.f, 0.f), ui::size);
-	render::background();
-	render::titlebar();
+	window::begin();
 	pages();
-	render::groupbox::area(t_rect(t_vec2(0.f, style::titlebar::height), ui::size));
 	if (page == 0) {
 		widgets_box();
 		drawing_box();
