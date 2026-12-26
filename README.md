@@ -32,6 +32,7 @@ A C++ immediate mode UI framework for Windows (Win32 + DirectX 11) and Linux (GL
 * Every color, size and speed of the widgets can be changed, in a theme, for a part of the window or for one widget, and an app can draw a widget itself
 * Shader effects: gradients, glow, frosted glass blur, an animated background and film grain
 * Shaders of your own on any widget, from one function in one file, reloaded while the app runs in debug builds. A line in a theme's file puts them where they go
+* Shaders that remember what they drew a moment ago, for trails, waves and smoke that flows. They stand still once nothing in them changes
 * Borderless, translucent window with the OS blur behind it (Windows, KDE Plasma on Linux) or the shader background
 * Text in any size with accents, Greek, Cyrillic, arrows, symbols and emoji, and Chinese, Japanese, Korean, Arabic, Hebrew, Hindi and more with a build setting. FreeType draws each character the first time it shows
 * A whole UI from right to left with one setting, for Arabic and Hebrew
@@ -926,9 +927,10 @@ effects::as_code(fill);                 // "shaders::plasma{ .speed = 2.f }"
 | `image(uv)` | the picture it's given: `shaders::ripple{ .image = resources::images::get("test").texture }` |
 | `behind(uv)` | what's drawn under it. `.reach` is how far past its edges it looks, less is cheaper |
 | `before(uv)` | what the window looked like before, for [`ui::transition()`](#from-one-look-to-the-next) |
+| `memory(uv)` | what the shader itself returned there a moment ago, see [the next chapter](#a-shader-with-a-memory) |
 | `rounded_rect_distance()`, `coverage()`, `dither()` | see `ui/shaders/effect.hlsli` |
 
-Pictures can have names: `parameter(image, photo, none)` is `.photo` in C++ and read with `photo(uv)`. A shader has up to two, `behind()` and `before()` count as one each. What it returns is blended by its alpha, except with `behind()`, where it takes the place of what's there. One that uses `time` keeps the window drawing while it shows, the others don't, and a line like `parameter(float, fps, 30)` says how often.
+Pictures can have names: `parameter(image, photo, none)` is `.photo` in C++ and read with `photo(uv)`. A shader has up to two, `behind()`, `before()` and `memory()` count as one each. What it returns is blended by its alpha, except with `behind()`, where it takes the place of what's there. One that uses `time` keeps the window drawing while it shows, the others don't, and a line like `parameter(float, fps, 30)` says how often.
 
 **Around its shape:** with a parameter called `outside` a shader draws that far past its shape too, for a glow, a shadow or a ring. A widget filled with one leaves out its own border and glow. It may leave the panel it's in, but not where the panel cuts off the shape itself, like one that's scrolled halfway out.
 ```hlsl
@@ -949,6 +951,53 @@ effects::begin(core::drawlist(), center - half, center + half, shaders::plasma{}
 core::drawlist()->circle(center, radius, t_color(255, 255, 255), 6.f);
 effects::end(core::drawlist());
 ```
+
+### A shader with a memory
+`memory(uv)` is what the shader itself returned there a moment ago. That's enough for whatever leaves a trail, spreads, flows or fades away:
+```hlsl
+parameter(color, tint, accent)
+parameter(pixels, width, 7)
+
+float4 effect_main(float2 uv, float2 pixel)
+{
+    float now = saturate(1.0 - from_mouse(pixel) / width); // the mouse just went by here
+    float was = memory(uv).a * 0.96 - 0.002;               // or it did a while ago
+    return float4(tint.rgb, max(now, was));
+}
+```
+![smoke that swirls behind the widgets, water over them, a comet's tail and the game of life](assets/preview_memory.webp)
+
+Nothing else is different. It's drawn, fills widgets, is a window's background or leads from one look to the next like any other, and can be changed while the app runs.
+
+What it has to remember isn't always a color. With a function called `effect_memory()` that's four numbers for every pixel, which mean what the shader wants them to, and `effect_main()` only says what they look like. These are waves:
+```hlsl
+parameter(pixels, grid, 2.0)
+
+float4 effect_memory(float2 uv, float2 pixel) // how high the water is, and how high it was before
+{
+    float2 x = float2(texel.x, 0.0), y = float2(0.0, texel.y);
+    float around = memory(uv - x).x + memory(uv + x).x + memory(uv - y).x + memory(uv + y).x;
+    return float4((around * 0.5 - memory(uv).y) * 0.98 - mouse_brush(pixel, 8.0 * scale), memory(uv).x, 0.0, 0.0);
+}
+
+float4 effect_main(float2 uv, float2 pixel) // whatever is drawn under it shows through
+{
+    return behind(uv + (memory(uv + texel).x - memory(uv - texel).x) * 0.02);
+}
+```
+| | |
+|---|---|
+| `memory(uv)` | past the shape's edges it's what's at the edge, and 0 where there wasn't anything yet |
+| `texel` | how far it is to the next pixel of it, `memory(uv + float2(texel.x, 0.0))` is the one to the right |
+| `mouse_was` | where the mouse was then |
+| `from_mouse(pixel)` | how many pixels it is from there to the way the mouse has gone since. It leaves no gaps, however fast that was |
+| `mouse_brush(pixel, width)` | how much of a soft brush went over there that the mouse pulls along. All of a stroke adds up to 1, and it's 0 while the mouse rests |
+
+* It goes on 60 times a second whatever the display does, so it looks the same everywhere. A `parameter(float, fps, 12)` is for another speed, with 0 it's once in every frame.
+* `parameter(pixels, grid, 2.0)` makes the memory's pixels that large. What's soft looks the same with it and costs a quarter.
+* Each widget and each place it's drawn in has a memory of its own, for as long as it shows and 10 seconds after that. In a loop `core::push_id()` tells them apart, like widgets, and one that wasn't there before starts from nothing. When the shape gets another size, what's in it stays where it is.
+* Once nothing in it changes anymore the window rests. That comes sooner when a little is taken away each time, like the 0.002 above.
+* Only an app that has such a shader has any of this in it. The graphics card keeps two pictures for each, with 16 bits for a number.
 
 ### From one look to the next
 `ui::transition()` keeps a picture of the window as it is, and a shader leads from there to what the window shows from now on. That can be anything, another theme, tab or page:
@@ -974,12 +1023,12 @@ float4 effect_main(float2 uv, float2 pixel)
 * A third argument is the part of the window it's for, a card that turns or a page next to a list. It's all of it without one.
 * With less motion, or when the window hasn't shown anything yet, there's just the new look.
 
-The one in the picture is `burn.hlsl` in `examples/shaders/shaders/`, `wave.hlsl` and `crumble.hlsl` are next to it.
+The one in the picture is `burn.hlsl` in `examples/shaders/shaders/`, `wave.hlsl` and `crumble.hlsl` are next to it. One with a [memory](#a-shader-with-a-memory) begins with an empty one each time.
 
 ### Changing a shader while the app runs
 Debug builds reload a shader. Save its file, or one it includes, while the app runs and the window shows the change. That goes for its parameters too, a new one or another default doesn't need a build, F12 has them all [to try out](#tools). Only the struct in C++ gets them with the next one. A mistake shows in the window with the line it's in, and the last version that worked stays. Release builds have nothing of this in them, and `-DCELOSUI_SHADER_RELOAD=OFF` turns it off for debug builds.
 
-`examples/shaders/` (`build/celos_shaders`) is a gallery to start from: light curtains as the background, buttons lit up by the mouse, one with a light running around it, stripes, a grid of dots, a light that slides over text, a picture under water, a glass lens, a picture pressed into glass, and fire, a wave and falling grains that lead from one theme to the other. `celosui_benchmark --shaders` lists what each shader costs the GPU.
+`examples/shaders/` (`build/celos_shaders`) is a gallery to start from: light curtains as the background, buttons lit up by the mouse, one with a light running around it, stripes, a grid of dots, a light that slides over text, a picture under water, a glass lens, a picture pressed into glass, and fire, a wave and falling grains that lead from one theme to the other. The ones with a memory are on a page of their own: smoke that's a real fluid, water over widgets, a comet's tail and the game of life. `celosui_benchmark --shaders` lists what each shader costs the GPU.
 
 The built-in ones in `ui/shaders/` bring their own `main()` and share one set of constants (`effects::t_constants`), `celosui_add_shader(app file.hlsl OWN_MAIN)` takes such a file. In `cUI.vcxproj` it says what it uses, `<Uses>0</Uses>` or `<Uses>uses_backdrop</Uses>`.
 
