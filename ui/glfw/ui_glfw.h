@@ -1,6 +1,6 @@
 #pragma once
 
-#include "../ui.h"
+#include "../effects/memory.h"
 
 #include <volk.h> // loads vulkan at runtime, so nothing has to be linked against it
 #define GLFW_INCLUDE_NONE
@@ -83,6 +83,7 @@ namespace celosia_glfw {
 		inline VkPipelineLayout layout = VK_NULL_HANDLE; // of all pipelines
 		inline VkDescriptorSetLayout texture_layout = VK_NULL_HANDLE, constants_layout = VK_NULL_HANDLE; // of the sets in it
 		inline VkSampler sampler = VK_NULL_HANDLE; // all textures are read with it
+		VkRenderPass create_pass(VkFormat format, VkAttachmentLoadOp load); // into an image that's ready to be drawn into and stays that, it's changed outside of it: that's real work for some gpus. null when there's no memory
 		// a pipeline fits all of these, they only differ in what happens to what's there
 		inline VkRenderPass clear_pass = VK_NULL_HANDLE;
 		inline VkRenderPass resume_pass = VK_NULL_HANDLE; // it stays
@@ -95,7 +96,7 @@ namespace celosia_glfw {
 		bool create_passes(); // once vulkan::frame_format is known
 		bool create();        // false when it only got halfway
 		void destroy();
-		VkResult create_pipeline(VkPipeline* out, const void* pixel_code, size_t size, bool blend = true, bool covers = false); // covers: it draws a triangle over everything instead of the draw lists' vertices
+		VkResult create_pipeline(VkPipeline* out, const void* pixel_code, size_t size, bool blend = true, bool covers = false, VkRenderPass pass = VK_NULL_HANDLE); // covers: it draws a triangle over everything instead of the draw lists' vertices. pass: it's for another one than the frame's
 		VkDescriptorSet create_texture_set(VkDescriptorPool pool, VkImageView view); // null when the pool is full
 		void set_viewport(VkCommandBuffer commands, uint32_t width, uint32_t height);
 		bool draw(const t_draw_data& data, VkCommandBuffer commands, t_geometry& geometry, VkPipeline pipeline, VkDescriptorSet constants); // what core::drawing::plan() made of it. false when there's no memory for it
@@ -159,8 +160,16 @@ namespace celosia_glfw {
 		bool create();           // what all windows share, after renderer::create()
 		void destroy();
 		VkPipeline drawing_pipeline(); // for all that isn't an effect. null when the device is lost
-		VkDescriptorSet upload_constants(uint32_t slot); // effects::constants for the frame about to be recorded, once the slot's last one is finished. null when there's no memory for them
+		VkDescriptorSet upload_constants(uint32_t slot); // effects::constants for the frame that's planned, once the slot's last one is finished. null when there's no memory for them
+		void draw_steps(int command = -1); // of the shaders with a memory, outside of a render pass. those of that one of effects::commands, or all that don't read what's behind them
 		void create_backdrop();  // as big as vulkan::target, in place of the one it had, once an effect asked for it. without it the blur draws plain panels
 		void destroy_window();   // all the window has, the device has to be idle
+
+		struct t_memories { // what's only there with a shader that has a memory, see memory_vulkan.cpp
+			VkRenderPass (*pass)(); // the one its pipeline is for, null when there's no memory for it
+			void (*draw)(const celosia::effects::t_step& step, VkPipeline pipeline, VkDescriptorSet constants, uint32_t offset);
+			void (*destroy)();      // all of it, the device has to be idle
+		};
+		inline const t_memories* memories = nullptr;
 	}
 }

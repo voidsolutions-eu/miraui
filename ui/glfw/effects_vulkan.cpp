@@ -3,6 +3,7 @@
 #include "shaders/halve_spirv.h"
 #include "shaders/soften_spirv.h"
 #include "../resources/loading.h"
+#include <algorithm>
 
 // vulkan side of celosia::effects: every effect is a pipeline like the renderer's own (same vertex shader, layout and blending,
 // except those reading the backdrop, which don't blend) with the effect's pixel shader, which the draw list callback binds. the constants of all of a frame's effects
@@ -20,6 +21,7 @@ namespace {
 }
 enum { drawing, halve, soften, shaders }; // what everything else is drawn with and the blur's, then one per shader by t_shader::index
 static std::vector<celosia::t_loading<t_pipeline>> pipelines;
+static std::unordered_map<int, celosia::t_loading<t_pipeline>> step_pipelines; // and the ones that draw a shader with a memory into that, by its index
 
 static celosia_glfw::vulkan::t_image backdrop;    // copy of the frame the blur reads from. it's kept, a later frame may not need another one
 static bool backdrop_wanted = false;              // by an effect, an app without glass doesn't pay for it
@@ -53,9 +55,9 @@ namespace {
 }
 static t_before before;
 
-static t_pipeline make_pipeline(const void* code, size_t size, bool blend = true, bool covers = false) {
+static t_pipeline make_pipeline(const void* code, size_t size, bool blend = true, bool covers = false, VkRenderPass pass = VK_NULL_HANDLE) {
     t_pipeline out;
-    out.result = celosia_glfw::renderer::create_pipeline(&out.handle, code, size, blend, covers);
+    out.result = celosia_glfw::renderer::create_pipeline(&out.handle, code, size, blend, covers, pass);
     return out;
 }
 
@@ -63,11 +65,12 @@ static t_pipeline make_effect_pipeline(const celosia::effects::t_shader& shader,
     return make_pipeline(code, size, !(shader.uses & celosia::effects::uses_backdrop));
 }
 
-static VkPipeline get(size_t index) { // null when it couldn't be made, the device is lost then
-    const t_pipeline& p = pipelines[index].get();
+static VkPipeline get(celosia::t_loading<t_pipeline>& pipeline) { // null when it couldn't be made, the device is lost then
+    const t_pipeline& p = pipeline.get();
     celosia_glfw::vulkan::check_result(p.result);
     return p.handle;
 }
+static VkPipeline get(size_t index) { return get(pipelines[index]); }
 
 static void bind(size_t index) {
     if (const VkPipeline pipeline = get(index))
@@ -76,6 +79,15 @@ static void bind(size_t index) {
 
 VkPipeline celosia_glfw::effect_renderer::drawing_pipeline() { return get(drawing); }
 
+static void destroy_later(VkPipeline pipeline) {
+    celosia_glfw::vulkan::later([pipeline] { vkDestroyPipeline(celosia_glfw::vulkan::device, pipeline, nullptr); });
+}
+
+static void add_step_pipeline(const celosia::effects::t_shader& shader, const void* code, size_t size) { // of one with a memory
+    const VkRenderPass pass = celosia_glfw::effect_renderer::memories->pass();
+    step_pipelines.emplace(shader.index, [=] { return make_pipeline(code, size, false, true, pass); });
+}
+
 bool celosia::platform::replace_shader(const effects::t_shader& shader, const void* code, size_t size) {
     const size_t index = shaders + (size_t)shader.index;
     if (index >= pipelines.size())
@@ -83,8 +95,16 @@ bool celosia::platform::replace_shader(const effects::t_shader& shader, const vo
     const t_pipeline made = make_effect_pipeline(shader, code, size);
     if (made.result != VK_SUCCESS)
         return false;
-    celosia_glfw::vulkan::later([old = get(index)] { vkDestroyPipeline(celosia_glfw::vulkan::device, old, nullptr); });
+    destroy_later(get(index));
     pipelines[index].get() = made;
+    if (const auto old = step_pipelines.find(shader.index); old != step_pipelines.end()) {
+        destroy_later(get(old->second));
+        step_pipelines.erase(old);
+    }
+    if (shader.uses & effects::uses_memory) {
+        add_step_pipeline(shader, code, size);
+        step_pipelines.at(shader.index).get(); // the code is gone after this
+    }
     return true;
 }
 
@@ -142,12 +162,16 @@ VkDescriptorSet celosia_glfw::effect_renderer::upload_constants(uint32_t slot) {
     if (!constant_pool && !create_constants())
         return VK_NULL_HANDLE;
 
-    offsets.resize(commands.size());
+    offsets.clear();
     VkDeviceSize needed = constants_range; // the batch
-    for (size_t i = 0; i < commands.size(); i++) {
-        offsets[i] = (uint32_t)needed;
-        needed += (commands[i].floats * sizeof(float) + alignment - 1) / alignment * alignment;
-    }
+    const auto add = [&](const t_command& command) {
+        offsets.push_back((uint32_t)needed);
+        needed += (command.floats * sizeof(float) + alignment - 1) / alignment * alignment;
+    };
+    for (const t_command& command : commands)
+        add(command);
+    for (const t_step& step : steps)
+        add(commands[step.command]);
     needed += constants_range; // the last one's range has to end inside the buffer as well
 
     t_frame_constants& b = constant_buffers[slot];
@@ -156,7 +180,19 @@ VkDescriptorSet celosia_glfw::effect_renderer::upload_constants(uint32_t slot) {
     memcpy(b.mapped, batch.data(), batch.size() * sizeof(t_batched));
     for (size_t i = 0; i < commands.size(); i++)
         memcpy(b.mapped + offsets[i], &constants[commands[i].first], commands[i].floats * sizeof(float));
+    for (size_t i = 0; i < steps.size(); i++)
+        memcpy(b.mapped + offsets[commands.size() + i], &constants[steps[i].first], commands[steps[i].command].floats * sizeof(float));
     return current_constants = b.set;
+}
+
+void celosia_glfw::effect_renderer::draw_steps(int command) {
+    using namespace celosia::effects;
+    for (size_t i = 0; i < steps.size(); i++) {
+        const t_shader& shader = *commands[steps[i].command].shader;
+        const bool now = command < 0 ? !(shader.uses & uses_backdrop) : steps[i].command == command;
+        if (const VkPipeline pipeline = now && current_constants ? get(step_pipelines.at(shader.index)) : VK_NULL_HANDLE)
+            memories->draw(steps[i], pipeline, current_constants, offsets[commands.size() + i]);
+    }
 }
 
 bool celosia_glfw::effect_renderer::create() {
@@ -167,8 +203,13 @@ bool celosia_glfw::effect_renderer::create() {
     pipelines.emplace_back([] { return make_pipeline(drawing_spirv, sizeof(drawing_spirv)); });
     pipelines.emplace_back([] { return make_pipeline(halve_spirv, sizeof(halve_spirv), false, true); });
     pipelines.emplace_back([] { return make_pipeline(soften_spirv, sizeof(soften_spirv), false, true); });
-    for (const celosia::effects::t_shader* shader : celosia::effects::all())
+    for (const celosia::effects::t_shader* shader : celosia::effects::all()) {
         pipelines.emplace_back([shader] { return make_effect_pipeline(*shader, shader->code, shader->size); });
+        if (shader->uses & celosia::effects::uses_memory) {
+            shader->make(); // calls effects::remember()
+            add_step_pipeline(*shader, shader->code, shader->size);
+        }
+    }
     return true;
 }
 
@@ -298,11 +339,18 @@ void celosia_glfw::effect_renderer::destroy_window() {
 }
 
 void celosia_glfw::effect_renderer::destroy() { // after the windows'
-    for (celosia::t_loading<t_pipeline>& p : pipelines)
+    for (auto& [index, p] : step_pipelines)
         p.stop(); // no thread should begin with another one while the first ones are waited for
     for (celosia::t_loading<t_pipeline>& p : pipelines)
+        p.stop();
+    for (celosia::t_loading<t_pipeline>& p : pipelines)
+        vkDestroyPipeline(celosia_glfw::vulkan::device, p.get().handle, nullptr);
+    for (auto& [index, p] : step_pipelines)
         vkDestroyPipeline(celosia_glfw::vulkan::device, p.get().handle, nullptr);
     pipelines.clear();
+    step_pipelines.clear();
+    if (memories)
+        memories->destroy();
 }
 
 static void blur_backdrop(const celosia::core::drawing::t_copy& copy) { // after the copy, into the smaller levels. outside of a render pass
@@ -343,9 +391,6 @@ static void blur_backdrop(const celosia::core::drawing::t_copy& copy) { // after
 static void copy_frame(const celosia::core::drawing::t_copy& copy) {
     using namespace celosia_glfw;
     const VkImage frame = vulkan::canvas.image;
-
-    vkCmdEndRenderPass(effect_renderer::command_buffer);
-
     if (!backdrop_used) { // the first time there's nothing in any of its levels
         const VkImageMemoryBarrier made = vulkan::barrier(backdrop.image, VK_IMAGE_LAYOUT_UNDEFINED, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL, 0, VK_ACCESS_SHADER_READ_BIT);
         vkCmdPipelineBarrier(effect_renderer::command_buffer, VK_PIPELINE_STAGE_TOP_OF_PIPE_BIT, VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT, 0, 0, nullptr, 0, nullptr, 1, &made);
@@ -374,14 +419,34 @@ static void copy_frame(const celosia::core::drawing::t_copy& copy) {
         0, 0, nullptr, 0, nullptr, 2, after);
 
     blur_backdrop(copy);
-    vulkan::resume(effect_renderer::command_buffer); // bound pipeline, buffers and dynamic state carry over
+}
+
+static void interrupt(const celosia::effects::t_command& effect, int index) { // what can't be done while the frame is drawn into, for one that needs what's behind it
+    using namespace celosia_glfw;
+    const bool steps = effect.memory && std::any_of(celosia::effects::steps.begin(), celosia::effects::steps.end(), [&](const celosia::effects::t_step& step) { return step.command == index; });
+    if (effect.copy < 0 && !steps)
+        return;
+    const VkCommandBuffer commands = effect_renderer::command_buffer;
+    vkCmdEndRenderPass(commands);
+    if (effect.copy >= 0)
+        copy_frame(celosia::core::drawing::copies[effect.copy]);
+    else { // the frame goes on being drawn into
+        const VkImageMemoryBarrier same = vulkan::barrier(vulkan::canvas.image, VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL, VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL,
+            VK_ACCESS_COLOR_ATTACHMENT_WRITE_BIT, VK_ACCESS_COLOR_ATTACHMENT_READ_BIT | VK_ACCESS_COLOR_ATTACHMENT_WRITE_BIT);
+        vkCmdPipelineBarrier(commands, VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT, VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT, 0, 0, nullptr, 0, nullptr, 1, &same);
+    }
+    if (steps) {
+        effect_renderer::draw_steps(index);
+        renderer::set_viewport(commands, vulkan::target.width, vulkan::target.height);
+    }
+    vulkan::resume(commands); // bound buffers and dynamic state carry over
 }
 
 void celosia::platform::draw_effect(const t_drawlist*, const t_draw* command) {
     const size_t index = (size_t)(intptr_t)command->data;
     const effects::t_command& effect = effects::commands[index];
-    if (effect.copy >= 0)
-        copy_frame(core::drawing::copies[effect.copy]);
+    if (effect.shader->uses & effects::uses_backdrop)
+        interrupt(effect, (int)index);
     const VkCommandBuffer commands = celosia_glfw::effect_renderer::command_buffer;
     bind(shaders + effect.shader->index);
     VkDescriptorSet sets[1 + effects::max_textures] = { current_constants };

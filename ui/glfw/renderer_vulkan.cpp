@@ -12,15 +12,15 @@ static VkShaderModule make_module(const void* code, size_t size) {
     return vkCreateShaderModule(celosia_glfw::vulkan::device, &info, nullptr, &module) == VK_SUCCESS ? module : VK_NULL_HANDLE;
 }
 
-static VkRenderPass make_pass(VkAttachmentLoadOp load) { // identical but for that, so a pipeline fits all of them
+VkRenderPass celosia_glfw::renderer::create_pass(VkFormat format, VkAttachmentLoadOp load) {
     VkAttachmentDescription attachment = {};
-    attachment.format = celosia_glfw::vulkan::frame_format;
+    attachment.format = format;
     attachment.samples = VK_SAMPLE_COUNT_1_BIT;
     attachment.loadOp = load;
     attachment.storeOp = VK_ATTACHMENT_STORE_OP_STORE;
     attachment.stencilLoadOp = VK_ATTACHMENT_LOAD_OP_DONT_CARE;
     attachment.stencilStoreOp = VK_ATTACHMENT_STORE_OP_DONT_CARE;
-    attachment.initialLayout = attachment.finalLayout = VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL; // it's changed outside of them, that's real work for some gpus
+    attachment.initialLayout = attachment.finalLayout = VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL;
     const VkAttachmentReference color = { 0, VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL };
     VkSubpassDescription subpass = {};
     subpass.pipelineBindPoint = VK_PIPELINE_BIND_POINT_GRAPHICS;
@@ -43,11 +43,11 @@ static VkRenderPass make_pass(VkAttachmentLoadOp load) { // identical but for th
 
 bool celosia_glfw::renderer::create_passes() {
     if (!clear_pass)
-        clear_pass = make_pass(VK_ATTACHMENT_LOAD_OP_CLEAR);
+        clear_pass = create_pass(vulkan::frame_format, VK_ATTACHMENT_LOAD_OP_CLEAR);
     if (!resume_pass)
-        resume_pass = make_pass(VK_ATTACHMENT_LOAD_OP_LOAD);
+        resume_pass = create_pass(vulkan::frame_format, VK_ATTACHMENT_LOAD_OP_LOAD);
     if (!cover_pass)
-        cover_pass = make_pass(VK_ATTACHMENT_LOAD_OP_DONT_CARE);
+        cover_pass = create_pass(vulkan::frame_format, VK_ATTACHMENT_LOAD_OP_DONT_CARE);
     return clear_pass && resume_pass && cover_pass;
 }
 
@@ -170,10 +170,10 @@ static VkResult make_pipeline(VkRenderPass pass, VkShaderModule vertex, VkShader
     return vkCreateGraphicsPipelines(celosia_glfw::vulkan::device, VK_NULL_HANDLE, 1, &info, nullptr, out);
 }
 
-VkResult celosia_glfw::renderer::create_pipeline(VkPipeline* out, const void* pixel_code, size_t size, bool blend, bool covers) {
+VkResult celosia_glfw::renderer::create_pipeline(VkPipeline* out, const void* pixel_code, size_t size, bool blend, bool covers, VkRenderPass pass) {
     const VkShaderModule vertex = covers ? make_module(cover_spirv, sizeof(cover_spirv)) : make_module(place_spirv, sizeof(place_spirv));
     const VkShaderModule pixel = make_module(pixel_code, size);
-    const VkResult result = vertex && pixel ? make_pipeline(covers ? cover_pass : resume_pass, vertex, pixel, blend, covers, out) : VK_ERROR_OUT_OF_HOST_MEMORY;
+    const VkResult result = vertex && pixel ? make_pipeline(pass ? pass : covers ? cover_pass : resume_pass, vertex, pixel, blend, covers, out) : VK_ERROR_OUT_OF_HOST_MEMORY;
     vkDestroyShaderModule(vulkan::device, vertex, nullptr); // the pipeline doesn't need them anymore
     vkDestroyShaderModule(vulkan::device, pixel, nullptr);
     return result;

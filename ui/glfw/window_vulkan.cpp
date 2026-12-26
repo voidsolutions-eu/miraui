@@ -483,7 +483,6 @@ void celosia_glfw::vulkan::render(t_draw_data* draw_data) {
     begin.flags = VK_COMMAND_BUFFER_USAGE_ONE_TIME_SUBMIT_BIT;
     check_result(vkBeginCommandBuffer(commands, &begin));
     effect_renderer::command_buffer = commands;
-    const VkDescriptorSet constants = effect_renderer::upload_constants(turn);
     const bool timed = celosia::platform::measure_gpu && begin_timestamps(commands, turn);
 
     changes::t_region changed = changes::to_draw();
@@ -492,6 +491,8 @@ void celosia_glfw::vulkan::render(t_draw_data* draw_data) {
     changed.whole |= blank;
     drawing::plan(draw_data, changed, t_vec2((float)target.width, (float)target.height)); // while the window is resized the canvas can be ahead of its events
     if (!drawing::region.empty()) { // it's not the same frame once more
+        const VkDescriptorSet constants = effect_renderer::upload_constants(turn);
+        effect_renderer::draw_steps();
         begin_drawing(commands);
         const VkPipeline pipeline = effect_renderer::drawing_pipeline();
         blank = !pipeline || !constants || !renderer::draw(*draw_data, commands, frame.geometry, pipeline, constants); // it's empty when there's no memory for it

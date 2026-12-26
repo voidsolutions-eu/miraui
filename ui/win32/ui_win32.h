@@ -1,6 +1,6 @@
 #pragma once
 
-#include "../ui.h"
+#include "../effects/memory.h"
 #include "utf16.h"
 #include <windows.h>
 #include <windowsx.h>
@@ -77,6 +77,12 @@ namespace celosia_win32 {
 		void destroy_window(); // what a window has of its own
 		void upload_batch(); // before drawing a frame
 		void clear(const celosia::core::changes::t_region& parts); // of the image that's drawn into.
+		struct t_memories { // for shaders that have one, see memory_d3d11.cpp
+			void (*draw)(const celosia::effects::t_step& step, ID3D11PixelShader* shader); // cover.hlsl and its constants are set
+			void (*destroy)();
+		};
+		inline const t_memories* memories = nullptr; // null when the app has no such shader
+		void draw_steps(int command = -1); // of effects::steps, that one's or all that don't read what's behind them. the canvas isn't what's drawn into after that
 	}
 
 	// for that long at most, true once the object (null for none) is signaled. messages: one that comes in ends it too.

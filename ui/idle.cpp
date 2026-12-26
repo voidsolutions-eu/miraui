@@ -56,13 +56,8 @@ void celosia::ui::show(bool draw) {
     if (must_show)
         core::changes::forget();
     const bool changed = core::changes::find() == core::changes::something;
-    same_frames = !changed && !easing && !input::pending() ? same_frames + 1 : 0;
-    easing = false;
     must_show = false;
-    change_in = change_in_next;
-    change_in_next = FLT_MAX;
     built = std::chrono::steady_clock::now();
-    waits = wait_time() > 0.f;
     presented = draw && !core::changes::undrawn.empty() && !platform::hidden(); // hide() may be called in the frame
     if (core::costs::counting)
         core::costs::compared(changed, presented);
@@ -75,6 +70,12 @@ void celosia::ui::show(bool draw) {
     if (core::costs::counting)
         core::costs::drawn();
     platform::free_destroyed_textures();
+    // after it's drawn, that can ask for another frame as well
+    same_frames = changed || easing || must_show || input::pending() ? 0 : same_frames + 1;
+    easing = false;
+    change_in = change_in_next;
+    change_in_next = FLT_MAX;
+    waits = wait_time() > 0.f;
 }
 
 bool celosia::ui::idle() { return same_frames >= settled; }

@@ -9,6 +9,7 @@ namespace celosia::effects {
 		uses_image = 4,    // pictures given to it
 		uses_backdrop = 8, // what's drawn under it. it works out the final pixel itself instead of being blended
 		uses_before = 16,  // what the window looked like before, see ui::transition()
+		uses_memory = 32,  // what it returned a step ago, see memory.h
 	};
 
 	struct t_fill;
@@ -90,6 +91,8 @@ namespace celosia::effects {
 #define CELOSUI_FROM const char* file = nullptr, int line = 0 // a release build doesn't say what the app's files are called
 #endif
 
+	void remember(); // the app has a shader with a memory, what's needed for that is only in those. see memory.cpp
+
 	// a shader with its parameters, any of the structs in celosia::shaders turns into one. an empty one draws nothing
 	struct t_fill {
 		static constexpr int max_floats = 256;  // of constants, for all of a shader's
@@ -99,9 +102,10 @@ namespace celosia::effects {
 		int floats = 0;
 		int images = 0; // how many pictures it takes, it's not drawn unless they're all there
 		t_texture image[max_textures] = {};
-		float reach = FLT_MAX; // both in pixels at scale 1
+		float reach = FLT_MAX; // these two in pixels at scale 1
 		float outside = 0.f;
-		float fps = 0.f; // of one that uses the time
+		float fps = 0.f; // of one that uses the time or has a memory
+		float grid = 0.f; // how big a pixel of its memory is, at scale 1. 0 is like the display's
 		const char* file = nullptr; // where in the app's code it was made, for tools::open()
 		int line = 0;
 		bool known = false;         // tools::open() has seen it. the app's next one hasn't been
@@ -123,6 +127,10 @@ namespace celosia::effects {
 			if constexpr (requires { from.reach; }) reach = from.reach;
 			if constexpr (requires { from.outside; }) outside = from.outside;
 			if constexpr (requires { from.fps; }) fps = from.fps;
+			if constexpr ((T::uses & uses_memory) != 0) {
+				if constexpr (requires { from.grid; }) grid = from.grid;
+				remember();
+			}
 		}
 		explicit operator bool() const { return shader != nullptr; }
 		bool has_edge() const; // it draws around its shape, a widget leaves out its own border and glow then
@@ -189,6 +197,12 @@ namespace celosia::effects {
 		float alpha;
 		float right_to_left; // 1 when it is, see core::mirrored()
 	};
+	// after those of one with a memory, see t_memory
+	struct t_step_inputs {
+		t_vec2 mouse_was, texel, fit, shift, first;
+		float remembers; // 0 when it's drawn into the window, 1 in a step, 2 when it's only asked what one would change
+		float unused;
+	};
 
 	struct t_command {
 		const t_shader* shader;
@@ -197,6 +211,8 @@ namespace celosia::effects {
 		float reach = 0.f;  // for a shader reading the backdrop: how many framebuffer pixels past its shape it looks
 		int level = 0;      // for the blur: which of the backdrop's levels it reads the blurred frame from
 		int copy = -1;      // the one of core::drawing::copies that has to be made before it. -1: the backdrop has what it needs
+		t_id memory = 0;    // its t_memory's, among the textures it's there as well. 0 when it has none
+		int steps = 0;      // of that before it's drawn
 	};
 	// gradients, glows and film grain are drawn by the shader that draws everything else too (shaders/drawing.hlsl), so they
 	// don't interrupt a draw. it finds one's constants by the vertices' texture coordinate, x is batched_uv + where it is in batch
@@ -224,6 +240,11 @@ namespace celosia::effects {
 	inline void (*watch)(const t_shader& shader, const t_fill* fill, const t_rect& place) = nullptr; // is told about each one that's drawn and where in the window. one with its own main() has no fill. every window has its own
 	inline const t_fill& (*instead)(const t_fill& fill) = nullptr; // what's drawn in its place
 	inline float time_speed = 1.f; // 0 lets everything stand still, every window has its own
+
+	// for what moves by itself
+	bool goes_by(); // the time does. not while the window isn't focused, or the user wants less motion
+	void go_on(const t_shader& shader, double seconds = -1.0); // it has something new in that many of the shaders' seconds, the window can rest until then. below 0: in every frame
+	float shader_time(double seconds); // as a shader gets it. it starts over before a float gets too coarse, after a few hours. sin(time * speed) goes on where it was for a speed in steps of 0.0005
 
 	// for render::t_copy, what was in some frame once more and somewhere else. by: in framebuffer pixels
 	void begin_again(t_drawlist* drawlist, const t_command& command, const float* constants, t_vec2 by); // what's put into the draw list up to end_again() is drawn by it

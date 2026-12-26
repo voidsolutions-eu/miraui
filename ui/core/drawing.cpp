@@ -1,4 +1,4 @@
-#include "../ui.h"
+#include "../effects/memory.h"
 
 // a frame is drawn as a whole or in parts. what's outside of them stays as it is, both renderers draw into an image that always has
 // the last frame and copy what's new from there to the window. glass is what makes that difficult: it shows what's under it, which
@@ -95,10 +95,11 @@ namespace {
         t_sight sight;
         t_region lost; // where the backdrop has something else than what's behind it, while the copies are planned
         bool drawn;
+        effects::e_shows behind; // whether there was some of that
     };
 }
 static t_buffer<t_glass> glass;   // in the order it's drawn
-static std::vector<char> shows;   // for each of effects::commands: some of it is in the region
+static std::vector<effects::e_shows> shows; // for each of effects::commands
 static int from[t_region::most];  // for each part of the region: how many of the frame's commands come before the first that shows in it. what's under glass doesn't
 static int before[t_region::most]; // and which of the commands that one has to be before, because something is copied there
 
@@ -144,7 +145,7 @@ static void find_glass(const t_draw_data* data, const t_rect& frame) {
             }
             if (effect.level > 0 && blur < 0)
                 blur = index;
-            glass.push_back({ index, at, group, sight });
+            glass.push_back({ .effect = index, .at = at, .group = group, .sight = sight });
         }
     }
 }
@@ -263,7 +264,9 @@ static bool plan_copies(const t_draw_data* data, const t_rect& frame) { // for a
     }
     const std::vector<t_region>& lost = celosia::core::changes::lost;
     for (t_glass& g : glass) {
-        if (region.whole || lost.size() != effects::commands.size() || lost[g.effect].whole) {
+        const bool known = lost.size() == effects::commands.size() && !lost[g.effect].whole;
+        g.behind = !known ? effects::shows_maybe_new : lost[g.effect].empty() ? effects::shows_same : effects::shows_new;
+        if (region.whole || !known) {
             g.lost.clear();
             g.lost.add(g.sight.needed);
         }
@@ -284,16 +287,17 @@ static bool plan_copies(const t_draw_data* data, const t_rect& frame) { // for a
 }
 
 static void find_shown_effects(const t_draw_data* data) {
-    shows.assign(effects::commands.size(), 0);
+    shows.assign(effects::commands.size(), effects::shows_not);
     for (const t_glass& g : glass)
-        shows[g.effect] = g.drawn;
+        if (g.drawn)
+            shows[g.effect] = g.behind;
     int at = 0;
     for (int n = 0; n < data->lists.size(); n++) {
         const t_drawlist* list = data->lists[n];
         for (int i = 0; i < list->draws.size(); i++, at++)
             if (list->draws[i].callback == celosia::platform::draw_effect)
                 if (const int index = (int)(intptr_t)list->draws[i].data; !(effects::commands[index].shader->uses & effects::uses_backdrop))
-                    shows[index] = is_drawn(celosia::core::drawing::sight(data, list, i).area, at);
+                    shows[index] = is_drawn(celosia::core::drawing::sight(data, list, i).area, at) ? effects::shows_same : effects::shows_not;
     }
 }
 
@@ -310,7 +314,7 @@ static void make_steps(const t_draw_data* data) {
             const int here = at++;
             if (command.callback) {
                 const bool reset = command.callback == reset_drawing;
-                hidden = command.callback == celosia::platform::draw_effect && !shows[(size_t)(intptr_t)command.data];
+                hidden = command.callback == celosia::platform::draw_effect && shows[(size_t)(intptr_t)command.data] == effects::shows_not;
                 if (hidden || (reset && !changed))
                     continue;
                 changed = !reset;
@@ -346,6 +350,8 @@ void celosia::core::drawing::plan(const t_draw_data* data, const t_region& chang
     for (const t_glass& g : glass)
         changes::lost[g.effect] = g.lost;
     find_shown_effects(data);
+    if (effects::memories)
+        effects::memories->plan(shows);
     make_steps(data);
 
     to_clear.clear();

@@ -11,6 +11,7 @@ static t_vec2 size;            // the window's when it began, the old picture on
 static float progress = 0.f;
 static float seconds = 0.f;
 static bool shown = false;     // a frame had it already
+static int begun = 0;          // so many so far, a shader with a memory begins with an empty one each time
 
 static const effects::t_parameter* find_progress(const effects::t_shader& shader) {
     for (const effects::t_parameter& parameter : shader.parameters)
@@ -36,7 +37,10 @@ static bool draw() { // false once it's over
 static void go_on() {
     if (std::exchange(shown, true)) // the first frame has all of the old picture, whatever it takes to build
         progress += smaller(animations::delta_time, 0.05f) / seconds; // one that takes long doesn't skip much of it
-    if (draw()) {
+    core::push_id(begun);
+    const bool goes_on = draw();
+    core::pop_id();
+    if (goes_on) {
         const style::scoped who(core::costs::because, "a transition");
         ui::animate();
         return;
@@ -61,9 +65,10 @@ void celosia::ui::transition(const effects::t_fill& with, float takes, const t_r
     ::seconds = takes;
     ::progress = 0.f;
     ::shown = false;
+    ::begun++;
     core::last_of_all = go_on;
     animations::at_once = 2; // the rest of this frame, if there's one, and all of the next
     animate();
 }
 
-static const ui::t_kept kept(core::last_of_all, shader, area, size, progress, seconds, shown);
+static const ui::t_kept kept(core::last_of_all, shader, area, size, progress, seconds, shown, begun);

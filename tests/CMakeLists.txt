@@ -2,7 +2,7 @@ add_executable(celosui_checks checks.cpp)
 target_link_libraries(celosui_checks PRIVATE celosui::celosui)
 celosui_embed_font(celosui_checks poppins_light ../assets/Poppins-Light.ttf)
 celosui_embed_font(celosui_checks emoji fonts/emoji.ttf) # a few of Twemoji's (Copyright Twitter, Inc and other contributors, CC-BY 4.0)
-foreach(shader probe moving slow shared swapped around halves multiplied plain own sweep fades)
+foreach(shader probe moving slow shared swapped around halves multiplied plain own sweep fades counts trail echo burns develops leaves)
     celosui_add_shader(celosui_checks shaders/${shader}.hlsl)
 endforeach()
 
@@ -30,7 +30,7 @@ set_tests_properties(checks checks_from_the_right PROPERTIES FAIL_REGULAR_EXPRES
 add_test(NAME shader_mistakes COMMAND ${CMAKE_COMMAND} -DSCRIPT=${PROJECT_SOURCE_DIR}/cmake/shader_parameters.cmake -DFOLDER=${CMAKE_CURRENT_BINARY_DIR}/mistakes
     -P ${CMAKE_CURRENT_SOURCE_DIR}/shader_mistakes.cmake)
 
-foreach(name markdown code chat table text scrolling dragging motion gliding tools system pictures)
+foreach(name markdown code chat table text scrolling dragging motion gliding memory tools system pictures)
     add_executable(celosui_${name}_checks ${name}.cpp)
     target_link_libraries(celosui_${name}_checks PRIVATE celosui::celosui)
     if(WIN32)
@@ -60,6 +60,9 @@ endif()
 
 celosui_add_shader(celosui_dragging_checks shaders/across.hlsl)
 celosui_add_shader(celosui_motion_checks shaders/sweep.hlsl shaders/across.hlsl)
+foreach(shader burns counts develops echo leaves spreads strokes trail)
+    celosui_add_shader(celosui_memory_checks shaders/${shader}.hlsl)
+endforeach()
 target_compile_definitions(celosui_pictures_checks PRIVATE PICTURES="${CMAKE_CURRENT_SOURCE_DIR}/pictures")
 foreach(shader tried ticking ${CMAKE_CURRENT_BINARY_DIR}/changed)
     cmake_path(ABSOLUTE_PATH shader BASE_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}/shaders)

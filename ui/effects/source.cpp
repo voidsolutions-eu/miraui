@@ -140,6 +140,7 @@ namespace {
         std::string body;    // all of it without comments and parameters
         std::string fields;  // of the constants
         std::vector<std::string_view> pictures;
+        t_mistake grid;      // with a parameter called that, if there's a memory
         int floats = sizeof(t_inputs) / sizeof(float), gaps = 0;
         size_t end = 0;      // of what's in t_fill::look
         bool ok = true;
@@ -195,8 +196,8 @@ void t_reader::read_include(const std::string& path, int number, std::string_vie
 }
 
 void t_reader::read_parameter(const std::string& path, int number, std::string_view line) {
-    static constexpr std::string_view taken[] = { "size", "mouse", "time", "rounding", "hovered", "held", "scale", "right_to_left", "from_edge", "image", "behind", "before", "reach", "shader", "uses", "main", "files", "write",
-        "floats", "images", "put_images", "parameters", "source_texture", "source_sampler", "behind_texture", "before_texture" };
+    static constexpr std::string_view taken[] = { "size", "mouse", "time", "rounding", "hovered", "held", "scale", "right_to_left", "from_edge", "image", "behind", "before", "memory", "mouse_was", "texel", "from_mouse", "mouse_brush", "reach", "shader", "uses", "main", "files", "write",
+        "floats", "images", "put_images", "parameters", "source_texture", "source_sampler", "behind_texture", "before_texture", "memory_texture" };
     const size_t begins = smaller(line.find("//"), line.size());
     std::string_view code = trimmed(line.substr(0, begins)), comment = line.substr(smaller(begins + 2, line.size()));
     while (comment.starts_with(' ')) comment.remove_prefix(1);
@@ -230,6 +231,8 @@ void t_reader::read_parameter(const std::string& path, int number, std::string_v
         return wrong(path, number, "outside is how far past its shape the shader draws, so it's parameter(pixels, outside, " + std::string(value) + ")");
     if (name == "fps" && type != "float")
         return wrong(path, number, "fps is how often a second the shader moves, so it's parameter(float, fps, " + std::string(value) + ")");
+    if (name == "grid" && type != "pixels") // wrong only with a memory
+        grid = { nullptr, path, number, "grid is how big a pixel of the shader's memory is, so it's parameter(pixels, grid, " + std::string(value) + ")" };
 
     int count = 1;
     bool added = false;
@@ -311,12 +314,23 @@ void t_reader::read_file(const std::string& path) {
 
 void t_reader::put_together() {
     const bool time = has(body, "time", false), behind = has(body, "behind", true), before = has(body, "before", true), image = has(body, "image", true);
+    const bool own_memory = has(body, "effect_memory", true), memory = own_memory || has(body, "memory", true);
+    const bool mouse = has(body, "mouse", false) || (memory && (has(body, "mouse_was", false) || has(body, "from_mouse", true) || has(body, "mouse_brush", true)));
+    if (memory && !grid.text.empty())
+        return wrong(grid.file, grid.line, grid.text);
     const auto of = [&](std::string_view name) { return std::any_of(out.parameters.begin(), out.parameters.end(), [&](const t_parameter& other) { return other.name == name; }); };
-    out.uses = (time ? uses_time : 0) | (has(body, "mouse", false) ? uses_mouse : 0) | (behind ? uses_backdrop : 0) | (before ? uses_before : 0);
+    out.uses = (time ? uses_time : 0) | (mouse ? uses_mouse : 0) | (behind ? uses_backdrop : 0) | (before ? uses_before : 0) | (memory ? uses_memory : 0);
+    for (; memory && floats % 4 != 0; floats++) // t_step_inputs come last, from where a float4 begins
+        fields += " float effect_gap" + std::to_string(gaps++) + ";";
+    floats += memory ? sizeof(t_step_inputs) / sizeof(float) : 0;
     const std::string file = std::filesystem::path(out.files[0]).filename().string();
     out.main = "// generated from " + file + " by celosui_add_shader()\n#define EFFECT_MAIN\n#define EFFECT_PARAMETERS" + fields + "\n";
     if (of("outside"))
         out.main += "#define EFFECT_OUTSIDE\n";
+    if (memory)
+        out.main += "#define EFFECT_MEMORY\n";
+    if (own_memory)
+        out.main += "#define EFFECT_OWN_MEMORY\n";
     bool fits = true;
     if (image) {
         fits &= add("image", parameter_image, "what image() reads, nothing is drawn without one", (t_texture)nullptr);
@@ -326,12 +340,18 @@ void t_reader::put_together() {
         out.main += "#define EFFECT_BEHIND\n";
         fits &= add("reach", parameter_pixels, "how far past its edges it looks with behind(), in pixels at scale 1. the less the cheaper", FLT_MAX);
     }
-    if (time && !of("fps"))
+    if (memory && !of("fps"))
+        fits &= add("fps", parameter_float, "how many steps a second its memory takes, 0 is one in every frame", 60.f);
+    else if (time && !of("fps"))
         fits &= add("fps", parameter_float, "how often a second it moves, 0 is in every frame. a slow one looks the same with 30 and is cheaper", 0.f);
     out.main += "#include \"effect.hlsli\"\n";
     int slot = behind ? 2 : 1; // 0 is the draw's own, vulkan's set 1 has the constants
     if (before) {
         out.main += "effect_before(" + std::to_string(slot) + ", " + std::to_string(slot + 1) + ")\n";
+        slot++;
+    }
+    if (memory) {
+        out.main += "effect_remembered(" + std::to_string(slot) + ", " + std::to_string(slot + 1) + ")\n";
         slot++;
     }
     for (const std::string_view name : pictures) {
@@ -343,7 +363,7 @@ void t_reader::put_together() {
     if (!has(body, "effect_main", true))
         wrong(out.files[0], 1, "there's no float4 effect_main(float2 uv, float2 pixel) in it");
     else if (slot > 3)
-        wrong(out.files[0], 1, "a shader can have two pictures, behind() and before() are one each");
+        wrong(out.files[0], 1, "a shader can have two pictures, behind(), before() and memory() are one each");
     else if (!fits)
         wrong(out.files[0], 1, "there are too many parameters");
 }

@@ -38,6 +38,15 @@ effect_buffer { // matches celosia::effects::t_inputs, the parameters come after
     float effect_alpha;
     float right_to_left; // 1 in a ui that's laid out from the right. the shader isn't mirrored, lerp(uv.x, 1.0 - uv.x, right_to_left) is for one that begins at a side
     EFFECT_PARAMETERS
+#ifdef EFFECT_MEMORY // matches celosia::effects::t_step_inputs, the generated file fills up to where a float4 begins
+    float2 mouse_was;       // where it was a step ago, like mouse
+    float2 texel;           // from one pixel of the memory to the next: memory(uv + float2(texel.x, 0.0)) is the one to the right
+    float2 effect_fit;      // from uv to where that is in the memory, it can be from when the shape had another size
+    float2 effect_shift;
+    float2 effect_first;    // the uv the memory begins at, below 0 with a parameter(pixels, outside, 12.0)
+    float effect_remembers; // 0 when it's drawn into the window, 1 in a step, 2 when it's only asked what one would change
+    float effect_unused;
+#endif
 };
 
 static float from_edge; // how far the pixel is from the edge of the shape in pixels, negative inside of it
@@ -107,5 +116,56 @@ float4 behind(float2 uv) { // what's drawn under the shape, uv 0 to 1 across the
         float4 color = before_texture.SampleLevel(source_sampler, (effect_rect.xy + uv * size) / frame, 0); \
         return float4(color.rgb / max(color.a, 0.001), color.a); \
     }
+
+// a shader that reads memory(uv) has one, see effects::t_memory: a picture of its own that it's drawn into a number of times a second,
+// its fps says how many. each time is a step. the window shows that picture, or what effect_main() makes of it when there's an
+// effect_memory() as well, which is the one the steps are done with then. the generated file defines EFFECT_MEMORY
+#ifdef EFFECT_MEMORY
+#ifdef EFFECT_OWN_MEMORY // four numbers that can mean anything
+float4 effect_packed(float4 given) { return given; }
+float4 effect_unpacked(float4 kept) { return kept; }
+#else // a color, it's kept multiplied by its alpha to look right between two pixels
+float4 effect_packed(float4 given) { return float4(given.rgb * given.a, given.a); }
+float4 effect_unpacked(float4 kept) { return float4(kept.rgb / max(kept.a, 0.00001), kept.a); }
+#endif
+
+// what the shader returned there a step ago, uv 0 to 1 across the shape. past the edges it's what's at the edge, and all 0 where there
+// wasn't anything yet. right on a pixel it's that one exactly: a sampler is a tiny bit off, which would blur what stays there for long
+#define effect_remembered(slot, set) \
+    effect_texture(memory_texture, slot, set); \
+    float4 memory(float2 uv) { \
+        float2 pixels; \
+        memory_texture.GetDimensions(pixels.x, pixels.y); \
+        float2 at = clamp(uv, effect_first, 1.0 - effect_first) * effect_fit + effect_shift, off = abs(at - 0.5); \
+        float2 pixel = at * pixels - 0.5, whole = round(pixel); \
+        float4 kept = 0.0; \
+        [branch] \
+        if (max(off.x, off.y) < 0.50005) { \
+            [branch] \
+            if (all(abs(pixel - whole) < 0.004)) \
+                kept = memory_texture.Load(int3(clamp(whole, 0.0, pixels - 1.0), 0)); \
+            else \
+                kept = memory_texture.SampleLevel(source_sampler, at, 0); \
+        } \
+        return effect_unpacked(kept); \
+    }
+
+float from_mouse(float2 pixel) { // how far that is from the way the mouse went since the last step, in pixels. very far while it isn't over the window
+    float2 from = mouse_was * size, way = mouse * size - from;
+    float along = saturate(dot(pixel - from, way) / max(dot(way, way), 0.0001));
+    return mouse.x > -9.5 ? length(pixel - from - way * along) : 100000.0;
+}
+
+// a soft brush as wide as that, in pixels, and the mouse pulls it along: how much of it went over there since the last step. all of a
+// stroke adds up to 1 in its middle, however fast it was, and while the mouse rests it's 0
+float mouse_brush(float2 pixel, float width) {
+    float2 from = mouse_was * size, way = mouse * size - from;
+    float far = length(way);
+    way /= max(far, 0.0001);
+    float2 to = (pixel - from) / max(width, 0.0001);
+    float along = dot(to, way), aside = dot(to, float2(-way.y, way.x));
+    return mouse.x > -9.5 ? exp(-aside * aside) * (tanh(along * 1.2) - tanh((along - far / max(width, 0.0001)) * 1.2)) * 0.5 : 0.0;
+}
+#endif
 
 #endif

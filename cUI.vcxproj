@@ -441,6 +441,7 @@
     <ClCompile Include="ui\widgets\table_columns.cpp" />
     <ClCompile Include="ui\widgets\table_rows.cpp" />
     <ClCompile Include="ui\effects\effects.cpp" />
+    <ClCompile Include="ui\effects\memory.cpp" />
     <ClCompile Include="ui\effects\parameters.cpp" />
     <ClCompile Include="ui\effects\reload.cpp" />
     <ClCompile Include="ui\effects\source.cpp" />
@@ -476,6 +477,7 @@
     <ClCompile Include="ui\win32\given_win32.cpp" />
     <ClCompile Include="ui\win32\hotkeys_win32.cpp" />
     <ClCompile Include="ui\win32\icons.cpp" />
+    <ClCompile Include="ui\win32\memory_d3d11.cpp" />
     <ClCompile Include="ui\win32\notices_win32.cpp" />
     <ClCompile Include="ui\win32\renderer_d3d11.cpp" />
     <ClCompile Include="ui\win32\window_effects.cpp" />
@@ -520,6 +522,7 @@
     <ClInclude Include="ui\style\tokens.h" />
     <ClInclude Include="ui\pch.h" />
     <ClInclude Include="ui\effects\effects.h" />
+    <ClInclude Include="ui\effects\memory.h" />
     <ClInclude Include="ui\effects\source.h" />
     <ClInclude Include="ui\types.h" />
     <ClInclude Include="ui\basics.h" />

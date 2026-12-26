@@ -124,6 +124,7 @@ set(celosui_sources
     ui/core/drawing.cpp
     ui/debug/debug.cpp
     ui/effects/effects.cpp
+    ui/effects/memory.cpp
     ui/effects/parameters.cpp
     ui/effects/reload.cpp
     ui/effects/source.cpp
@@ -261,6 +262,7 @@ if(CELOSUI_PLATFORM STREQUAL "win32")
         ui/win32/given_win32.cpp
         ui/win32/hotkeys_win32.cpp
         ui/win32/icons.cpp
+        ui/win32/memory_d3d11.cpp
         ui/win32/notices_win32.cpp
         ui/win32/platform_win32.cpp
         ui/win32/preview.cpp
@@ -321,6 +323,7 @@ elseif(CELOSUI_PLATFORM STREQUAL "glfw")
         ui/glfw/input_method_x11.cpp
         ui/glfw/keys_glfw.cpp
         ui/glfw/listener_x11.cpp
+        ui/glfw/memory_vulkan.cpp
         ui/glfw/offscreen_vulkan.cpp
         ui/glfw/platform_glfw.cpp
         ui/glfw/front_x11.cpp

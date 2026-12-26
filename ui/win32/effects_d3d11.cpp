@@ -4,6 +4,7 @@
 #include "shaders/cover_dxbc.h"
 #include "shaders/halve_dxbc.h"
 #include "shaders/soften_dxbc.h"
+#include <algorithm>
 
 // d3d11 side of celosia::effects: every effect is a pixel shader that the draw list callback swaps in, everything else stays as
 // the renderer set it (except for those reading the backdrop, which don't blend)
@@ -125,6 +126,8 @@ void celosia_win32::effect_renderer::destroy() {
     release(halve);
     release(soften);
     release(nothing);
+    if (memories)
+        memories->destroy();
 }
 
 void celosia_win32::effect_renderer::upload_batch() {
@@ -164,14 +167,15 @@ static void copy_frame(const celosia::core::drawing::t_copy& copy) { // what's b
     celosia::platform::frame_stats.copied_pixels += (int)copy.parts.pixels();
 }
 
-static void upload_constants(const celosia::effects::t_command& effect) {
+static void upload_constants(const celosia::effects::t_command& effect, int first) {
     ID3D11DeviceContext* context = celosia_win32::d3d::device_context;
     if (void* const to = celosia_win32::renderer::begin_writing(constant_buffer)) {
-        memcpy(to, &celosia::effects::constants[effect.first], effect.floats * sizeof(float));
+        memcpy(to, &celosia::effects::constants[first], effect.floats * sizeof(float));
         context->Unmap(constant_buffer, 0);
     }
     context->PSSetConstantBuffers(0, 1, &constant_buffer);
 }
+static void upload_constants(const celosia::effects::t_command& effect) { upload_constants(effect, effect.first); }
 
 static void blur_backdrop(const celosia::core::drawing::t_copy& copy) { // after it, into the smaller levels
     celosia::core::drawing::t_pass passes[4];
@@ -195,15 +199,39 @@ static void blur_backdrop(const celosia::core::drawing::t_copy& copy) { // after
     celosia_win32::renderer::vertices_begin();
 }
 
-static void bind(const celosia::effects::t_command& effect) {
+static ID3D11PixelShader* get(const celosia::effects::t_shader& shader) { // null when it couldn't be made, it doesn't show then
+    ID3D11PixelShader* const out = shaders[shader.index].get();
+    if (!out)
+        celosia_win32::d3d::look_for_loss();
+    return out;
+}
+
+void celosia_win32::effect_renderer::draw_steps(int command) {
+    using namespace celosia::effects;
+    renderer::cover_begins();
+    d3d::device_context->VSSetShader(cover, nullptr, 0);
+    for (const t_step& step : steps) {
+        const t_command& effect = commands[step.command];
+        if (command < 0 ? (effect.shader->uses & uses_backdrop) != 0 : step.command != command)
+            continue;
+        upload_constants(effect, step.first);
+        memories->draw(step, get(*effect.shader));
+    }
+}
+
+static void bind(const celosia::effects::t_command& effect, int index) {
     ID3D11DeviceContext* context = celosia_win32::d3d::device_context;
     if (effect.shader->uses & celosia::effects::uses_backdrop) {
-        celosia_win32::renderer::blend(false); // the blur works out the final pixel itself, see blur.hlsl
         if (effect.copy >= 0) {
             const celosia::core::drawing::t_copy& copy = celosia::core::drawing::copies[effect.copy];
             copy_frame(copy);
             blur_backdrop(copy);
         }
+        if (effect.memory && std::any_of(celosia::effects::steps.begin(), celosia::effects::steps.end(), [index](const celosia::effects::t_step& step) { return step.command == index; })) {
+            celosia_win32::effect_renderer::draw_steps(index);
+            celosia_win32::renderer::vertices_begin();
+        }
+        celosia_win32::renderer::blend(false); // the blur works out the final pixel itself, see blur.hlsl
     }
     ID3D11ShaderResourceView* textures[celosia::effects::max_textures] = {};
     for (int i = 0; i < celosia::effects::max_textures; i++)
@@ -211,10 +239,7 @@ static void bind(const celosia::effects::t_command& effect) {
             textures[i] = *(ID3D11ShaderResourceView**)effect.textures[i];
     context->PSSetShaderResources(1, celosia::effects::max_textures, textures);
     upload_constants(effect);
-    ID3D11PixelShader* const shader = shaders[effect.shader->index].get();
-    if (!shader) // it doesn't show then
-        celosia_win32::d3d::look_for_loss();
-    context->PSSetShader(shader, nullptr, 0);
+    context->PSSetShader(get(*effect.shader), nullptr, 0);
 }
 
 bool celosia::platform::replace_shader(const effects::t_shader& shader, const void* code, size_t size) {
@@ -229,7 +254,8 @@ bool celosia::platform::replace_shader(const effects::t_shader& shader, const vo
 }
 
 void celosia::platform::draw_effect(const t_drawlist*, const t_draw* command) {
-    bind(effects::commands[(size_t)(intptr_t)command->data]);
+    const int index = (int)(intptr_t)command->data;
+    bind(effects::commands[index], index);
 }
 
 t_texture celosia::platform::backdrop_texture() {

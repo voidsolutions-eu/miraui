@@ -54,7 +54,7 @@ void celosia::effects::look_changed(t_fill& fill) {
     for (const t_parameter& parameter : fill.shader->parameters)
         if (parameter.type == parameter_image && fill.images < max_textures)
             fill.image[fill.images++] = get<t_texture>(fill, parameter);
-        else if (float* const other = !strcmp(parameter.name, "reach") ? &fill.reach : !strcmp(parameter.name, "outside") ? &fill.outside : !strcmp(parameter.name, "fps") ? &fill.fps : nullptr)
+        else if (float* const other = !strcmp(parameter.name, "reach") ? &fill.reach : !strcmp(parameter.name, "outside") ? &fill.outside : !strcmp(parameter.name, "fps") ? &fill.fps : !strcmp(parameter.name, "grid") && parameter.type == parameter_pixels ? &fill.grid : nullptr)
             *other = get<float>(fill, parameter);
 }
 

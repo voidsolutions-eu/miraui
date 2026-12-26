@@ -234,6 +234,8 @@ static bool compile(const celosia::effects::t_shader& shader) {
     const int uses = shader.uses;
     if (shader.make)
         shader.uses = source->uses; // the renderer goes by it
+    if (shader.uses & uses_memory)
+        remember();
     if (code.empty() || !celosia::platform::replace_shader(shader, code.data(), code.size())) {
         shader.uses = uses;
         return false;

@@ -1,4 +1,4 @@
-#include "../ui.h"
+#include "../effects/memory.h"
 #include "copied.h"
 #include <algorithm>
 
@@ -189,10 +189,13 @@ void t_copy::draw(t_drawlist* drawlist, t_vec2 pos, float alpha) const {
             continue;
         if (!there(part.texture, part.version) || (effect && !std::equal(std::begin(effect->versions), std::end(effect->versions), std::begin(effect->command.textures), [&](uint64_t version, t_texture texture) { return there(texture, version); })))
             continue;
+        celosia::effects::t_command command = effect ? effect->command : celosia::effects::t_command{};
+        if (command.memory && !celosia::effects::memories->again(command)) // it was forgotten
+            continue;
         drawlist->push_clip(part.clip.min + pos, part.clip.max + pos, true);
         drawlist->push_texture(part.texture);
         if (effect)
-            celosia::effects::begin_again(drawlist, effect->command, &constants[effect->command.first], pos * pixels);
+            celosia::effects::begin_again(drawlist, command, &constants[command.first], pos * pixels);
         const t_drawlist::t_room room = drawlist->reserve(part.indices, part.vertices);
         for (int i = 0; i < part.vertices; i++) {
             t_vertex& v = room.vertices[i] = vertices[from + i];

@@ -264,6 +264,8 @@ void celosia_win32::d3d::begin_frame() {
     changes::t_region changed = changes::to_draw();
     changed.whole |= std::exchange(blank, false);
     drawing::plan(draw_data(), changed);
+    if (!celosia::effects::steps.empty())
+        effect_renderer::draw_steps();
 
     const float nothing[4] = {};
     device_context->OMSetRenderTargets(1, &canvas_view, nullptr);

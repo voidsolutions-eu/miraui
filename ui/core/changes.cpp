@@ -366,7 +366,7 @@ static bool same_effect(int last, int now) { // by where it is in each frame's, 
     if (last < 0 || now < 0)
         return last == now;
     const effects::t_command& a = before.effects[last], & b = effects::commands[now];
-    if (a.shader != b.shader || a.floats != b.floats || a.reach != b.reach || a.level != b.level)
+    if (a.shader != b.shader || a.floats != b.floats || a.reach != b.reach || a.level != b.level || b.steps > 0)
         return false;
     for (int i = 0; i < effects::max_textures; i++)
         if (a.textures[i] != b.textures[i] || is_repainted(b.textures[i]))
@@ -395,7 +395,7 @@ static bool same_effects(bool but_for_the_time) {
         return false;
     for (size_t i = 0; i < effects::commands.size(); i++) {
         const effects::t_command& a = before.effects[i], & b = effects::commands[i];
-        if (a.shader != b.shader || a.first != b.first || a.floats != b.floats || a.reach != b.reach || a.level != b.level || memcmp(a.textures, b.textures, sizeof(a.textures)))
+        if (a.shader != b.shader || a.first != b.first || a.floats != b.floats || a.reach != b.reach || a.level != b.level || memcmp(a.textures, b.textures, sizeof(a.textures)) || (b.steps > 0 && !but_for_the_time))
             return false;
     }
     for (size_t i = 0; i < effects::moving.size(); i++)
@@ -634,13 +634,21 @@ static void same_behind(const t_draw_data* data, const t_drawlist* list, int cal
     t_region& lost = celosia::core::changes::lost[effect];
     lost = lost_before[last_effect];
     const t_region under = found;
+    const bool remembers = (effects::commands[effect].shader->uses & effects::uses_memory) != 0; // it goes from there to everywhere in it
     for (int i = 0; i < under.count; i++)
         if (under.rects[i].overlaps(sight.needed)) {
             t_rect part = under.rects[i];
             part.clip(sight.needed);
             lost.add(part, true);
-            report(sight.seen_from(part));
+            report(remembers ? sight.area : sight.seen_from(part));
         }
+}
+
+static bool same_sight(int last, int now) { // glass with other numbers still looks at the same place, what the backdrop has of that is as good as before
+    if (last < 0 || !reads_backdrop(now))
+        return false;
+    const effects::t_command& a = before.effects[last], & b = effects::commands[now];
+    return a.shader == b.shader && a.reach == b.reach && a.level == b.level && a.textures[0] == b.textures[0];
 }
 
 static void new_behind(int effect) { // there's none of it in the backdrop
@@ -657,10 +665,12 @@ static void compare(const t_draw_data* data, const t_list* last_list, const t_dr
     find_runs(last, now);
 
     bool alike = false; // the two draws, only their shapes can be different
+    bool same_place = false; // they're glass that looks at the same one, as long as the shape is the same too
     const auto look = [&] {
-        alike = last.left() && now.left() && last.draw().clip == now.draw().clip && last.draw().texture == now.draw().texture &&
-            !is_repainted(now.draw().texture) && same_effect(last.effect, now.effect);
-        if (alike && reads_backdrop(now.effect)) {
+        const bool fits = last.left() && now.left() && last.draw().clip == now.draw().clip && last.draw().texture == now.draw().texture && !is_repainted(now.draw().texture);
+        alike = fits && same_effect(last.effect, now.effect);
+        same_place = fits && same_sight(last.effect, now.effect);
+        if (same_place) {
             int callback = now.command;
             while (!now_list->draws[callback].callback)
                 callback--;
@@ -741,14 +751,16 @@ static void compare(const t_draw_data* data, const t_list* last_list, const t_dr
         }
         // on with both, comparing how they look once
         const bool now_left = now.left();
-        if (now_left && alike && goes_to[0] == now.vertex(0) && goes_to[1] == now.vertex(1) && goes_to[2] == now.vertex(2)) {
+        const bool same_shape = now_left && goes_to[0] == now.vertex(0) && goes_to[1] == now.vertex(1) && goes_to[2] == now.vertex(2);
+        if (alike && same_shape) {
             last.at += 3;
             now.at += 3;
         }
         else {
             changed_triangles(last, 0, 0);
             if (now_left) {
-                new_behind(now.effect);
+                if (!same_place || !same_shape)
+                    new_behind(now.effect);
                 changed_triangles(now, 0, 0);
             }
         }

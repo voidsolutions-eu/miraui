@@ -1595,7 +1595,7 @@ static void shader_sources() { // debug builds read a shader's files again while
         same("code", now.main == text_in(std::filesystem::path(EDITED_SHADER).parent_path() / "shaders" / (name + "_main.hlsl")));
         count++;
     }
-    report("", count == 13 && wrong.empty(), "a shader that's read while the app runs is what the build made of it: " + (wrong.empty() ? std::to_string(count) + " are" : wrong));
+    report("", count == 19 && wrong.empty(), "a shader that's read while the app runs is what the build made of it: " + (wrong.empty() ? std::to_string(count) + " are" : wrong));
 
     // the same mistakes, and what it says about them
     const std::filesystem::path folder = std::filesystem::path(EDITED_SHADER).parent_path() / "mistakes_while_running";
@@ -1622,7 +1622,7 @@ static void shader_sources() { // debug builds read a shader's files again while
             wrong += "\n---- " + line + "\n---- " + mistake.file + ", line " + std::to_string(mistake.line) + ": " + mistake.text;
         count++;
     }
-    report("", count == 13 && wrong.empty(), "and finds the same mistakes" + wrong);
+    report("", count == 16 && wrong.empty(), "and finds the same mistakes" + wrong);
 
     // defaults that are worked out
     const auto usual = [&](const char* type, const char* text) {
@@ -1747,6 +1747,10 @@ static void shader_reload() {
     picture([] { drawn = effects::draw(core::drawlist(), t_vec2(100, 100), t_vec2(200, 200), fill); });
     all = !drawn && told("edited.hlsl doesn't show without a picture") && effects::set_value(fill, "photo", "yellow");
     report("", all && fills(t_vec4(1.f, 1.f, 0.f, 1.f), 1), "a new picture is waited for");
+    write(tint, "return float4(0.0, tint.g, min(memory(uv).b + 0.3, 1.0), 1.0);");
+    report("", fills(t_vec4(0.f, 1.f, 1.f, 1.f), 200) && shaders::edited::shader.uses == effects::uses_memory && effects::value(fill, "fps") == "60", "it can begin to remember what it returned");
+    write(tint + "float4 effect_memory(float2 uv, float2 pixel) { return float4(memory(uv).x + 1.0, 0.0, 0.0, 0.0); }\n", "return float4(0.0, 0.0, memory(uv).x > 4.0 ? 1.0 : 0.0, 1.0);");
+    report("", fills(t_vec4(0.f, 0.f, 1.f, 1.f), 200) && shaders::edited::shader.uses == effects::uses_memory, "or something else");
     write(tint + "parameter(float, more, speed)\n", "return tint * more;");
     report("", mistake("/edited.hlsl", 2, "isn't a number, that needs a build", "parameter(float, more, speed)"), "a default that only c++ knows needs a build");
     write("#include \"edited.hlsli\"\n" + tint, "return seen(tint);");

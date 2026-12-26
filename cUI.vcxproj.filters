@@ -194,6 +194,9 @@
     <ClCompile Include="ui\effects\effects.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
+    <ClCompile Include="ui\effects\memory.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
     <ClCompile Include="ui\effects\parameters.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
@@ -219,6 +222,9 @@
       <Filter>Source Files</Filter>
     </ClCompile>
     <ClCompile Include="ui\win32\icons.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="ui\win32\memory_d3d11.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
     <ClCompile Include="ui\win32\notices_win32.cpp">
@@ -671,6 +677,9 @@
       <Filter>Header Files</Filter>
     </ClInclude>
     <ClInclude Include="ui\effects\effects.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="ui\effects\memory.h">
       <Filter>Header Files</Filter>
     </ClInclude>
     <ClInclude Include="ui\effects\source.h">

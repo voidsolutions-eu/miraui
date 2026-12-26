@@ -1,4 +1,4 @@
-#include "../ui.h"
+#include "memory.h"
 
 // the backend independent half of the effects: fills in the shader constants and puts each effect into the draw list as
 // callback (switch to the effect's shader) -> geometry covering the effect -> callback (back to the one for everything else).
@@ -67,25 +67,33 @@ int celosia::effects::backdrop_levels(int width, int height) {
 static bool goes_on = false;  // something in the frame moves with the time
 static double last_time = 0.0; // ui::time of the frame before
 
-static bool goes_by() { // also while the tools have the focus, they're about it
-    using namespace celosia;
-    return (input::focused() || core::costs::counting || effects::watch) && !accessibility::less_motion && effects::time_speed > 0.f;
+bool celosia::effects::goes_by() { // also while the tools have the focus, they're about it
+    return (input::focused() || core::costs::counting || watch) && !accessibility::less_motion && time_speed > 0.f;
 }
+
+void celosia::effects::go_on(const t_shader& shader, double seconds) {
+    const style::scoped who(core::costs::because, shader.name);
+    goes_on = true;
+    if (seconds < 0.0)
+        ui::animate();
+    else
+        ui::animate_in((float)(seconds / time_speed));
+}
+
+float celosia::effects::shader_time(double seconds) { return (float)fmod(seconds, 2.0 * 3.14159265358979 * 2000.0); }
 
 // the time for something that moves as often a second as fps, or in every frame without one. the window can rest until it goes on
 static double time_at(float fps, const celosia::effects::t_shader& shader) {
-    using namespace celosia;
-    const style::scoped who(core::costs::because, shader.name);
-    const bool moves = goes_by();
-    goes_on |= moves;
+    namespace effects = celosia::effects;
+    const bool moves = effects::goes_by();
     if (fps <= 0.f) {
         if (moves)
-            ui::animate();
+            effects::go_on(shader);
         return effects::time;
     }
     const double step = floor(effects::time * fps + 0.01); // a wait can be over a bit early
     if (moves)
-        ui::animate_in((float)(larger((step + 1.0) / fps - effects::time, 0.0) / effects::time_speed));
+        effects::go_on(shader, larger((step + 1.0) / fps - effects::time, 0.0));
     return step / fps;
 }
 
@@ -188,6 +196,7 @@ void celosia::effects::begin_again(t_drawlist* drawlist, const t_command& comman
     for (int i = 0; i < 4; i++) // the rect
         out[i] += i % 2 ? by.y : by.x;
     memcpy(commands.back().textures, command.textures, sizeof(command.textures));
+    commands.back().memory = command.memory;
     start(drawlist);
 }
 
@@ -219,6 +228,8 @@ void celosia::effects::new_frame() {
         time += (goes_on ? ui::time - last_time : ui::delta_time) * time_speed; // while something moves the time goes on during a wait too
     last_time = ui::time;
     goes_on = false;
+    if (memories)
+        memories->new_frame();
 }
 
 void celosia::effects::mirror(int constants_from, int batched_from, float about) {
@@ -242,12 +253,16 @@ static bool add_command(const celosia::effects::t_fill& fill, t_vec2 min, t_vec2
     using namespace celosia::effects;
     if (!fill)
         return false;
+    const int uses = fill.shader->uses;
+    t_memory* const memory = uses & uses_memory && memories ? memories->find(*fill.shader, min, max) : nullptr;
     t_texture textures[max_textures] = {};
     int count = 0;
-    if (fill.shader->uses & uses_backdrop)
+    if (uses & uses_backdrop)
         textures[count++] = platform::backdrop_texture();
-    if (fill.shader->uses & uses_before)
+    if (uses & uses_before)
         textures[count++] = platform::kept_frame();
+    if (uses & uses_memory && count < max_textures)
+        textures[count++] = memory;
     for (int i = 0; i < fill.images && count < max_textures; i++)
         textures[count++] = fill.image[i];
     for (int i = 0; i < count; i++)
@@ -258,10 +273,10 @@ static bool add_command(const celosia::effects::t_fill& fill, t_vec2 min, t_vec2
     const t_vec2 a = to_framebuffer(min), b = to_framebuffer(max);
     in.rect = t_vec4(a.x, a.y, b.x, b.y);
     in.size = b - a;
-    const bool moves = (fill.shader->uses & uses_time) != 0;
-    if (moves) // only when it's used, a frame with nothing new isn't drawn
-        in.time = (float)fmod(time_at(fill.fps, *fill.shader), 2.0 * 3.14159265358979 * 2000.0); // a float gets too coarse after a few hours. sin(time * speed) goes on where it was for a speed in steps of 0.0005
-    if (fill.shader->uses & uses_mouse) {
+    const bool moves = (uses & uses_time) != 0;
+    if (moves && !memory) // only when it's used, a frame with nothing new isn't drawn
+        in.time = shader_time(time_at(fill.fps, *fill.shader));
+    if (uses & uses_mouse) {
         const t_vec2 mouse = input::mouse_pos();
         in.mouse = mouse.x == -FLT_MAX ? t_vec2(-10.f, -10.f) : (mouse - min) / larger(max - min, t_vec2(1.f, 1.f));
         if (core::mirrored() && mouse.x != -FLT_MAX) // a shader isn't, it begins at the left like a picture
@@ -277,8 +292,12 @@ static bool add_command(const celosia::effects::t_fill& fill, t_vec2 min, t_vec2
 
     float* out = add_command(*fill.shader, fill.floats, fill.reach < FLT_MAX ? to_pixels(fill.reach * style::scale) : FLT_MAX);
     memcpy(commands.back().textures, textures, sizeof(textures));
-    memcpy(out, &in, sizeof(in));
     fill.write(fill, out);
+    if (memory) {
+        commands.back().memory = memory->id;
+        memories->ask(*memory, commands.back(), fill, in);
+    }
+    memcpy(out, &in, sizeof(in));
     if (moves)
         moving.push_back({ false, commands.back().first + (int)(offsetof(t_inputs, time) / sizeof(float)) });
     return true;
