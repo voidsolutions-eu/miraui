@@ -123,7 +123,7 @@ t_vec2 t_typeface::measure(const char* text, const char* end, float height, floa
 		end = text ? text + strlen(text) : text; // an empty string_view has none
 	if (height <= 0.f)
 		height = size;
-	const float scale = height / size;
+	const float scale = height == size ? 1.f : height / size; // a division takes as long as three letters
 	if (wrap_width <= 0.f && scale == 1.f) { // nearly all text is one line of ascii
 		float even = 0.f, odd = 0.f; // two sums at the same time. letters are whole pixels wide, so it's the same in any order
 		uint32_t signs = 0;
@@ -200,7 +200,7 @@ static bool cut_off(t_vec2* min, t_vec2* max, t_vec2* uv_min, t_vec2* uv_max, co
 }
 
 void t_typeface::draw(t_drawlist* drawlist, const t_vec2& pos, t_rgba color, const char* text, const char* end, float height, float wrap_width, const t_rect& clip, bool cut) const {
-	const float left = whole(pos.x), scale = height / size;
+	const float left = whole(pos.x), scale = height == size ? 1.f : height / size;
 	float x = left, y = whole(pos.y);
 	if (y > clip.max.y)
 		return;

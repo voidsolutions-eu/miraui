@@ -54,6 +54,10 @@ namespace celosia {
 			return hash_bytes(&value, sizeof(value), seed);
 	}
 
+	// a number as text, what snprintf() makes of the format. the ones like "%.2f px" are done here in a tenth of the time, a slider
+	// needs three of them in every frame
+	void format_number(char* to, size_t size, const char* format, double value);
+
 	inline constexpr unsigned int last_character = 0x10FFFF; // unicode's
 	inline constexpr unsigned int no_character = 0xFFFD;     // what stands for one that isn't valid
 	// reads the character text starts with (utf-8) and returns how many bytes it is, at least one. what isn't valid comes back

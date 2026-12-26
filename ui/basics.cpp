@@ -1,4 +1,10 @@
 #include "ui.h"
+#include "four.h"
+#ifdef _WIN32
+#include <clocale>
+#else
+#include <langinfo.h>
+#endif
 
 void celosia::to_hsv(float r, float g, float b, float& h, float& s, float& v) { // foley and van dam's, with the three channels put in order first
 	float offset = 0.f;
@@ -34,6 +40,8 @@ void celosia::from_hsv(float h, float s, float v, float& r, float& g, float& b) 
 	default: r = v; g = low; b = falling; break;
 	}
 }
+
+t_rgba celosia::pack(t_vec4 color) { return packed(t_four(color)); }
 
 // ids. eight bytes at a time go in with a multiplication, what ends up in the upper half of it goes back into the lower one. and
 // murmur's last step, so that ids next to each other end up far apart
@@ -92,6 +100,74 @@ celosia::t_id celosia::hash(std::string_view text, t_id seed) {
 	return finish(state.all);
 }
 celosia::t_id celosia::hash(const char* text, t_id seed) { return hash(std::string_view(text), seed); }
+
+static const char* decimal_point() { // an app may have asked for numbers to be written the way they are in the user's country
+#ifdef _WIN32
+	return localeconv()->decimal_point;
+#else
+	return nl_langinfo(RADIXCHAR);
+#endif
+}
+
+static bool write_short(char* to, size_t size, const char* format, double value) { // false when it's none of those
+	static constexpr double shift[] = { 1.0, 10.0, 100.0, 1000.0, 10000.0, 100000.0, 1000000.0 };
+	char* const end = to + size;
+	const auto text = [&] { // up to the number, or to the end
+		for (; *format && to < end; format++) {
+			if (*format == '%' && *++format != '%')
+				return;
+			*to++ = *format;
+		}
+	};
+	text();
+	int digits = 6;
+	if (*format == '.' && format[1] >= '0' && format[1] <= '6') {
+		digits = format[1] - '0';
+		format += 2;
+	}
+	const double all = fabs(value) * shift[digits]; // nothing of it gets lost, a float has 24 bits and this takes 14 more
+	if (*format != 'f' || (double)(float)value != value || !(all < 1e15))
+		return false;
+	format++;
+	uint64_t whole = (uint64_t)all;
+	const double rest = all - (double)whole;
+	whole += rest > 0.5 || (rest == 0.5 && (whole & 1)); // to the even one from the middle, like it does
+
+	char number[32];
+	char* c = number + sizeof(number);
+	const auto digit = [&] {
+		*--c = (char)('0' + whole % 10);
+		whole /= 10;
+	};
+	for (int i = 0; i < digits; i++)
+		digit();
+	if (digits > 0) {
+		const std::string_view point = decimal_point();
+		if (point.size() > 4)
+			return false;
+		c -= point.size();
+		memcpy(c, point.data(), point.size());
+	}
+	do
+		digit();
+	while (whole);
+	if (std::signbit(value))
+		*--c = '-';
+	const size_t length = number + sizeof(number) - c;
+	if (length >= (size_t)(end - to))
+		return false;
+	memcpy(to, c, length);
+	to += length;
+	text();
+	if (*format || to >= end)
+		return false;
+	*to = 0;
+	return true;
+}
+void celosia::format_number(char* to, size_t size, const char* format, double value) {
+	if (!write_short(to, size, format, value))
+		snprintf(to, size, format, value);
+}
 
 int celosia::read_character(unsigned int* c, const char* text, const char* end) {
 	const auto byte = [&](int i) { return text + i < end ? (unsigned int)(unsigned char)text[i] : 0u; }; // 0 past the end, which ends a character too

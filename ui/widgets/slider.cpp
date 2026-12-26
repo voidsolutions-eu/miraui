@@ -14,7 +14,7 @@ bool celosia::widgets::slider_float(const char* label, float* v, float min, floa
     const bool visible = core::add(total, id);
     if (accessibility::active) {
         char value[64];
-        snprintf(value, count(value), format, *v);
+        format_number(value, count(value), format, *v);
         accessibility::item(accessibility::e_role::slider, label, { .value = value, .amount = *v, .min = smaller(min, max), .max = larger(min, max), .step = fabsf(max - min) * 0.01f });
     }
     if (!visible)
@@ -22,11 +22,11 @@ bool celosia::widgets::slider_float(const char* label, float* v, float min, floa
 
     // the track leaves room for the widest value, so it doesn't change length while the value's text does
     char value_text[64];
-    snprintf(value_text, count(value_text), format, min);
+    format_number(value_text, count(value_text), format, min);
     float value_width = celosia::render::text::size(value_text).x;
-    snprintf(value_text, count(value_text), format, max);
+    format_number(value_text, count(value_text), format, max);
     value_width = larger(value_width, celosia::render::text::size(value_text).x);
-    snprintf(value_text, count(value_text), format, *v);
+    format_number(value_text, count(value_text), format, *v);
 
     const style::t_look::t_slider& look = style::themes::active.slider;
     const float scale = celosia::style::scale;
@@ -56,7 +56,7 @@ bool celosia::widgets::slider_float(const char* label, float* v, float min, floa
     if (style::drawing::slider) {
         t_item custom = item(id, label, total, t_rect(track_min, frame.min.y, track_max, frame.max.y), hovered, held);
         custom.amount = t;
-        snprintf(value_text, count(value_text), format, *v);
+        format_number(value_text, count(value_text), format, *v);
         custom.value = value_text;
         style::drawing::slider(custom);
         return changed;

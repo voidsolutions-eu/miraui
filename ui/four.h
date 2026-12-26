@@ -17,7 +17,7 @@ namespace celosia {
 		t_four(__m128 n) : n(n) {}
 		t_four(float a, float b, float c, float d) : n(_mm_setr_ps(a, b, c, d)) {} // from the registers they're in. read from where they were just written one by one the processor would have to wait for that
 		t_four(const t_vec4& v) : n(_mm_movelh_ps(half(&v.x), half(&v.z))) {} // half and half, that's how one comes from a function
-		operator t_vec4() const { t_vec4 out; _mm_storel_pi((__m64*)&out.x, n); _mm_storeh_pi((__m64*)&out.z, n); return out; }
+		operator t_vec4() const { t_vec4 out; _mm_storeu_ps(&out.x, n); return out; }
 		float left() const { return _mm_cvtss_f32(n); }
 		float right() const { return _mm_cvtss_f32(_mm_movehl_ps(n, n)); }
 		static __m128 half(const float* of) { return _mm_castpd_ps(_mm_load_sd((const double*)of)); }
@@ -31,6 +31,17 @@ namespace celosia {
 #endif
 		t_four(const t_vec2& a, const t_vec2& b) : t_four(a.x, a.y, b.x, b.y) {}
 	};
+
+	inline t_rgba packed(const t_four& color) { // the numbers a t_color makes of it
+#ifdef CELOSUI_SSE
+		const __m128 inside = _mm_min_ps(_mm_max_ps(color.n, _mm_setzero_ps()), _mm_set1_ps(1.f));
+		const __m128i whole = _mm_cvttps_epi32(_mm_add_ps(_mm_mul_ps(inside, _mm_set1_ps(255.f)), _mm_set1_ps(0.5f)));
+		const __m128i half = _mm_packs_epi32(whole, whole);
+		return (t_rgba)_mm_cvtsi128_si32(_mm_packus_epi16(half, half));
+#else
+		return t_color::one_by_one(color);
+#endif
+	}
 
 	inline bool closer_than(float by, const t_four& a, const t_four& b) { // all four of them
 #ifdef CELOSUI_SSE

@@ -1439,7 +1439,7 @@ bool celosia::widgets::number(const char* label, float* v, float min, float max,
         },
         [format](std::string& out, float value) {
             char text[64];
-            snprintf(text, count(text), format, value);
+            format_number(text, count(text), format, value);
             out = text;
         });
 }

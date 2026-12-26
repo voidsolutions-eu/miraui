@@ -2,6 +2,7 @@
 
 #include <cmath>
 #include <cstddef>
+#include <type_traits>
 
 // the types everything in celosia is made of: positions, colors, rectangles and ids. Dear ImGui's names for them (ImVec2, ImVec4,
 // ImColor, ImRect, ImGuiID, ImU32, ImTextureID, ImDrawList, ImFont) are the same types and their members go by the old names too, see
@@ -47,6 +48,8 @@ namespace celosia {
 	constexpr t_vec4 operator*(const t_vec4& a, const t_vec4& b) { return { a.x * b.x, a.y * b.y, a.z * b.z, a.w * b.w }; }
 	constexpr bool operator==(const t_vec4& a, const t_vec4& b) { return a.x == b.x && a.y == b.y && a.z == b.z && a.w == b.w; }
 
+	t_rgba pack(t_vec4 color); // all four at once, see four.h
+
 	// from numbers up to 255, or floats up to 1
 	struct t_color {
 		union {
@@ -61,10 +64,11 @@ namespace celosia {
 		static t_color hsv(float h, float s, float v, float a = 1.f); // hue, saturation and value, all up to 1
 		static t_color HSV(float h, float s, float v, float a = 1.f) { return hsv(h, s, v, a); }
 		constexpr operator t_vec4() const { return value; }
-		constexpr operator t_rgba() const { return byte(value.x) | byte(value.y) << 8 | byte(value.z) << 16 | byte(value.w) << 24; }
+		constexpr operator t_rgba() const { return std::is_constant_evaluated() ? one_by_one(value) : pack(value); }
+		static constexpr t_rgba one_by_one(const t_vec4& c) { return byte(c.x) | byte(c.y) << 8 | byte(c.z) << 16 | byte(c.w) << 24; }
 	private:
 		static constexpr t_rgba byte(float value) {
-			const float above = value > 0.f ? value : 0.f, in = above < 1.f ? above : 1.f; // one after the other, that's without a jump
+			const float above = value > 0.f ? value : 0.f, in = above < 1.f ? above : 1.f;
 			return (t_rgba)(int)(in * 255.f + 0.5f);
 		}
 	};

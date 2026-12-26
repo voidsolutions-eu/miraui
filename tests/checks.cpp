@@ -648,6 +648,7 @@ static unsigned int next_random() { // the same ones every time
     static unsigned int last = 1;
     return last = last * 1664525u + 1013904223u;
 }
+static float random_from(float low, float high) { return lerp(low, high, (float)(next_random() >> 8) / (float)(1 << 24)); }
 
 static void ids() {
     struct t_pair { const char* a; const char* b; bool same; };
@@ -672,6 +673,49 @@ static void ids() {
     std::sort(all.begin(), all.end());
     all.erase(std::unique(all.begin(), all.end()), all.end());
     report("", many - all.size() < 15, "of " + std::to_string(many) + " ids " + std::to_string(many - all.size()) + " are the same, random numbers would be about as good");
+}
+
+static void numbers_as_text() {
+    const auto written = [](const char* format, float value) {
+        char out[64];
+        format_number(out, sizeof(out), format, value);
+        return std::string(out);
+    };
+    report("", written("%.0f", 2.5f) == "2" && written("%.0f", 3.5f) == "4" && written("%.2f", 0.125f) == "0.12" && written("%.3f", -0.0004f) == "-0.000" && written("%.1f%%", 99.96f) == "100.0%" && written("x %.2f px", 7.f) == "x 7.00 px",
+        "a slider's number is rounded, the middle goes to the even one");
+    std::string wrong;
+    const auto compare = [&](const char* format, float value, size_t size) {
+        char out[64], same[64];
+        format_number(out, size, format, value);
+        snprintf(same, size, format, value);
+        if (strcmp(out, same) != 0 && wrong.size() < 200)
+            wrong += std::string(out) + " and " + same + ", ";
+    };
+    const char* const formats[] = { "%.0f", "%.1f", "%.2f", "%.3f", "%.6f", "%f", "%.0f%%", "%% %.1f dB", "%g", "%+.2f", "%6.1f", "%.7f", "%e", "a long text before it, there is no room left for the number %.3f" };
+    for (int i = 0; i < 3000; i++)
+        for (float value : { random_from(-1.f, 1.f), random_from(-1000.f, 1000.f), random_from(0.f, 1e8f), std::bit_cast<float>(next_random()) }) {
+            const float parts = value * 128.f;
+            if (parts != floorf(parts) || fabsf(value) > 1e6f) // an older windows rounds the middle in its own way
+                for (const char* format : formats)
+                    compare(format, value, 64);
+        }
+    for (float value : { 0.f, -0.f, 1e-45f, 3.4e38f, INFINITY, -INFINITY, 999999.94f, 16777216.f })
+        for (const char* format : formats)
+            compare(format, value, 64);
+    for (size_t size = 1; size < 20; size++)
+        for (const char* format : formats)
+            compare(format, -1234.56f, size);
+    report("", wrong.empty(), "and it's what snprintf writes" + (wrong.empty() ? "" : ", but not " + wrong));
+}
+
+static void packed_colors() {
+    bool same = true;
+    for (int i = 0; i < 20000; i++) {
+        const t_vec4 color(random_from(-0.2f, 1.2f), random_from(-0.2f, 1.2f), random_from(-0.2f, 1.2f), random_from(-0.2f, 1.2f));
+        const t_rgba any = next_random();
+        same = same && packed(color) == t_color::one_by_one(color) && packed(t_color(any)) == any;
+    }
+    report("", same, "a color is the same whether its four numbers become bytes at once or one by one");
 }
 
 static void by_id() {
@@ -5495,6 +5539,8 @@ int main(int argc, char** argv) {
     very_long_lists();
     names();
     ids();
+    numbers_as_text();
+    packed_colors();
     by_id();
     text();
     find_shader();

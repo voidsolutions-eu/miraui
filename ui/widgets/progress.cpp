@@ -17,7 +17,7 @@ void celosia::widgets::progress(const char* label, float amount) {
     if (accessibility::active) {
         char percent[16] = "";
         if (amount >= 0.f)
-            snprintf(percent, count(percent), "%d%%", (int)(saturate(amount) * 100.f));
+            format_number(percent, count(percent), "%.0f%%", (int)(saturate(amount) * 100.f));
         accessibility::item(accessibility::e_role::progress, label, { .value = percent, .amount = saturate(amount) * 100.f, .max = amount < 0.f ? 0.f : 100.f });
     }
     if (!visible)

@@ -304,6 +304,8 @@ static bool add_command(const celosia::effects::t_fill& fill, t_vec2 min, t_vec2
 }
 
 bool celosia::effects::draw(t_drawlist* drawlist, t_vec2 min, t_vec2 max, const t_fill& given, const t_shape& shape) {
+    if (!given) // most widgets
+        return false;
     const t_own own(shape);
     const t_fill& fill = looked_at(drawlist, min, max, given);
     if (!add_command(fill, min, max, shape, false))

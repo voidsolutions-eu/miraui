@@ -44,7 +44,7 @@ namespace celosia::style {
 		t_tone brightness(float factor) const;
 		t_vec4 get() const; // what it is this frame, faded by style::opacity
 		operator t_color() const { return get(); }
-		operator t_rgba() const { return packed(get()); }
+		operator t_rgba() const;
 	};
 	inline float opacity = 1.f; // of what's drawn with tones, widgets::disabled lowers it
 	inline tones::t_role::operator t_color() const { const t_vec4& c = tones::colors[index]; return t_vec4(c.x, c.y, c.z, c.w * opacity); }
