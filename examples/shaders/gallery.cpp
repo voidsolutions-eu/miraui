@@ -5,16 +5,20 @@
 #include <shaders/crumble.h>
 #include <shaders/dots.h>
 #include <shaders/lens.h>
+#include <shaders/life.h>
 #include <shaders/neon.h>
 #include <shaders/relief.h>
 #include <shaders/ripple.h>
 #include <shaders/shine.h>
+#include <shaders/smoke.h>
 #include <shaders/spotlight.h>
 #include <shaders/stripes.h>
+#include <shaders/trail.h>
+#include <shaders/water.h>
 #include <shaders/wave.h>
 
 // what a shader can do in CelosUI: be the background of the window, fill the widgets and text, draw a picture, bend what's behind it,
-// lead from one look of the window to another.
+// lead from one look of the window to another. the ones on the second page remember what they were a step ago.
 // save one of the files in shaders/ while a debug build runs and the window shows the change
 
 using namespace celosia;
@@ -105,23 +109,71 @@ static void glass_box() {
 	render::groupbox::end();
 }
 
+static void water_box() {
+	render::groupbox::begin("Water over widgets", "", render::groupbox::four);
+	const t_rect room(core::cursor(), core::cursor() + core::available());
+	static bool on = true;
+	static float value = 40.f;
+	static int picked = 1;
+	const char* const choices[] = { "Rain", "Calm", "Storm" };
+	widgets::button("They work as before");
+	widgets::toggle("Toggle", &on);
+	widgets::slider_float("Slider", &value, 0.f, 100.f, "%.0f");
+	widgets::segmented("Sea", &picked, choices, count(choices));
+	effects::draw(core::drawlist(), room.min, room.max, shaders::water{}, { 8.f * style::scale });
+	render::groupbox::end();
+}
+
+static void filled_box(const char* title, const effects::t_fill& shader) {
+	render::groupbox::begin(title, "", render::groupbox::four);
+	const t_rect room = tile((core::available().y - style::general::padding.y) / style::scale);
+	effects::draw(core::drawlist(), room.min, room.max, shader, { 8.f * style::scale });
+	render::groupbox::end();
+}
+
+static void smoke_words() { // where the fourth box would be there's only the smoke
+	const char* const words = "The smoke is the window's background, stir it";
+	const t_vec2 size = render::text::size(words), middle = ui::size * 0.75f;
+	render::text::draw(core::drawlist(), floored(middle - size * 0.5f), style::themes::active.text, words);
+}
+
+static void pages() { // in the titlebar
+	const char* const names[] = { "Shaders", "With a memory" };
+	const t_vec2 size(240.f * style::scale, core::frame_height()), at = floored((t_vec2(ui::size.x, style::titlebar::height) - size) * 0.5f);
+	const core::t_cell_before before = core::begin_cell(t_rect(at, at + size), true);
+	widgets::segmented("###page", &gallery::page, names, count(names));
+	core::end_cell(before);
+}
+
 void gallery::images() {
 	resources::images::add("test", image_data::test, image_data::test_size);
 }
 
 void gallery::window() {
-	style::fills::window = shaders::aurora{}; // the theme's colors, also after it changes. these could be set once, before the first frame
+	if (page == 0)
+		style::fills::window = shaders::aurora{}; // the theme's colors, also after it changes. these could be set once, before the first frame
+	else
+		style::fills::window = shaders::smoke{};
 	style::fills::button = shaders::spotlight{};
 	style::fills::accent = shaders::stripes{ .width = 6.f };
 
 	window::begin("gallery", t_vec2(0.f, 0.f), ui::size);
 	render::background();
 	render::titlebar();
+	pages();
 	render::groupbox::area(t_rect(t_vec2(0.f, style::titlebar::height), ui::size));
-	widgets_box();
-	drawing_box();
-	image_box();
-	glass_box();
+	if (page == 0) {
+		widgets_box();
+		drawing_box();
+		image_box();
+		glass_box();
+	}
+	else {
+		water_box();
+		filled_box("A comet's tail", shaders::trail{});
+		filled_box("The game of life", shaders::life{});
+		smoke_words();
+	}
 	window::end();
 
 	style::fills::window = style::fills::button = style::fills::accent = {};

@@ -219,6 +219,12 @@ static void in_order() { // ten thousand rows that can be put in another order
 	window::end();
 }
 
+static void remembering() { // the gallery's page with shaders that have a memory
+	gallery::page = 1;
+	gallery::window();
+	gallery::page = 0;
+}
+
 struct t_scene {
 	const char* name;
 	void (*window)();
@@ -246,6 +252,8 @@ static void scroll(int frame) {
 	input::add_mouse_pos(t_vec2(400.f, 300.f));
 	input::add_wheel(frame % 120 < 60 ? -3.f : 3.f);
 }
+
+static void stir(int frame) { input::add_mouse_pos(t_vec2(400.f + 300.f * sinf(frame * 0.05f), 330.f + 200.f * sinf(frame * 0.08f))); } // the smoke, and what's over it
 
 static void type(int frame) { // a letter, and then undoing it
 	click(frame, 5, t_vec2(400.f, 300.f));
@@ -285,6 +293,7 @@ static const std::vector<t_scene> scenes = {
 	{ "photos", photos, "", scroll },
 	{ "table", table, "", scroll },
 	{ "dragging", in_order, "", drag },
+	{ "memory", remembering, "", stir }, // the last one, letting go of what it remembers would be another scene's
 };
 
 struct t_result {
@@ -407,8 +416,8 @@ static void shader_costs(int frames) {
 	std::sort(costs.begin(), costs.end(), std::greater<>());
 	printf("%-12s %9s   covering %.0fx%.0f once\n", "", "gpu ms", ui::size.x, ui::size.y);
 	for (const auto& [ms, shader] : costs)
-		printf("%-12s %9.3f   %s%s%s%s\n", shader->name, ms, shader->uses & effects::uses_time ? "moves " : "", shader->uses & effects::uses_mouse ? "follows the mouse " : "",
-			shader->uses & effects::uses_image ? "has an image " : "", shader->uses & effects::uses_backdrop ? "copies what's behind it" : "");
+		printf("%-12s %9.3f   %s%s%s%s%s\n", shader->name, ms, shader->uses & effects::uses_time ? "moves " : "", shader->uses & effects::uses_mouse ? "follows the mouse " : "",
+			shader->uses & effects::uses_image ? "has an image " : "", shader->uses & effects::uses_memory ? "has a memory " : "", shader->uses & effects::uses_backdrop ? "copies what's behind it" : "");
 }
 
 static constexpr const char* counted[] = { "draw calls", "shader switches", "thousand copied pixels", "thousand drawn pixels", "allocations" };

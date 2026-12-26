@@ -4,7 +4,7 @@
 32 14 558 480 0 moving
 24 16 583 480 0 combo open
 6 4 480 480 0 20,000 rows
-37 36 569 480 0 shaders
+41 38 569 480 0 shaders
 6 4 480 480 0 list
 7 4 480 480 0 typing
 6 0 0 480 0 flat
@@ -17,3 +17,4 @@
 40 4 480 480 0 photos
 8 4 480 480 0 table
 9 6 516 480 0 dragging
+34 26 894 480 0 memory
