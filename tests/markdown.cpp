@@ -500,6 +500,10 @@ static void selecting() {
     app.use([] { input::add_key(keys::shift, false); });
     check(app.selected() == words, "a click with shift selects up to there");
     app.drag_to(app.in(words, 1.f), app.in("\xE2\x80\xA2 inner", 2000.f));
+    check(app.selected() == words, "dragging that doesn't select anything else, it goes along");
+    app.drag_to(app.in(words, 500.f), app.in("\xE2\x80\xA2 inner", 2000.f));
+    check(app.selected() == "\n\n1. first\n2. second\n   - inner", "next to it it does");
+    app.drag_to(app.in(words, 1.f), app.in("\xE2\x80\xA2 inner", 2000.f));
     check(app.selected() == std::string(words) + "\n\n1. first\n2. second\n   - inner", "over several blocks it's copied the way it's written");
     app.drag_to(app.in("1. first", 60.f), app.in("Title", 2.f));
     check(app.selected() == "Title\n\n" + std::string(words) + "\n\n1. first", "it can go backwards");

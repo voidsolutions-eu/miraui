@@ -39,6 +39,13 @@ namespace mira::widgets::drag { // what the two are made of
 	t_id from();                   // which drags() it's from, 0 when nothing is
 	t_vec2 place();                // where the widget's top left is, as if it had come along with the mouse
 
+	bool far_enough(t_vec2 pressed_at); // the mouse is, it wasn't only a click
+
+	// what's selected in a text box or a markdown() is a std::string that goes along by itself, and text boxes take those
+	void begin_text(std::string text, t_id box = 0);
+	struct t_text { bool here = false, let_go = false, copy = false; t_id box = 0; }; // box: the one that loses it, or 0
+	t_text over_text(t_id box, const t_rect& frame); // whether one is over that box now. let_go: just there
+
 	inline void (*begins)() = nullptr; // the first one sets these, core calls them where a frame begins and ends. an app without any doesn't have them
 	inline void (*ends)() = nullptr;
 }

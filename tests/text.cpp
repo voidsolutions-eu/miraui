@@ -1,8 +1,9 @@
 #include <ui/testing/testing.h>
+#include <algorithm>
 #include <cstring>
 
-// what a text box has besides typing: the menu of a right click, and the middle button that types what's selected on linux. typing itself
-// is in checks.cpp
+// what a text box has besides typing: the menu of a right click, the middle button that types what's selected on linux, and dragging what's
+// selected. typing itself is in checks.cpp
 
 using namespace mira;
 using testing::check;
@@ -39,6 +40,37 @@ struct t_page : testing::t_app {
         const accessibility::t_node* const node = find(what);
         return node ? node->shown.center() : t_vec2(-1.f, -1.f);
     }
+    t_vec2 before(const char* box, const std::string& text, int letter, int line = 0) { // where the cursor is then. text: its line, the box has no label
+        const t_rect rect = find(box)->rect;
+        t_vec2 at;
+        use([&] { at = rect.min + style::frame::size_padding + t_vec2(render::text::size(text.data(), text.data() + letter).x, core::font_size() * (line + 0.5f)); });
+        return at;
+    }
+    t_vec2 behind(const char* box) { // all of its text
+        const t_rect rect = find(box)->rect;
+        return t_vec2(rect.max.x - 4.f, rect.center().y);
+    }
+    void select(const char* box, int from, int to) { // with the keyboard
+        click(box);
+        press(keys::home, { keys::control });
+        for (int i = 0; i < to; i++)
+            i < from ? press(keys::right) : press(keys::right, { keys::shift });
+    }
+    void take(t_vec2 from, t_vec2 to) { // with the mouse, it's still held then
+        use([&] { input::add_mouse_pos(from); });
+        frames(2);
+        use([] { input::add_mouse_button(input::left, true); });
+        frames();
+        for (float way : { 0.1f, 0.5f, 1.f, 1.f }) {
+            use([&] { input::add_mouse_pos(lerp(from, to, way)); });
+            frames();
+        }
+    }
+    void let_go() {
+        use([] { input::add_mouse_button(input::left, false); });
+        settle();
+    }
+    bool selects(const char* box, int from, int to) { return find(box)->anchor == from && find(box)->cursor == to; }
     std::string menu() { // what's in the open one, "-" in front of what can't be picked
         std::string out, all = everything();
         for (size_t at = 0, end; at < all.size(); at = end + 1) {
@@ -363,6 +395,195 @@ static void in_markdown() {
     check(app.menu().starts_with("Copy the link"), "the menu key is about the link that the keyboard is on");
 }
 
+static std::string one, two, digits, lines, taken;
+
+static void to_and_from() {
+    window::begin("page", t_vec2(0.f, 0.f), ui::size);
+    widgets::text_box("##one", &one, { .hint = "One" });
+    widgets::text_box("##two", &two, { .hint = "Two" });
+    widgets::text_box("##digits", &digits, { .hint = "Digits", .allow = [](unsigned int c) { return c >= '0' && c <= '9'; } });
+    widgets::text_box("##fixed", &fixed, { .hint = "Fixed", .read_only = true });
+    widgets::text_box("##secret", &secret, { .hint = "Secret", .password = true });
+    widgets::text_area("##lines", &lines, 4, { .hint = "Lines" });
+    widgets::button("Tag");
+    widgets::drags("tagged");
+    widgets::button("Bin");
+    if (const auto text = widgets::takes<std::string>())
+        taken = *text;
+    window::end();
+}
+
+static void dragged() {
+    one = "one two three", two = "in here", digits = "1", fixed = "as it is", secret = "word", lines = "first\nsecond\nthird", taken = "";
+    t_page app(to_and_from);
+    const auto carry = [&](t_vec2 from, t_vec2 to) {
+        app.take(from, to);
+        app.let_go();
+    };
+    const auto on = [&](const char* box, const std::string& text, int letter) { return (app.before(box, text, letter) + app.before(box, text, letter + 1)) * 0.5f; };
+
+    app.select("One", 4, 8);
+    app.take(on("One", one, 5), app.before("One", one, 0));
+    check(one == "one two three" && app.selects("One", 4, 8), "what's selected goes along with the mouse, nothing is somewhere else yet");
+    app.let_go();
+    check(one == "two one three" && app.selects("One", 0, 4) && app.typing(), ("let go it's there, and still selected: " + one).c_str());
+    app.press("Ctrl+Z");
+    check(one == "one two three" && app.selects("One", 4, 8), "that's one step, it can be taken back");
+    app.select("One", 0, 4);
+    carry(on("One", one, 1), app.before("One", one, 13));
+    check(one == "two threeone " && app.selects("One", 9, 13), ("to the end: " + one).c_str());
+    app.press("Ctrl+Z");
+    app.select("One", 4, 8);
+    carry(on("One", one, 5), on("One", one, 6));
+    check(one == "one two three" && app.selects("One", 4, 8), "on itself nothing happens");
+    app.click(on("One", one, 6) - t_vec2(2.f, 0.f));
+    check(app.selects("One", 6, 6), "neither does it when it's only clicked, but for the cursor that goes there");
+
+    app.select("One", 4, 8);
+    app.use([] { input::add_key(keys::control, true); });
+    carry(on("One", one, 5), app.before("One", one, 0));
+    app.use([] { input::add_key(keys::control, false); });
+    app.settle();
+    check(one == "two one two three" && app.selects("One", 0, 4), ("with ctrl it's there twice: " + one).c_str());
+    app.press("Ctrl+Z");
+
+    app.select("One", 4, 8);
+    app.take(on("One", one, 5), app.before("Two", two, 3));
+    bool shows = false;
+    const t_vec2 there = app.before("Two", two, 3);
+    app.use([&] {
+        for (const t_drawlist* const list : core::draw_data()->lists)
+            for (const t_vertex& v : list->vertices)
+                shows |= fabsf(v.pos.x - there.x) < 1.5f && fabsf(v.pos.y - there.y) < 12.f && v.color == t_rgba(style::themes::active.text_box.cursor);
+    });
+    check(shows, "a line shows where it would go");
+    app.let_go();
+    check(one == "one three" && two == "in two here" && app.selects("Two", 3, 7) && app.typing(), ("it goes from one box to another: " + one + ", " + two).c_str());
+    app.press("Ctrl+Z");
+    app.click("One");
+    app.press("Ctrl+Z");
+    check(one == "one two three" && two == "in here", "each of them can take that back");
+
+    app.select("One", 4, 8);
+    app.take(on("One", one, 5), app.before("Two", two, 3));
+    app.press(keys::escape);
+    app.let_go();
+    check(one == "one two three" && two == "in here", "escape and it stays where it was");
+    app.select("One", 4, 8);
+    carry(on("One", one, 5), app.behind("Digits"));
+    check(one == "one two three" && digits == "1", "a box takes only what can be typed there");
+    one = "a 23";
+    app.select("One", 0, 4);
+    carry(on("One", one, 1), app.behind("Digits"));
+    check(one == "a 23" && digits == "123", ("when that isn't all of it the other one keeps it: " + digits).c_str());
+    app.select("Fixed", 0, 5);
+    carry(on("Fixed", fixed, 1), app.before("Two", two, 0));
+    check(fixed == "as it is" && two == "as itin here", ("of one that can't be changed there's a copy: " + two).c_str());
+    app.select("One", 0, 1);
+    carry(on("One", one, 0), app.before("Fixed", fixed, 0));
+    check(one == "a 23" && fixed == "as it is", "and nothing goes into it");
+    two = "in here";
+    app.select("Secret", 0, 4);
+    carry(app.find("Secret")->rect.min + style::frame::size_padding + t_vec2(6.f, 6.f), app.before("Two", two, 0));
+    check(secret == "word" && two == "in here", "a password stays where it is");
+
+    app.select("Lines", 6, 13);
+    carry(app.before("Lines", "second", 1, 1) + t_vec2(3.f, 0.f), app.before("Lines", "first", 0));
+    check(lines == "second\nfirst\nthird", ("whole lines go somewhere else: " + lines).c_str());
+    app.select("Lines", 0, 13);
+    carry(app.before("Lines", "second", 1) + t_vec2(3.f, 0.f), app.before("One", one, 4));
+    check(lines == "third" && one == "a 23second first ", ("into a box with one line: " + one).c_str());
+    app.select("One", 0, 4);
+    carry(on("One", one, 1), app.find("Bin")->shown.center());
+    check(taken == "a 23" && one == "a 23second first ", "and to whatever of the app takes a text");
+    app.drag("Tag", "Two", { 0.99f, 0.5f });
+    check(two == "in heretagged" && app.selects("Two", 7, 13), ("what widgets::drags() has goes into a box as well: " + two).c_str());
+
+    one = "one two three";
+    app.select("One", 4, 8);
+    app.take(on("One", one, 5), app.before("Lines", "third", 0));
+    one = "something else";
+    app.let_go();
+    check(one == "something else" && lines == "two third", ("what the app has put there meanwhile stays: " + lines).c_str());
+}
+
+static void dragged_further() {
+    static std::string own;
+    one = "one two", two = "", taken = "", own = "", lines = "";
+    for (int i = 0; i < 40; i++)
+        lines += std::to_string(i) + "\n";
+    t_page app([] {
+        window::begin("page", t_vec2(0.f, 0.f), ui::size);
+        widgets::text_box("##one", &one, { .hint = "One" });
+        widgets::text_area("##lines", &lines, 4, { .hint = "Lines" });
+        widgets::text_area("##two", &two, 1, { .hint = "Two", .max_lines = 5 });
+        widgets::text_box("##own", &own, { .hint = "Own" });
+        if (const auto text = widgets::takes<std::string>())
+            taken = *text;
+        const widgets::disabled off;
+        widgets::text_box("##off", &fixed, { .hint = "Off" });
+        window::end();
+    });
+    const auto from = [&] { return app.before("One", one, 5) + t_vec2(3.f, 0.f); };
+    app.select("One", 4, 7);
+    const t_rect area = app.find("Lines")->rect;
+    app.take(from(), t_vec2(area.min.x + 30.f, area.max.y - 3.f));
+    app.wait(0.5f);
+    app.let_go();
+    const size_t at = lines.find("two");
+    check(one == "one " && at != std::string::npos && std::count(lines.begin(), lines.begin() + at, '\n') > 6, "an area scrolls while it's held at its edge");
+    app.press("Ctrl+Z");
+    one = "one two", fixed = "";
+    app.select("One", 4, 7);
+    app.take(from(), app.middle_of("Two"));
+    app.let_go();
+    check(one == "one " && two == "two" && app.typing(), "one that gets taller with its text takes it as well");
+    one = "one two";
+    app.select("One", 4, 7);
+    app.take(from(), app.middle_of("Own"));
+    app.let_go();
+    check(one == "one two" && own.empty() && taken == "two", "what the app does with it goes before what a text box does");
+    app.take(from(), app.middle_of("Off"));
+    app.let_go();
+    check(one == "one two" && fixed.empty(), "one that's disabled doesn't take any");
+}
+
+static void out_of_markdown() {
+    one = "", lines = "";
+    t_page app([] {
+        window::begin("page", t_vec2(0.f, 0.f), ui::size);
+        widgets::markdown("##text", "Some words **in bold**.\n\n- one\n- two\n\nMore of them.");
+        widgets::text_box("##one", &one, { .hint = "One" });
+        widgets::text_area("##lines", &lines, 4, { .hint = "Lines" });
+        window::end();
+    });
+    const auto selected = [&] {
+        std::string out;
+        app.use([&] { out = widgets::selected_text(); });
+        return out;
+    };
+    const t_rect last = app.find("More of them.")->shown;
+    float width = 0.f; // of a word
+    app.use([&] { width = render::text::size("More").x; });
+    const t_vec2 begin(last.min.x + 1.f, last.center().y), word = begin + t_vec2(width * 0.5f, 0.f);
+    app.take(begin, begin + t_vec2(width, 0.f));
+    app.let_go();
+    check(selected() == "More", ("a word of a text is selected: " + selected()).c_str());
+    app.take(word, app.behind("One"));
+    check(selected() == "More" && one.empty(), "that goes along with the mouse too");
+    app.let_go();
+    check(one == "More" && app.selects("One", 0, 4) && app.typing(), ("into a text box: " + one).c_str());
+    check(selected() == "More", "and it's still selected where it was");
+    app.wait(1.f); // otherwise it's a double click
+    app.click(word);
+    check(selected().empty() && one == "More", "until that's clicked");
+    app.right_click("More of them.");
+    app.click("Select all");
+    app.take(word, app.find("Lines")->shown.center());
+    app.let_go();
+    check(lines == "Some words in bold.\n\n- one\n- two\n\nMore of them.", ("more than one line goes along like it's copied: " + lines).c_str());
+}
+
 int main(int argc, char** argv) {
     from_the_right = argc > 1 && !strcmp(argv[1], "--from-the-right");
     if (!testing::start({ 800.f, 600.f }))
@@ -375,5 +596,8 @@ int main(int argc, char** argv) {
     in_a_table();
     middle_button();
     in_markdown();
+    dragged();
+    dragged_further();
+    out_of_markdown();
     return testing::finish();
 }

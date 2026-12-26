@@ -41,6 +41,8 @@ if (menu::context()) {        // after the text box
 ```
 `widgets::text_words` has its words for another language. On Linux the middle button types what's selected, in this app or any other, unless the desktop has that turned off.
 
+What's selected can be dragged to somewhere else in the text or into another box, with ctrl it's copied. It's a `std::string` then, so `widgets::takes<std::string>()` after any other widget gets it as well, and a text box takes what `widgets::drags()` has of that type.
+
 The message box of a chat gets taller with its text, and commands or names can be picked while they're typed:
 ```cpp
 const widgets::t_text_result typed = widgets::text_area("##message", &message, 1, { .hint = "Type / for commands", .enter_submits = true, .max_lines = 8 });
@@ -154,7 +156,7 @@ Alt and the arrows move the row the keyboard is in, and a screen reader hears wh
 
 Not everybody can drag something with a mouse, so what `takes()` does for a widget should be in a menu too.
 
-In a test `app.drag("Song 1", "Favorites")` is the user, or `app.drag("Song 1", "Song 4", { 0.5f, 0.9f })` for its lower end. The look is `drop` in the theme. An app that doesn't use any of it doesn't have it in its executable.
+In a test `app.drag("Song 1", "Favorites")` is the user, or `app.drag("Song 1", "Song 4", { 0.5f, 0.9f })` for its lower end. The look is `drop` in the theme. An app without any of it, and without a text box, doesn't have it in its executable.
 
 ## Tables
 Rows of anything with a name on top of each column. A column is that name and what a row has there, a member of the app's own struct or a function:

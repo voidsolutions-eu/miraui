@@ -178,8 +178,11 @@ namespace {
         int unit_from = 0, unit_to = 0; // the word or line that was clicked
         bool editing = false, entered = false; // now, and ever. it still is while a menu or a dialog is open that was opened from it
         bool read_only = false, password = false;
+        bool on_selection = false;   // the mouse was pressed there, what's selected goes along with it or the cursor goes there
+        t_vec2 pressed_at;
         bool picks = false;          // the user selected something with the mouse or the keys, which platform::selected() isn't told of yet
         int drawn = -1;              // the last frame it was in
+        int given = -2;              // the last one in which something was put in
         double moved = 0.0;          // when the cursor last did, it blinks from then
         std::string composition;     // what an input method is putting together at the cursor
         double last_used = 0.0;
@@ -442,13 +445,15 @@ namespace {
         return n;
     }
 
-    enum e_does { types, completes, undoes, redoes, cuts, copies, pastes, erases, selects_all };
+    enum e_does { types, completes, drops, gives_away, undoes, redoes, cuts, copies, pastes, erases, selects_all };
     struct t_put_in { // by the app or a menu, for the next frame of a text box
         t_id box;
         e_does does;
         std::string text;
         bool space; // after a word that's completed
         int frame;
+        int at = 0;        // of what's dropped there
+        t_id from = 0;     // the box it's from, that loses it
         bool is_for(t_id id) const { return box == id && frame >= core::frame() - 1; } // it isn't typed much later into one that wasn't there
     };
     std::vector<t_put_in> to_put_in;
@@ -533,6 +538,35 @@ namespace {
             clean(kept, what, area, options);
             if (!kept.empty())
                 replace(from(), to(), std::move(kept), typed);
+        }
+
+        bool drop(const std::string& what, int at, t_id box) { // what was dragged here, from another box or this one. true when all of it is there now
+            std::string kept;
+            clean(kept, what, area, options);
+            if (kept.empty())
+                return false;
+            const int size = (int)text.size();
+            at = clamp(at, 0, size); // the app may have put another text there since
+            while (at > 0 && at < size && ((unsigned char)text[at] & 0xC0) == 0x80)
+                at--;
+            core::edit(id);
+            const int first = from(), last = to();
+            if (box == id && text.compare(first, last - first, what) == 0) { // it moves in one step
+                if (at < first)
+                    replace(at, last, what + text.substr(at, first - at));
+                else if (at > last) {
+                    replace(first, at, text.substr(last, at - last) + what);
+                    at -= last - first;
+                }
+                else
+                    return true;
+                place(at + last - first, at);
+                return true;
+            }
+            const int characters = count(kept), before = count(text);
+            replace(at, at, std::move(kept));
+            place(state.cursor, at);
+            return count(text) - before == characters && characters == count(what) - (int)std::count(what.begin(), what.end(), '\r');
         }
 
         void undo() {
@@ -659,10 +693,11 @@ namespace {
             state.from_right = from_right;
         }
 
-        int line_of(int i) const { // the cursor's, or where it was
+        int line_of(int i) const { return line_of(i, state.line_end); } // the cursor's, or where it was
+        int line_of(int i, bool line_end) const {
             const auto after = std::upper_bound(state.lines.begin(), state.lines.end(), i, [](int at, const t_line& line) { return at < line.begin; });
             int line = larger((int)(after - state.lines.begin()) - 1, 0);
-            if (state.line_end && line > 0 && state.lines[line].begin == i)
+            if (line_end && line > 0 && state.lines[line].begin == i)
                 line--;
             return line;
         }
@@ -719,6 +754,14 @@ namespace {
             }
             if (end >= 0.f)
                 piece(left + start * font.scale, left + end * font.scale);
+        }
+
+        bool selected_at(const std::string& of, t_vec2 at) const { // where it's drawn, from where the text begins
+            const int line = (int)floorf(at.y / line_height);
+            bool out = false;
+            if (line >= 0 && line < (int)state.lines.size())
+                each_piece(of, state.lines[line], from(), to(), [&](float left, float right) { out |= at.x >= left && at.x < right; });
+            return out;
         }
 
         void take(const input::t_typed& typed, int page) { // a key, or a character. page: how many lines page down goes
@@ -828,29 +871,41 @@ namespace {
                 place(state.cursor + 1);
         }
 
-        bool take_given() { // a whole text from a screen reader, what the app puts in and what was picked in a menu. true when it's another text then
+        void take_given() { // a whole text from a screen reader, what the app puts in, what was picked in a menu and what was dragged here
             if (core::disabled || core::trial)
-                return false;
+                return;
             const bool before = std::exchange(result.changed, false);
             if (std::string given, kept; !options.read_only && accessibility::given_text(id, &given)) {
                 clean(kept, given, area, options);
                 replace(0, (int)text.size(), std::move(kept));
             }
-            for (const t_put_in& one : to_put_in)
+            for (t_put_in& one : to_put_in)
                 if (one.is_for(id)) {
                     if (!state.entered) // the cursor is nowhere yet
                         place((int)text.size());
-                    if (one.does != types && one.does != completes) {
+                    if (one.does > gives_away) {
                         act(one.does);
                         core::edit(id); // it goes on where the menu was opened
                     }
-                    else if (!options.read_only)
-                        one.does == completes ? complete(one.text, one.space) : insert(one.text);
+                    else if (options.read_only)
+                        ;
+                    else if (one.does == types)
+                        insert(one.text);
+                    else if (one.does == completes)
+                        complete(one.text, one.space);
+                    else if (one.does == gives_away) {
+                        if (text.compare(from(), to() - from(), one.text) == 0)
+                            replace(from(), to(), "");
+                    }
+                    else if (drop(one.text, one.at, one.from) && one.from && one.from != id) { // the box it's from loses it, in the next frame when it was before this one
+                        one = { one.from, gives_away, std::move(one.text), false, core::frame() };
+                        ui::animate();
+                    }
                 }
             std::erase_if(to_put_in, [&](const t_put_in& one) { return one.box == id; });
-            const bool given = result.changed;
+            if (result.changed)
+                state.given = core::frame();
             result.changed |= before;
-            return given;
         }
 
         void take_typed(int page) { // this frame's, and what an input method is putting together
@@ -934,9 +989,9 @@ static int lines_shown(t_id id, t_id surface, std::string* text, int rows, const
     return shown();
 }
 
-static void put_in(t_id box, e_does does, std::string_view text = {}, bool space = false) {
+static void put_in(t_id box, e_does does, std::string_view text = {}, bool space = false, int at = 0, t_id from = 0) {
     std::erase_if(to_put_in, [](const t_put_in& one) { return one.frame < core::frame() - 1; });
-    to_put_in.push_back({ box, does, std::string(text), space, core::frame() });
+    to_put_in.push_back({ box, does, std::string(text), space, core::frame(), at, from });
     ui::animate(); // the next frame has it
 }
 
@@ -968,6 +1023,7 @@ static widgets::t_text_result edit_text(const char* label, std::string* text, in
     if (!visible && core::reached != id && !core::editing(id) && !gets_some && (found == states.end() || !found->second.editing))
         return grows ? std::exchange(found->second.result, {}) : widgets::t_text_result();
 
+    const widgets::drag::t_text dragged = holds == holds_text && !options.read_only ? widgets::drag::over_text(id, frame) : widgets::drag::t_text(); // here, a text that's dragged is over it
     const style::t_look::t_text_box& look = style::themes::active.text_box;
     if (visible) { // under the scrollbar, so before what's hovered is known
         const effects::t_shape shape = style::fills::frame ? effects::t_shape{ rounding, animations::get(animations::key("text_box_hover", id)), animations::get(animations::key("text_box_held", id)), 1.f, look.fill.get() } : effects::t_shape{};
@@ -1004,7 +1060,7 @@ static widgets::t_text_result edit_text(const char* label, std::string* text, in
     // one that was never typed in has nothing to keep, but for where the lines of an area break
     static t_state nothing;
     nothing.scroll = 0.f;
-    t_state& state = area || editing || found != states.end() || core::reached == id || gets_some ? states[id] : nothing;
+    t_state& state = area || editing || found != states.end() || core::reached == id || gets_some || dragged.here ? states[id] : nothing;
     state.last_used = ui::time;
     state.read_only = options.read_only;
     state.password = options.password;
@@ -1043,10 +1099,12 @@ static widgets::t_text_result edit_text(const char* label, std::string* text, in
         state.lines_old = true;
     }
 
-    const bool given = (holds == holds_text || editing) && !grows && &state != &nothing && editor.take_given();
+    if ((holds == holds_text || editing) && !grows && &state != &nothing)
+        editor.take_given();
     if (editing && !state.editing) {
+        state.on_selection = false;
         state.moved = ui::time;
-        if (!clicked && !menu_clicked && !pastes_there && !area && !given) // the keyboard came here, typing replaces what's there
+        if (!clicked && !menu_clicked && !pastes_there && !area && state.given < core::frame() - 1) // the keyboard came here, typing replaces what's there
             editor.move((int)text->size(), false), state.anchor = 0;
     }
     if (int first, last; editing && accessibility::given_selection(id, &first, &last)) {
@@ -1069,7 +1127,15 @@ static widgets::t_text_result edit_text(const char* label, std::string* text, in
         input::end_composition();
     }
 
-    if (editing && (clicked || held || menu_clicked || pastes_there)) {
+    bool over_selected = false; // the mouse is, that goes along with it
+    if (editing && state.editing && hovered && !options.password && editor.from() != editor.to()) {
+        const core::from_left as_it_reads(text_min.x, text_min.x + text_width);
+        editor.lines_of(*text);
+        over_selected = editor.selected_at(*text, input::mouse_pos() - text_min + t_vec2(state.scroll, 0.f));
+        if (over_selected && (!held || state.on_selection))
+            ui::cursor = ui::cursor_arrow;
+    }
+    if (editing && (clicked || held || menu_clicked || pastes_there || state.on_selection)) {
         const core::from_left as_it_reads(text_min.x, text_min.x + text_width);
         editor.lines_of(*text);
         bool line_end;
@@ -1102,13 +1168,24 @@ static widgets::t_text_result edit_text(const char* label, std::string* text, in
         }
         else if (clicked) {
             state.unit = smaller(input::mouse_clicks(input::left), 3);
-            if (state.unit == 1)
+            state.on_selection = over_selected && state.unit == 1 && !input::key_down(keys::shift);
+            if (state.on_selection)
+                state.pressed_at = input::mouse_pos();
+            else if (state.unit == 1)
                 editor.move(at, input::key_down(keys::shift), line_end);
             else {
                 unit(under, &state.unit_from, &state.unit_to);
                 editor.move(state.unit_to, false);
                 state.anchor = state.unit_from;
             }
+        }
+        else if (state.on_selection) {
+            const bool goes = held && !core::trial && widgets::drag::far_enough(state.pressed_at);
+            if (goes)
+                widgets::drag::begin_text(text->substr(editor.from(), editor.to() - editor.from()), id);
+            else if (!held && !core::trial) // it was only a click
+                editor.move(at, false, line_end);
+            state.on_selection = !goes && (held || core::trial);
         }
         else if (state.unit == 1) {
             if (at != state.cursor)
@@ -1124,6 +1201,17 @@ static widgets::t_text_result edit_text(const char* label, std::string* text, in
                 state.anchor = back ? state.unit_to : state.unit_from;
             }
         }
+    }
+
+    int dragged_to = -1; // where it would go
+    bool dragged_to_end = false;
+    if (dragged.here) {
+        const core::from_left as_it_reads(text_min.x, text_min.x + text_width);
+        editor.lines_of(*text);
+        int under;
+        dragged_to = place_at(input::mouse_pos(), &dragged_to_end, &under);
+        if (dragged.let_go)
+            put_in(id, drops, *widgets::dragged<std::string>(), false, dragged_to, dragged.copy ? 0 : dragged.box);
     }
 
     if (editing && !grows)
@@ -1149,18 +1237,24 @@ static widgets::t_text_result edit_text(const char* label, std::string* text, in
     const int cursor = state.cursor + (state.composition.empty() ? 0 : input::composition_cursor());
     editor.lines_of(*shown);
 
+    const auto before = [&](int line) { // a cursor is on the side the text goes on at, and doesn't cover what was just typed
+        const t_line& in = state.lines[line];
+        return in.back && (in.shaped || in.begin == in.end) ? cursor_width : 0.f;
+    };
+    const auto cursor_at = [&](int i, int line) { // where it begins in the line
+        const float x = editor.x_of(*shown, i, line);
+        return (area ? smaller(x, text_width) : x) - before(line); // the spaces a line broke after go on past the edge
+    };
     // the cursor stays in view
     t_rect cursor_rect;
     t_vec2 menu_at; // under it, in the window
     if (editing) {
         const int line = editor.line_of(cursor);
-        const t_line& in = state.lines[line];
-        const float before = in.back && (in.shaped || in.begin == in.end) ? cursor_width : 0.f; // it's on the side the text goes on at, and doesn't cover what was just typed
-        const float x = (area ? smaller(editor.x_of(*shown, cursor, line), text_width) : editor.x_of(*shown, cursor, line)) - before; // the spaces a line broke after go on past the edge
+        const float x = cursor_at(cursor, line);
         if (core::trial) // it stays where it is
             ;
         else if (!area) {
-            const float all = editor.line_width(*shown, in) + cursor_width - before;
+            const float all = editor.line_width(*shown, state.lines[line]) + cursor_width - before(line);
             state.scroll = clamp(state.scroll, x + cursor_width - text_width, x);
             state.scroll = whole(clamp(state.scroll, 0.f, larger(0.f, all - text_width) + 0.99f));
         }
@@ -1275,6 +1369,11 @@ static widgets::t_text_result edit_text(const char* label, std::string* text, in
                 drawlist->fill_rect(cursor_rect.min, cursor_rect.max, look.cursor);
             if (blinks)
                 ui::animate_in(look.blink - (float)fmod(since, look.blink));
+        }
+        if (dragged_to >= 0 && !dragged.let_go && shown == text) {
+            const int line = editor.line_of(dragged_to, dragged_to_end);
+            const t_vec2 pos(whole(text_min.x + cursor_at(dragged_to, line) - state.scroll), text_min.y + line * line_height);
+            drawlist->fill_rect(pos, pos + t_vec2(cursor_width, line_height), look.cursor);
         }
         if (overflows)
             drawlist->pop_clip();

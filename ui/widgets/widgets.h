@@ -150,7 +150,8 @@ namespace mira::widgets {
 
 	// a text written in markdown: headings, bold, italic and struck text, lists, tasks, quotes, tables, code, links and pictures,
 	// see markdown/markdown.h. as wide as the room there is, in the theme's colors (t_look::markdown) and fonts. it's selected
-	// with the mouse and copied with ctrl+c. a picture's address is the name of a resources::images image, or a file's
+	// with the mouse, and copied with ctrl+c or dragged into a text box. a picture's address is the name of a resources::images
+	// image, or a file's
 	//   widgets::markdown("answer", answer, { .growing = busy });
 	// it's read and laid out once, a text that got longer goes on where it was: one that comes in letter by letter costs as much
 	// as its last lines, however long it is by then
@@ -194,7 +195,7 @@ namespace mira::widgets {
 	// text the user types. the text is the app's, utf-8, and can be changed by the app at any time.
 	//   if (widgets::text_box("Search", &query, { .hint = "Name or tag" })) search(query);
 	// all options are optional and in any scope: ctrl+arrows go by words, a double click picks a word and a triple one a line,
-	// ctrl+a, c, x, v, z and y do what they do elsewhere
+	// ctrl+a, c, x, v, z and y do what they do elsewhere. what's selected can be dragged, also into another one
 	struct t_text_options {
 		const char* hint = nullptr;  // shown faintly while there's no text
 		bool password = false;       // shown as dots, and can't be copied

@@ -22,6 +22,7 @@ namespace {
         int begun = 0;         // which frame
         bool late = false;     // it was let go right away, where it can go is only known in the next frame
         bool let_go = false;   // takes() has it in this frame
+        t_id text_box = 0;     // it was selected there
     };
     struct t_press { t_id from = 0; t_vec2 at, held; float size = 0.f; int frame = -1; };
     struct t_place { t_id id = 0, widget = 0; t_rect rect; widgets::e_takes where = widgets::takes_on_it; }; // in the window
@@ -53,7 +54,7 @@ static t_id under(t_vec2 mouse) { // of the places, the smallest
         if (!place.rect.contains(mouse))
             continue;
         if (found && place.widget && place.widget == found->widget) {
-            same = found;
+            same = found->where == place.where ? nullptr : found; // or an app's takes<std::string>() after a text box, that one is before the box
             found = &place;
         }
         else if (!found || size_of(place.rect) < size_of(found->rect)) {
@@ -216,6 +217,11 @@ static void frame_ends() {
         ends_it();
 }
 
+bool mira::widgets::drag::far_enough(t_vec2 pressed_at) {
+    const float far_away = 4.f * style::scale;
+    return length_squared(input::mouse_pos() - pressed_at) > far_away * far_away;
+}
+
 bool mira::widgets::drag::starts(t_kind kind, t_id value) {
     begins = frame_begins;
     ends = frame_ends;
@@ -242,8 +248,7 @@ bool mira::widgets::drag::starts(t_kind kind, t_id value) {
         const bool turned = t_drawlist::frame.turned;
         press = { id, mouse, t_vec2(turned ? last.rect.max.x - mouse.x : mouse.x - last.rect.min.x, mouse.y - last.rect.min.y), size_of(last.rect), core::frame() };
     }
-    const float far_enough = 4.f * style::scale;
-    if (press.from != id || length_squared(mouse - press.at) <= far_enough * far_enough)
+    if (press.from != id || !far_enough(press.at))
         return false;
     if (input::mouse_down(input::left))
         core::let_go();
@@ -266,6 +271,37 @@ bool mira::widgets::drag::starts(t_kind kind, t_id value) {
 void mira::widgets::drag::begin(std::shared_ptr<const void> what, const char* label) {
     way.what = std::move(what);
     way.label = label ? std::string(label, render::text::label_end(label)) : std::string();
+}
+
+void mira::widgets::drag::begin_text(std::string text, t_id box) {
+    if (text.empty()) // it was typed over since the mouse is held
+        return;
+    begins = frame_begins;
+    ends = frame_ends;
+    core::let_go();
+    way = {};
+    way.at = input::mouse_in_window();
+    way.kind = &kind_of<std::string>;
+    way.from = hash("##drags", box);
+    way.text_box = box;
+    way.begun = core::frame();
+    const size_t first = smaller(text.find_first_not_of("\r\n\t "), text.size()), last = smaller(text.find_first_of("\r\n", first), text.size());
+    way.label = text.substr(first, last - first) + (text.find_first_not_of("\r\n\t ", last) == text.npos ? "" : "\xE2\x80\xA6"); // its first line
+    way.what = std::make_shared<std::string>(std::move(text));
+}
+
+widgets::drag::t_text mira::widgets::drag::over_text(t_id box, const t_rect& frame) {
+    if (way.kind != &kind_of<std::string> || !way.what || core::disabled || core::trial || core::measuring() || core::popup_level() != core::popup_count())
+        return {};
+    const t_id id = hash("##takes_text", box);
+    t_rect rect = core::in_window(frame);
+    rect.clip(core::clip_in_window(core::last.surface));
+    if (rect.width() <= 0.f || rect.height() <= 0.f)
+        return {};
+    places.push_back({ id, box, rect });
+    if (over != id)
+        return {};
+    return { true, way.let_go, input::key_down(keys::control), way.text_box };
 }
 
 bool mira::widgets::drag::begin_picture() {

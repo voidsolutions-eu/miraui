@@ -16,6 +16,8 @@ namespace {
         int cursor = 0, anchor = 0;
         int unit = 1;                   // dragging selects letters, words (2) or paragraphs (3)
         int unit_from = 0, unit_to = 0; // the one that was clicked
+        bool pressed = false;           // the mouse was, on what's selected already. it goes along with it, or it was only a click
+        t_vec2 pressed_at = {};
         size_t says = 0;                // its hash, another text that comes in its place isn't selected
         bool new_one = false;           // platform::selected() isn't told of it yet
         int from() const { return smaller(cursor, anchor); }
@@ -295,6 +297,18 @@ namespace {
             return all.at(document, all.lines[n], at.x, under);
         }
 
+        bool selected_at(t_vec2 at) const { // where it's drawn
+            const int b = selection.view == id ? all.block_at(at.y) : blocks;
+            if (b == blocks)
+                return false;
+            const auto [from, to] = all.lines_at(document, b, at);
+            const auto line = std::partition_point(all.lines.begin() + from, all.lines.begin() + to, [&](const t_line& l) { return l.y + l.height <= at.y; });
+            if (line == all.lines.begin() + to || at.y < line->y)
+                return false;
+            const std::vector<t_vec2>& parts = all.parts(document, *line, selection.from(), selection.to());
+            return std::any_of(parts.begin(), parts.end(), [&](const t_vec2& part) { return at.x >= part.x && at.x < part.y; });
+        }
+
         void unit_at(int i, int* from, int* to) const { // the word or the paragraph it's in
             const auto ends = [](char c) { return c == '\n' || c == '\t'; };
             if (selection.unit == 2) {
@@ -312,21 +326,36 @@ namespace {
             bool over_text = false, dragged = false;
             if (core::add(rect, text, core::item_no_focus))
                 core::button(rect, text, &over_text, &dragged, core::item_no_focus | core::item_moves);
+            const bool over_selected = over_text && selected_at(input::mouse_pos() - pos);
             if (hovered >= 0 && !dragged)
                 ui::cursor = ui::cursor_hand;
+            else if (over_selected && (!dragged || selection.pressed))
+                ui::cursor = ui::cursor_arrow;
             else if (over_text || dragged)
                 ui::cursor = ui::cursor_text;
 
-            if (core::activated(text) || dragged) {
+            int under;
+            if (selection.view == id && selection.pressed) {
+                const bool goes = dragged && !core::trial && widgets::drag::far_enough(selection.pressed_at);
+                if (goes)
+                    widgets::drag::begin_text(copy(document, selection.from(), selection.to()));
+                else if (!dragged && !core::trial)
+                    selection.cursor = selection.anchor = place_at(input::mouse_pos() - pos, &under);
+                selection.pressed = !goes && (dragged || core::trial);
+            }
+            else if (core::activated(text) || dragged) {
                 const bool now = core::activated(text) && input::mouse_clicked(input::left);
-                int under;
                 const int at = place_at(input::mouse_pos() - pos, &under);
                 if (now) {
                     core::edit(0); // nothing is typed into anymore, ctrl+c is for this
                     const bool on = input::key_down(keys::shift) && selection.view == id;
                     selection.view = id;
                     selection.unit = smaller(input::mouse_clicks(input::left), 3);
-                    if (selection.unit == 1) {
+                    if (over_selected && selection.unit == 1 && !on) {
+                        selection.pressed = true;
+                        selection.pressed_at = input::mouse_pos();
+                    }
+                    else if (selection.unit == 1) {
                         selection.cursor = at;
                         selection.anchor = on ? selection.anchor : at;
                     }
@@ -359,7 +388,6 @@ namespace {
             if (!dragged && !core::trial && selection.view == id && std::exchange(selection.new_one, false) && selection.from() != selection.to())
                 platform::set_selected(copy(document, selection.from(), selection.to()));
             if ((over_text || hovered >= 0) && input::mouse_clicked(input::right)) { // on what's selected the menu is about that
-                int under;
                 place_at(input::mouse_pos() - pos, &under);
                 if (selection.view != id || under < selection.from() || under >= selection.to())
                     selection = {};
