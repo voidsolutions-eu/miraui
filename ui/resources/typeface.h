@@ -19,6 +19,7 @@ namespace celosia {
 	struct t_characters { // the ones a font has drawn so far
 		static constexpr unsigned int first_ones = 0x300; // are looked up right away, the others by a page of 256
 		std::array<float, first_ones> advances;           // -1 for one that isn't there yet
+		std::array<float, 256> alone;                     // of the bytes that are a character by themselves, but not a line break. -1 for all others
 		t_buffer<t_character> all;
 
 		t_characters() { clear(); }

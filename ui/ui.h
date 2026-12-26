@@ -22,6 +22,7 @@
 #include <vector>
 
 #include "basics.h"
+#include "by_id.h"
 #include "render/draw_list.h"
 #include "resources/typeface.h"
 #include "resources/pictures.h"
@@ -182,7 +183,7 @@ namespace celosia {
 			t_vec4 value;            // floats use x and t_vec2 uses x, y
 			double last_used = 0.0;  // ui::time when it was last set
 		};
-		inline std::unordered_map<t_id, t_value> values; // one entry per animated value
+		inline t_by_id<t_value> values; // one entry per animated value
 		inline double forget_after = 10.0; // seconds a value can go unused before it's dropped, it starts at its goal again when it's back
 		inline float base_speed = 2.f;
 		inline float delta_time = 0.f; // the frame time animations step by, ui::delta_time evened out, see new_frame()

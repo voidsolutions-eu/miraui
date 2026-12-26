@@ -220,6 +220,7 @@ namespace celosia {
 
 		bool ring(const t_vec2& center, float radius, t_rgba color, float thickness);
 		bool round(const t_vec2& min, const t_vec2& max, float radius, t_rgba color, int corners, float thickness);
+		void round(const t_vec2& min, const t_vec2& max, float radius, t_rgba color, float thickness); // all of them
 		void new_draw();
 		void look_changed();
 		void arc(const t_vec2& center, float radius, int from, int to);

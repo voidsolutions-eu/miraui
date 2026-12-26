@@ -1,7 +1,5 @@
 #include "../ui.h"
-#if defined(__SSE__) || defined(_M_X64)
-#include <xmmintrin.h>
-#endif
+#include "quads.h"
 
 // shapes become triangles here. there's no multisampling, so each has an edge that fades out over a pixel: a filled one gets a
 // second outline of see-through vertices around it, and a line is a strip of the picture of a line that's in the fonts' texture. round
@@ -147,7 +145,7 @@ void t_drawlist::fill_path(t_rgba color) {
 // lines and filled shapes
 
 static float one_over_root(float value) {
-#if defined(__SSE__) || defined(_M_X64)
+#ifdef CELOSUI_SSE
 	return _mm_cvtss_f32(_mm_rsqrt_ss(_mm_set_ss(value)));
 #else
 	return 1.f / sqrtf(value);
@@ -350,41 +348,53 @@ void t_drawlist::fill_triangle(const t_vec2& a, const t_vec2& b, const t_vec2& c
 // round corners are worked out by the renderer's shader, see drawing.hlsl: that takes a fraction of the vertices, and they're round
 // at any size. what it needs is in the texture coordinate of the vertices: how far a pixel is into the corner, from 0 where it
 // begins to 1 at its edge, plus the outline's thickness
+static float kind_of(float thickness) { return thickness > 0.f ? floorf(thickness * 8.f + 0.5f) * 2.f * round_step : 0.f; }
+
+void t_drawlist::round(const t_vec2& min, const t_vec2& max, float radius, t_rgba color, float thickness) {
+	static constexpr auto around_it = [] { // the middle is the last one, with vertices of its own: it's only a color
+		constexpr t_index corners[] = { 0,1,5,4, 1,2,6,5, 2,3,7,6, 4,5,9,8, 6,7,11,10, 8,9,13,12, 9,10,14,13, 10,11,15,14, 16,17,18,19 };
+		std::array<uint64_t, 14> out{};
+		for (int i = 0; i < (int)out.size(); i++) {
+			quads::t_indices four{};
+			for (int k = 0; k < 4 && i * 4 + k < 9 * 6; k++)
+				four[k] = corners[(i * 4 + k) / 6 * 4 + std::array{ 0, 1, 2, 0, 2, 3 }[(i * 4 + k) % 6]];
+			out[i] = quads::packed(four);
+		}
+		return out;
+	}();
+	const bool filled = thickness <= 0.f;
+	const int count = (filled ? 9 : 8) * 6;
+	const t_room room = reserve(count, filled ? 20 : 16);
+	const float past = (radius + 0.5f) / radius, kind = kind_of(thickness); // the edge fades out over a pixel, half of it is outside
+	const quads::t_four x(min.x - 0.5f, min.x + radius, max.x - radius, max.x + 0.5f), u(round_uv + past, round_uv, round_uv, round_uv + past);
+	quads::write_row(room.vertices, x, u, min.y - 0.5f, kind + past, color);
+	quads::write_row(room.vertices + 4, x, u, min.y + radius, kind, color);
+	quads::write_row(room.vertices + 8, x, u, max.y - radius, kind, color);
+	quads::write_row(room.vertices + 12, x, u, max.y + 0.5f, kind + past, color);
+	if (filled)
+		quads::write(room.vertices + 16, { min.x + radius, min.y + radius, max.x - radius, max.y - radius }, { plain_uv, 0.f, plain_uv, 0.f }, color);
+	quads::write_indices(room.indices, around_it.data(), count, room.first);
+}
 
 bool t_drawlist::round(const t_vec2& min, const t_vec2& max, float radius, t_rgba color, int corners, float thickness) { // thickness 0 is filled, else it goes inwards from there. false when it can't be done like that
 	const t_vec2 size = max - min;
 	if (own_shader || thickness > 0.f && radius < thickness + 0.5f)
 		return false;
-	const auto has = [corners](int which) { return (corners & which) != 0; };
-	const float out = 0.5f; // the edge fades out over a pixel, half of it is outside
-	const float past = (radius + out) / radius, kind = floorf(thickness * 8.f + 0.5f) * 2.f * round_step;
-	const t_vec2 lines[4] = { min - t_vec2(out, out), min + t_vec2(radius, radius), max - t_vec2(radius, radius), max + t_vec2(out, out) };
 	if (corners == corners::all) {
-		if (lines[1].x > lines[2].x || lines[1].y > lines[2].y)
+		if (min.x + radius > max.x - radius || min.y + radius > max.y - radius)
 			return false;
-		static constexpr t_index quads[] = { 0,1,5,4, 1,2,6,5, 2,3,7,6, 4,5,9,8, 6,7,11,10, 8,9,13,12, 9,10,14,13, 10,11,15,14, 16,17,18,19 }; // the middle is the last one, with vertices of its own: it's only a color
-		const bool filled = thickness <= 0.f;
-		const int count = filled ? 9 : 8;
-		const t_room room = reserve(count * 6, filled ? 20 : 16);
-		const float into[4] = { past, 0.f, 0.f, past };
-		for (int i = 0; i < 16; i++)
-			room.vertices[i] = { t_vec2(lines[i % 4].x, lines[i / 4].y), t_vec2(round_uv + into[i % 4], kind + into[i / 4]), color };
-		if (filled)
-			for (int i = 0; i < 4; i++)
-				room.vertices[16 + i] = { t_vec2(lines[i == 1 || i == 2 ? 2 : 1].x, lines[i / 2 + 1].y), t_vec2(plain_uv, 0.f), color };
-		t_index* index = room.indices;
-		for (int i = 0; i < count; i++)
-			for (const int k : { 0, 1, 2, 0, 2, 3 })
-				*index++ = (t_index)(room.first + quads[i * 4 + k]);
+		round(min, max, radius, color, thickness);
 		return true;
 	}
+	const auto has = [corners](int which) { return (corners & which) != 0; };
+	const float past = (radius + 0.5f) / radius, kind = kind_of(thickness);
 
 	// a side without a round corner is a pixel wide, that's enough for it to fade
 	const t_vec2 first(has(corners::left) ? radius : 1.f + thickness, has(corners::top) ? radius : 1.f + thickness);
 	const t_vec2 last(has(corners::right) ? radius : 1.f + thickness, has(corners::bottom) ? radius : 1.f + thickness);
 	if (first.x + last.x > size.x || first.y + last.y > size.y || radius < 1.f + thickness)
 		return false;
-	const float x[4] = { lines[0].x, min.x + first.x, max.x - last.x, lines[3].x }, y[4] = { lines[0].y, min.y + first.y, max.y - last.y, lines[3].y };
+	const float x[4] = { min.x - 0.5f, min.x + first.x, max.x - last.x, max.x + 0.5f }, y[4] = { min.y - 0.5f, min.y + first.y, max.y - last.y, max.y + 0.5f };
 	const t_vec2 in_x[3] = { { past, 1.f - first.x / radius }, { 0.f, 0.f }, { 1.f - last.x / radius, past } }; // at the beginning and the end of each part
 	const t_vec2 in_y[3] = { { past, 1.f - first.y / radius }, { 0.f, 0.f }, { 1.f - last.y / radius, past } };
 	for (int row = 0; row < 3; row++)
@@ -406,7 +416,7 @@ bool t_drawlist::round(const t_vec2& min, const t_vec2& max, float radius, t_rgb
 bool t_drawlist::ring(const t_vec2& center, float radius, t_rgba color, float thickness) { // a single quad, its middle is the corners'. thickness 0 is all of it
 	if (own_shader || thickness > 0.f && radius < thickness)
 		return false;
-	const float out = radius + 0.5f, past = out / radius, kind = floorf(thickness * 8.f + 0.5f) * 2.f * round_step;
+	const float out = radius + 0.5f, past = out / radius, kind = kind_of(thickness);
 	quad(center - t_vec2(out, out), center + t_vec2(out, out), t_vec2(round_uv - past, kind - past), t_vec2(round_uv + past, kind + past), color);
 	return true;
 }
@@ -570,13 +580,8 @@ void t_drawlist::give_back(int index_count, int vertex_count) {
 
 void t_drawlist::quad(const t_vec2& min, const t_vec2& max, const t_vec2& uv_min, const t_vec2& uv_max, t_rgba color) {
 	const t_room room = reserve(6, 4);
-	room.vertices[0] = { min, uv_min, color };
-	room.vertices[1] = { t_vec2(max.x, min.y), t_vec2(uv_max.x, uv_min.y), color };
-	room.vertices[2] = { max, uv_max, color };
-	room.vertices[3] = { t_vec2(min.x, max.y), t_vec2(uv_min.x, uv_max.y), color };
-	const t_index first = room.first;
-	const t_index corners[] = { first, (t_index)(first + 1), (t_index)(first + 2), first, (t_index)(first + 2), (t_index)(first + 3) };
-	memcpy(room.indices, corners, sizeof(corners));
+	quads::write(room.vertices, { min, max }, { uv_min, uv_max }, color);
+	quads::write_indices(room.indices, 1, room.first);
 }
 
 void t_drawlist::begin(t_texture texture) {

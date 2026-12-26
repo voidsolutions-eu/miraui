@@ -637,6 +637,9 @@
     <ClInclude Include="ui\basics.h">
       <Filter>Header Files</Filter>
     </ClInclude>
+    <ClInclude Include="ui\by_id.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
     <ClInclude Include="ui\old_names.h">
       <Filter>Header Files</Filter>
     </ClInclude>
@@ -725,6 +728,9 @@
       <Filter>Header Files</Filter>
     </ClInclude>
     <ClInclude Include="ui\render\draw_list.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="ui\render\quads.h">
       <Filter>Header Files</Filter>
     </ClInclude>
     <ClInclude Include="ui\render\render.h">

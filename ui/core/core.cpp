@@ -524,7 +524,7 @@ static void add_to_draw_data(t_surface* s) {
 static void forget() { // what isn't there anymore, the items of a tab that isn't open for example
 	using namespace celosia;
 	const auto gone = [](const auto& one) { return ui::time - one.last_used > animations::forget_after; };
-	std::erase_if(animations::values, [&](const auto& entry) { return gone(entry.second); });
+	animations::values.erase_if(gone);
 	for (const auto& entry : surfaces) // they keep where they're scrolled to, their draw lists let go of their memory
 		if (entry.second->drawlist.vertices.has_memory() && gone(*entry.second))
 			entry.second->drawlist.free();

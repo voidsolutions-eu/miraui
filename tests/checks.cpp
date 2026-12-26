@@ -30,6 +30,7 @@
 #include <regex>
 #include <sstream>
 #include <thread>
+#include <unordered_map>
 
 // checks the ui off-screen, with input fed in and a fixed time step. each line says what should happen and what does, the
 // ones with a letter and a number are mistakes that were there once. run them with ctest, or celosui_checks <file.png> to
@@ -641,6 +642,36 @@ static void text() {
     report("", one.x > 0.f && two.x > one.x && one.y == two.y, "longer text is wider and as tall");
     const char* label = "Save##2";
     report("", size(label, label_end(label)).x == size("Save").x, "what's after ## takes no room");
+}
+
+static unsigned int next_random() { // the same ones every time
+    static unsigned int last = 1;
+    return last = last * 1664525u + 1013904223u;
+}
+
+static void by_id() {
+    t_by_id<int> table;
+    std::unordered_map<t_id, int> same;
+    bool right = true;
+    for (int i = 0; i < 60000; i++) {
+        const t_id id = hash_number(next_random() >> 16 & (i < 30000 ? 0x3FFF : 0xF)); // many of them, then only a few are left
+        const int value = (int)(next_random() >> 16);
+        const auto [there, is_new] = table.add(id);
+        right = right && is_new == !same.contains(id) && (is_new || there == same[id]);
+        there = same[id] = value;
+        if (i % 1000 == 999) {
+            const auto gone = [&](int v) { return i < 30000 ? v % 64 == 0 : v % 4 < 3; };
+            table.erase_if(gone);
+            std::erase_if(same, [&](const auto& one) { return gone(one.second); });
+            right = right && table.size() == same.size();
+            for (uint32_t n = 0; n < 0x4000; n++) {
+                const int* const found = table.find(hash_number(n));
+                const auto it = same.find(hash_number(n));
+                right = right && (found != nullptr) == (it != same.end()) && (!found || *found == it->second);
+            }
+        }
+    }
+    report("", right, "what eases is found by its id, whatever came and went meanwhile");
 }
 
 static void find_shader() {
@@ -5438,6 +5469,7 @@ int main(int argc, char** argv) {
     long_lists();
     very_long_lists();
     names();
+    by_id();
     text();
     find_shader();
     shader_parameters();

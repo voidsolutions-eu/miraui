@@ -1,4 +1,5 @@
 #include "../ui.h"
+#include "../render/quads.h"
 #include "breaks.h"
 #include "shaping.h"
 
@@ -10,6 +11,7 @@ namespace shaping = celosia::resources::shaping;
 
 void t_characters::clear() {
 	advances.fill(-1.f);
+	alone.fill(-1.f);
 	places.fill(-1);
 	pages.clear();
 	all.clear();
@@ -21,6 +23,8 @@ void t_characters::add(unsigned int c, const t_character& character) {
 	if (c < first_ones) {
 		places[c] = place;
 		advances[c] = character.advance;
+		if (c < 0x80 && c != '\n' && c != '\r')
+			alone[c] = character.advance;
 		return;
 	}
 	const unsigned int page = c >> 8;
@@ -52,6 +56,32 @@ static inline int next(const char* text, const char* end, unsigned int* c) {
 	return length;
 }
 int celosia::resources::fonts::next(const char* text, const char* end, unsigned int* c) { return ::next(text, end, c); }
+
+static bool plain(const char* text, const char* end) { // nothing but ascii's letters, digits and signs, like nearly all text. each of them is drawn by itself, and there's no line break
+	constexpr uint64_t all = 0x0101010101010101u;
+	uint64_t odd = 0; // the highest bit of each byte that isn't one, eight are looked at at once
+	const auto look = [&odd](uint64_t eight) { odd |= (eight - all * ' ') | eight; };
+	const size_t size = end - text;
+	uint64_t eight;
+	if (size >= 8) {
+		for (; end - text > 8; text += 8) {
+			memcpy(&eight, text, 8);
+			look(eight);
+		}
+		memcpy(&eight, end - 8, 8); // some of them again
+		look(eight);
+	}
+	else if (size >= 4) {
+		uint32_t first, last;
+		memcpy(&first, text, 4);
+		memcpy(&last, end - 4, 4);
+		look((uint64_t)first << 32 | last);
+	}
+	else
+		for (; text < end; text++)
+			look(all * (unsigned char)*text);
+	return (odd & all * 0x80) == 0;
+}
 
 static bool is_blank(unsigned int c) { return c == ' ' || c == '\t'; }
 
@@ -94,21 +124,23 @@ t_vec2 t_typeface::measure(const char* text, const char* end, float height, floa
 	if (height <= 0.f)
 		height = size;
 	const float scale = height / size;
-	const char* at = text;
-	float line_width = 0.f;
-
-	if (wrap_width <= 0.f) { // nearly all text is one line of ascii, the rest is for what comes after it
-		float before = 0.f;
-		for (; at < end && (unsigned char)(*at - 32) < 96 && characters.advances[(unsigned char)*at] >= 0.f; at++) {
-			before = line_width;
-			line_width += characters.advances[(unsigned char)*at] * scale;
+	if (wrap_width <= 0.f && scale == 1.f) { // nearly all text is one line of ascii
+		float even = 0.f, odd = 0.f; // two sums at the same time. letters are whole pixels wide, so it's the same in any order
+		uint32_t signs = 0;
+		const auto add = [&](float& sum, char c) {
+			const float advance = characters.alone[(unsigned char)c];
+			sum += advance;
+			signs |= std::bit_cast<uint32_t>(advance);
+		};
+		const char* at = text;
+		for (; end - at >= 2 && !(signs >> 31); at += 2) {
+			add(even, at[0]);
+			add(odd, at[1]);
 		}
-		if (at == end)
-			return t_vec2(line_width, height);
-		if (at > text && (unsigned char)*at >= 0x80) { // it may be drawn together with the one before it
-			at--;
-			line_width = before;
-		}
+		if (end - at == 1)
+			add(even, *at);
+		if (!(signs >> 31))
+			return t_vec2(even + odd, height);
 	}
 	if (shaping::needed(text, end)) {
 		const shaping::t_layout& layout = shaping::layout(const_cast<t_typeface*>(this), { text, (size_t)(end - text) }, wrap_width / scale);
@@ -116,8 +148,9 @@ t_vec2 t_typeface::measure(const char* text, const char* end, float height, floa
 	}
 
 	t_vec2 out;
+	float line_width = 0.f;
 	const char* line_end = nullptr; // where it wraps, null until that's known
-	while (at < end) {
+	for (const char* at = text; at < end; ) {
 		if (wrap_width > 0.f) {
 			if (!line_end)
 				line_end = wrap(at, end, wrap_width / scale);
@@ -171,6 +204,31 @@ void t_typeface::draw(t_drawlist* drawlist, const t_vec2& pos, t_rgba color, con
 	float x = left, y = whole(pos.y);
 	if (y > clip.max.y)
 		return;
+	constexpr int most = 10000; // characters at once, an index doesn't reach further than 16384 of them
+	const t_rgba untinted = color | 0x00FFFFFFu;
+	if (wrap_width <= 0.f && !cut && end - text <= most && plain(text, end)) { // nothing decides which way this goes for a letter, they're all written. the next one goes over one that doesn't show
+		if (y + size * scale < clip.min.y)
+			return;
+		const int count = (int)(end - text);
+		const t_drawlist::t_room room = drawlist->reserve(count * 6, count * 4);
+		t_vertex* v = room.vertices;
+		const float first = clip.min.x, last = clip.max.x;
+		for (const char* at = text; at < end; ) {
+			const t_character* what;
+			for (; at < end && (what = characters.find((unsigned char)*at)); at++) {
+				const quads::t_four place = quads::moved({ what->min, what->max }, scale, x, y);
+				quads::write(v, place, { what->uv_min, what->uv_max }, what->colored ? untinted : color);
+				v += (int)(what->visible & (place.left() <= last) & (place.right() >= first)) * 4;
+				x += what->advance * scale;
+			}
+			if (at < end) // it has to be drawn into the texture first
+				character((unsigned char)*at);
+		}
+		const int shown = (int)(v - room.vertices) / 4;
+		quads::write_indices(room.indices, shown, room.first);
+		drawlist->give_back((count - shown) * 6, (count - shown) * 4);
+		return;
+	}
 	if (shaping::needed(text, end)) {
 		t_typeface* const font = const_cast<t_typeface*>(this);
 		shaping::draw(drawlist, font, scale, pos, color, clip, shaping::layout(font, { text, (size_t)(end - text) }, wrap_width / scale), cut);
@@ -186,16 +244,12 @@ void t_typeface::draw(t_drawlist* drawlist, const t_vec2& pos, t_rgba color, con
 		at = wraps ? next_line(wrap(at, newline ? newline : end, width), end) : newline ? newline + 1 : end;
 	}
 
-	constexpr int most = 10000; // characters at once, an index doesn't reach further than 16384 of them
-	const t_rgba untinted = color | 0x00FFFFFFu;
 	const char* line_end = nullptr;
 	while (at < end && y <= clip.max.y) {
 		const int count = smaller((int)(end - at), most); // of bytes, it's at most as many characters
 		const char* const stop = at + count;
 		const t_drawlist::t_room room = drawlist->reserve(count * 6, count * 4);
 		t_vertex* v = room.vertices;
-		t_index* index = room.indices;
-		t_index first = room.first;
 		while (at < stop) {
 			if (wraps) {
 				if (!line_end)
@@ -227,24 +281,14 @@ void t_typeface::draw(t_drawlist* drawlist, const t_vec2& pos, t_rgba color, con
 				t_vec2 low(x + what.min.x * scale, y + what.min.y * scale), high(x + what.max.x * scale, y + what.max.y * scale);
 				t_vec2 uv_min = what.uv_min, uv_max = what.uv_max;
 				if (low.x <= clip.max.x && high.x >= clip.min.x && (!cut || cut_off(&low, &high, &uv_min, &uv_max, clip))) {
-					const t_rgba tint = what.colored ? untinted : color;
-					v[0] = { low, uv_min, tint };
-					v[1] = { t_vec2(high.x, low.y), t_vec2(uv_max.x, uv_min.y), tint };
-					v[2] = { high, uv_max, tint };
-					v[3] = { t_vec2(low.x, high.y), t_vec2(uv_min.x, uv_max.y), tint };
-					index[0] = first;
-					index[1] = (t_index)(first + 1);
-					index[2] = (t_index)(first + 2);
-					index[3] = first;
-					index[4] = (t_index)(first + 2);
-					index[5] = (t_index)(first + 3);
+					quads::write(v, { low, high }, { uv_min, uv_max }, what.colored ? untinted : color);
 					v += 4;
-					index += 6;
-					first += 4;
 				}
 			}
 			x += what.advance * scale;
 		}
-		drawlist->give_back(count * 6 - (int)(index - room.indices), count * 4 - (int)(v - room.vertices));
+		const int shown = (int)(v - room.vertices) / 4;
+		quads::write_indices(room.indices, shown, room.first);
+		drawlist->give_back((count - shown) * 6, (count - shown) * 4);
 	}
 }
