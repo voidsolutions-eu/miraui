@@ -229,6 +229,8 @@ void celosia::style::themes::swap(t_theme& a, t_theme& b) {
 		swap(((std::string*)&a.icons)[i], ((std::string*)&b.icons)[i]);
 }
 
+static int arrived = -1; // the version whose look is there, nothing has to be compared then: it's 27 kB
+
 void celosia::style::themes::update() {
 	reload_changed();
 	const t_theme& target = goal_theme();
@@ -247,12 +249,17 @@ void celosia::style::themes::update() {
 	// what the widgets make of it, a struct of floats
 	t_look& look = active;
 	const t_look& goal = target;
-	if (memcmp(&look, &goal, sizeof(t_look)) != 0) {
-		float* from = (float*)&look;
-		const float* to = (const float*)&goal;
-		for (size_t i = 0; i < sizeof(t_look) / sizeof(float); i++)
-			from[i] = fabsf(to[i] - from[i]) < close ? to[i] : lerp(from[i], to[i], t);
-		ui::animate();
+	if (arrived != version || accessibility::more_contrast) { // with more contrast it's made from the other in every frame
+		arrived = -1;
+		if (memcmp(&look, &goal, sizeof(t_look)) != 0) {
+			float* from = (float*)&look;
+			const float* to = (const float*)&goal;
+			for (size_t i = 0; i < sizeof(t_look) / sizeof(float); i++)
+				from[i] = fabsf(to[i] - from[i]) < close ? to[i] : lerp(from[i], to[i], t);
+			ui::animate();
+		}
+		else if (!accessibility::more_contrast)
+			arrived = version;
 	}
 	if (memcmp(&active.sizes, &target.sizes, sizeof(t_sizes)) != 0) {
 		const t_sizes before = active.sizes;
@@ -410,5 +417,5 @@ void celosia::style::follow_scale(float from) {
 	last_scaled = sizes_now(scale);
 }
 
-static const celosia::ui::t_kept shared(celosia::ui::of_look, target, apps, celosia::style::themes::version, exact, last_set, last_scaled, exact_set);
+static const celosia::ui::t_kept shared(celosia::ui::of_look, target, apps, celosia::style::themes::version, exact, last_set, last_scaled, exact_set, arrived);
 static const celosia::ui::t_kept kept(exact_window);

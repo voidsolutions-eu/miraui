@@ -162,7 +162,15 @@ namespace celosia {
 			t_index* indices;
 			t_index first; // what an index to the first of the vertices is
 		};
-		t_room reserve(int index_count, int vertex_count);
+		t_room reserve(int index_count, int vertex_count) {
+			if (vertices.size() - (int)now.vertex + vertex_count > most_vertices) // an index can't be larger, it counts from here on
+				count_from_here();
+			const int vertex = vertices.size(), index = indices.size();
+			draws.back().count += index_count;
+			vertices.resize(vertex + vertex_count);
+			indices.resize(index + index_count);
+			return { vertices.data() + vertex, indices.data() + index, (t_index)(vertex - now.vertex) };
+		}
 		void give_back(int index_count, int vertex_count); // the last ones of it that weren't needed
 		void quad(const t_vec2& min, const t_vec2& max, const t_vec2& uv_min, const t_vec2& uv_max, t_rgba color); // with the texture there is
 		t_vec2 white_pixel() const { return frame.white; } // the uv for a plain color
@@ -172,6 +180,7 @@ namespace celosia {
 		void free();                   // its memory
 
 		static inline t_draw_frame frame;
+		static constexpr int most_vertices = 0xFFFF; // that a draw's indices reach
 
 		// dear imgui's names, for code that was written with them. flags are its ImDrawFlags
 		static int corners_of(int flags) { return flags & 0x1F0 ? flags >> 4 & corners::all : corners::all; }
@@ -223,6 +232,7 @@ namespace celosia {
 		void round(const t_vec2& min, const t_vec2& max, float radius, t_rgba color, float thickness); // all of them
 		void new_draw();
 		void look_changed();
+		void count_from_here();
 		void arc(const t_vec2& center, float radius, int from, int to);
 		t_rect turn(const t_rect& r) const { return frame.turned ? t_rect(frame.turned_about - r.max.x, r.min.y, frame.turned_about - r.min.x, r.max.y) : r; } // there and back
 	};

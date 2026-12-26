@@ -10,7 +10,6 @@
 using namespace celosia;
 
 static constexpr t_rgba opaque = 0xFF000000u; // the alpha
-static constexpr int most_vertices = 0xFFFF; // that a draw's indices reach
 static bool invisible(t_rgba color) { return (color & opaque) == 0; }
 
 void celosia::reset_drawing(const t_drawlist*, const t_draw*) { std::abort(); }
@@ -560,16 +559,9 @@ void t_drawlist::callback(t_draw_callback callback, void* data) {
 	new_draw();
 }
 
-t_drawlist::t_room t_drawlist::reserve(int index_count, int vertex_count) {
-	if (vertices.size() - (int)now.vertex + vertex_count > most_vertices) { // an index can't be larger, it counts from here on
-		now.vertex = (unsigned int)vertices.size();
-		look_changed();
-	}
-	draws.back().count += index_count;
-	const int vertex = vertices.size(), index = indices.size();
-	vertices.resize(vertex + vertex_count);
-	indices.resize(index + index_count);
-	return { vertices.data() + vertex, indices.data() + index, (t_index)(vertex - now.vertex) };
+void t_drawlist::count_from_here() {
+	now.vertex = (unsigned int)vertices.size();
+	look_changed();
 }
 
 void t_drawlist::give_back(int index_count, int vertex_count) {
