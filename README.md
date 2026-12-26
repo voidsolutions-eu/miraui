@@ -89,14 +89,16 @@ What the processor does for a frame, on one core at 2.1 GHz:
 
 | | |
 |---|---|
-| A window with most of the widgets | 0.07 ms |
-| A million rows in a table, while they're scrolled | 0.16 ms |
-| Ten thousand messages with Markdown, code and changes in a file of 1,000 lines | 0.20 ms |
-| A megabyte of text, while it's typed in | 0.18 ms |
+| A window with most of the widgets | 0.06 ms |
+| A million rows in a table, while they're scrolled | 0.13 ms |
+| Ten thousand messages with Markdown, code and changes in a file of 1,000 lines | 0.16 ms |
+| A megabyte of text, while it's typed in | 0.13 ms |
 | Finding out what's different from the last frame, so only that is drawn | 0.002 to 0.06 ms |
 | A window in which nothing changes | it isn't drawn at all, and waits |
 
 No frame allocates memory. `celosui_benchmark` measures all of this and more, and the tests fail when a change draws, copies or allocates more than before.
+
+Without drawing them in between, a frame of sixty widgets is built in 0.014 ms, and the same ones take 0.017 ms in Dear ImGui 1.92.9b. [`celosui_compare`](docs/tools.md#celosuis-own-tests-and-the-benchmark) times both in turns.
 
 ## What there is
 * **[Widgets](docs/widgets.md)**: buttons, sliders, text boxes, menus, dialogs, lists, [tables](docs/widgets.md#tables) that are sorted, searched and arranged by the user, [dragging](docs/widgets.md#dragging) with a line of code at either end, cards that [go to their new place](docs/widgets.md#things-that-change-places) like on a spring, and [your own](docs/widgets.md#a-widget-of-your-own)

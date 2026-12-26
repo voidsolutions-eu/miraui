@@ -25,7 +25,7 @@ jobs:
       - run: |
           sudo apt-get update
           sudo apt-get install -y ninja-build libx11-dev libxrandr-dev libxinerama-dev libxcursor-dev libxi-dev glslang-tools mesa-vulkan-drivers vulkan-validationlayers xvfb openbox mutter xdotool xserver-xorg-core xserver-xorg-video-dummy
-      - run: cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=${{ matrix.config }} -DCELOSUI_WINDOW_TESTS=ON ${{ matrix.config == 'Debug' && '"-DCELOSUI_SCRIPTS=Arabic;Hebrew;Devanagari;Thai;Lao;Khmer;Myanmar"' || '' }}
+      - run: cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=${{ matrix.config }} -DCELOSUI_WINDOW_TESTS=ON ${{ matrix.config == 'Debug' && '"-DCELOSUI_SCRIPTS=Arabic;Hebrew;Devanagari;Thai;Lao;Khmer;Myanmar"' || '-DCELOSUI_COMPARE=ON' }}
       - run: cmake --build build
       - run: ctest --test-dir build -C ${{ matrix.config }} --output-on-failure --timeout 600 -E window # draws off-screen with mesa's software vulkan driver
       - run: | # in openbox celosui moves and resizes the window, gnome's mutter does it itself
@@ -38,7 +38,7 @@ jobs:
           DISPLAY=:9 ctest --test-dir build -C ${{ matrix.config }} -V -R window
           DISPLAY=:10 ctest --test-dir build -C ${{ matrix.config }} -V -R window
       - if: matrix.config == 'Release'
-        run: build/celosui_benchmark --cpu && DISPLAY=:9 build/celosui_benchmark --start
+        run: build/celosui_benchmark --cpu && DISPLAY=:9 build/celosui_benchmark --start && build/celosui_compare
 
   windows:
     runs-on: windows-2022

@@ -39,6 +39,8 @@ build/celosui_benchmark
 ```
 `tests/checks.cpp` feeds input into the UI and checks what it does. `celosui_benchmark` measures frames of a window with most widgets in a few situations: the time for building the UI, handing it to the GPU and drawing it, the draw calls, how many pixels are drawn and copied for the glass, and the memory allocations. Most situations draw all of every frame, the ones that say "in parts" only what changed, like an app does. `ctest` fails when one of those counts goes over `benchmark/limits.txt`. `--start` measures how long an app takes from being started to its first frame, `--window` a real window, `--shaders` what each shader costs the GPU, `--capture dir` saves a picture of each scene to compare before and after a change, `--save benchmark/limits.txt` sets new limits.
 
+`-DCELOSUI_COMPARE=ON` builds `celosui_compare`, which times how long the same windows take to build here and in Dear ImGui, in turns. It downloads Dear ImGui for that.
+
 `-DCELOSUI_WINDOW_TESTS=ON` builds a test that opens a real window and takes the mouse for a few seconds. On Linux another one moves the fingers on a touchpad, of an X server that it starts for that (`xserver-xorg-core` and `xserver-xorg-video-dummy` on Debian/Ubuntu).
 
 ## What the graphics APIs say

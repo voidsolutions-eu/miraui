@@ -28,6 +28,7 @@ set(CELOSUI_CJK "" CACHE STRING "Compile in Noto Sans for Japanese, Korean, simp
 set(CELOSUI_SCRIPTS "" CACHE STRING "Text from right to left and with joined letters, compiled in with Noto Sans for: a list of Arabic, Hebrew, Devanagari, Bengali, Gurmukhi, Gujarati, Tamil, Telugu, Kannada, Malayalam, Sinhala, Thai, Lao, Myanmar and Khmer, 15 to 190 KB each. The last four come with a list of their words too, 65 to 200 KB, so lines break between them. System is without fonts, windows draws them with its own")
 option(CELOSUI_BUILD_TESTS "Build the tests and the benchmark" ${celosui_top_level})
 option(CELOSUI_WINDOW_TESTS "Also test a real window, which takes the mouse for a few seconds" OFF)
+option(CELOSUI_COMPARE "Also build celosui_compare, which times the same windows here and in Dear ImGui. That one is downloaded" OFF)
 
 if(MSVC)
     # the c runtime is linked statically, so the only dlls left to load are windows' own. inside an app the app decides, they have to match
