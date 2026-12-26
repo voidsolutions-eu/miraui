@@ -1136,6 +1136,8 @@ void celosia::core::end_surface() {
 	s->content_height = height;
 	if (trial)
 		accessibility::drawing();
+	if (s->scrollbar)
+		next_to_scrollbar(s);
 	s->drawlist.pop_clip();
 	if (s->kind == t_surface::popup)
 		popup::border(s);
