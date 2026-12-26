@@ -1,4 +1,5 @@
 #include "../ui.h"
+#include "../four.h"
 
 // far from zero, like at the end of a long list, a step can be less than what a float can tell apart. it has to arrive anyway,
 // a window with something that never does would never rest
@@ -7,7 +8,7 @@ static float step_by(float current_value, float by, float goal_value) {
     return next == current_value && by != 0.f ? nextafterf(current_value, goal_value) : next;
 }
 
-static bool there(float value, float goal) { return fabsf(goal - value) < 0.001f; } // a thousandth is below a pixel and below a step of an 8 bit color
+static constexpr float close_enough = 0.001f; // a thousandth is below a pixel and below a step of an 8 bit color
 
 float celosia::animations::functions::calc_linear(float current_value, const float goal_value, float speed) {
     speed += animations::base_speed;
@@ -39,7 +40,7 @@ float celosia::animations::functions::calc_smooth(float current_value, const flo
     if (speed < 0)
         speed = 0;
 
-    if (::there(current_value, goal_value) || accessibility::less_motion || at_once > 0) // close enough to stop, from further away it would show as a jump
+    if (fabsf(goal_value - current_value) < close_enough || accessibility::less_motion || at_once > 0) // close enough to stop, from further away it would show as a jump
         return goal_value;
     ui::animate();
 
@@ -73,11 +74,13 @@ void celosia::animations::snap(t_id id, float value) {
 }
 
 static t_vec4& use(t_id id, const t_vec4& goal) { // id's value, marked as used this frame. a new one starts at goal, so items don't fade in when they appear
-    const auto [one, is_new] = celosia::animations::values.add(id);
-    if (is_new)
-        one.value = goal;
-    one.last_used = celosia::ui::time;
-    return one.value;
+    celosia::animations::t_value* one = celosia::animations::values.find(id);
+    if (!one) {
+        one = &celosia::animations::values.add(id).first;
+        one->value = goal;
+    }
+    one->last_used = celosia::ui::time;
+    return one->value;
 }
 
 static float step(float current_value, const float goal_value, float speed, celosia::animations::e_method method) {
@@ -101,8 +104,10 @@ t_vec2 celosia::animations::set(t_id id, const t_vec2 goal_value, float speed, e
 
 t_vec4 celosia::animations::set(t_id id, const t_vec4 goal_value, float speed, e_method method) {
     t_vec4& v = use(id, goal_value);
-    if (method == e_method::smooth && (int)::there(v.x, goal_value.x) & (int)::there(v.y, goal_value.y) & (int)::there(v.z, goal_value.z) & (int)::there(v.w, goal_value.w)) // nearly all of them are where they go
-        return v = goal_value;
+    if (method == e_method::smooth && closer_than(close_enough, v, goal_value)) { // nearly all of them are where they go
+        v = goal_value;
+        return goal_value; // not v, the processor would wait for what has just been written there
+    }
     v.x = step(v.x, goal_value.x, speed, method);
     v.y = step(v.y, goal_value.y, speed, method);
     v.z = step(v.z, goal_value.z, speed, method);

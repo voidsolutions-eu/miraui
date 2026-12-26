@@ -216,7 +216,7 @@ void t_typeface::draw(t_drawlist* drawlist, const t_vec2& pos, t_rgba color, con
 		for (const char* at = text; at < end; ) {
 			const t_character* what;
 			for (; at < end && (what = characters.find((unsigned char)*at)); at++) {
-				const quads::t_four place = quads::moved({ what->min, what->max }, scale, x, y);
+				const t_four place = quads::moved({ what->min, what->max }, scale, x, y);
 				quads::write(v, place, { what->uv_min, what->uv_max }, what->colored ? untinted : color);
 				v += (int)(what->visible & (place.left() <= last) & (place.right() >= first)) * 4;
 				x += what->advance * scale;

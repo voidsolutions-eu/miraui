@@ -46,9 +46,9 @@ namespace celosia::style {
 		operator t_color() const { return get(); }
 		operator t_rgba() const { return packed(get()); }
 	};
-	inline tones::t_role::operator t_color() const { return t_tone(*this).get(); }
-	inline tones::t_role::operator t_rgba() const { return packed(t_tone(*this).get()); }
 	inline float opacity = 1.f; // of what's drawn with tones, widgets::disabled lowers it
+	inline tones::t_role::operator t_color() const { const t_vec4& c = tones::colors[index]; return t_vec4(c.x, c.y, c.z, c.w * opacity); }
+	inline tones::t_role::operator t_rgba() const { return operator t_color(); }
 	namespace tones { // as text, like in a theme's file: "accent alpha 0.3", "0.8 idle + 0.2 text", "#FF8000"
 		bool read(t_tone& tone, std::string_view text); // false when it isn't one, tone stays as it was
 		std::string write(const t_tone& tone);

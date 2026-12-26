@@ -530,6 +530,7 @@
     <ClInclude Include="ui\types.h" />
     <ClInclude Include="ui\basics.h" />
     <ClInclude Include="ui\by_id.h" />
+    <ClInclude Include="ui\four.h" />
     <ClInclude Include="ui\old_names.h" />
     <ClInclude Include="ui\shortcuts.h" />
     <ClInclude Include="ui\sorting.h" />

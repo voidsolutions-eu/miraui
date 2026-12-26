@@ -1,5 +1,6 @@
 #include "../ui.h"
-#include "../render/quads.h"
+#include "../four.h"
+#include <bit>
 
 using celosia::style::t_tone;
 using celosia::style::tones::role_count;
@@ -30,20 +31,21 @@ t_tone t_tone::brightness(float factor) const {
 	return out;
 }
 
-t_vec4 t_tone::get() const { // most have only one of them in it. which ones is found out four at a time
-	t_vec4 out(add[0], add[1], add[2], add[3]);
-	int i = 0;
+t_vec4 t_tone::get() const { // most have only one of them in it. which ones is found out for all of them at once
 #ifdef CELOSUI_SSE
+	static_assert(role_count == 12);
+	const auto any = [&](int from) { return _mm_or_si128(_mm_castps_si128(_mm_loadu_ps(color + from)), _mm_castps_si128(_mm_loadu_ps(opacity + from))); };
+	const __m128i ones = _mm_packs_epi16(_mm_packs_epi32(any(0), any(4)), _mm_packs_epi32(any(8), _mm_setzero_si128())); // a byte for each role, 0 when it isn't in it
 	__m128 sum = _mm_loadu_ps(add);
-	const __m128 none = _mm_setzero_ps();
-	for (; i + 4 <= role_count; i += 4)
-		for (unsigned int in = _mm_movemask_ps(_mm_or_ps(_mm_cmpneq_ps(_mm_loadu_ps(color + i), none), _mm_cmpneq_ps(_mm_loadu_ps(opacity + i), none))); in; in &= in - 1) {
-			const int which = i + std::countr_zero(in);
-			sum = _mm_add_ps(sum, _mm_mul_ps(_mm_loadu_ps(&tones::colors[which].x), _mm_setr_ps(color[which], color[which], color[which], opacity[which])));
-		}
-	_mm_storeu_ps(&out.x, sum);
-#endif
-	for (; i < role_count; i++) {
+	for (unsigned int in = ~_mm_movemask_epi8(_mm_cmpeq_epi8(ones, _mm_setzero_si128())) & 0xFFF; in; in &= in - 1) {
+		const int which = std::countr_zero(in);
+		const __m128 much = _mm_set1_ps(color[which]), of_alpha = _mm_set_ss(opacity[which]);
+		sum = _mm_add_ps(sum, _mm_mul_ps(_mm_loadu_ps(&tones::colors[which].x), _mm_shuffle_ps(much, _mm_unpacklo_ps(much, of_alpha), _MM_SHUFFLE(1, 0, 0, 0))));
+	}
+	return t_four(_mm_mul_ps(sum, _mm_setr_ps(1.f, 1.f, 1.f, style::opacity)));
+#else
+	t_vec4 out(add[0], add[1], add[2], add[3]);
+	for (int i = 0; i < role_count; i++) {
 		if (color[i] == 0.f && opacity[i] == 0.f)
 			continue;
 		const t_vec4& c = tones::colors[i];
@@ -54,4 +56,5 @@ t_vec4 t_tone::get() const { // most have only one of them in it. which ones is 
 	}
 	out.w *= style::opacity;
 	return out;
+#endif
 }

@@ -640,6 +640,9 @@
     <ClInclude Include="ui\by_id.h">
       <Filter>Header Files</Filter>
     </ClInclude>
+    <ClInclude Include="ui\four.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
     <ClInclude Include="ui\old_names.h">
       <Filter>Header Files</Filter>
     </ClInclude>

@@ -649,6 +649,31 @@ static unsigned int next_random() { // the same ones every time
     return last = last * 1664525u + 1013904223u;
 }
 
+static void ids() {
+    struct t_pair { const char* a; const char* b; bool same; };
+    bool right = true;
+    for (const t_pair& p : { t_pair{ "Save###x", "###x", true }, { "Saved, all of it###x", "###x", true }, { "a###b###x", "###x", true }, { "####x", "###x", true }, { "x###", "###", true }, { "Save##x", "##x", false },
+        { "###x", "x", false }, { "a", "b", false }, { "ab", "ba", false }, { "", "a", false }, { "aaaaaaaa", "aaaaaaaaa", false }, { "aaaa", "aaaaa", false }, { "aaa", "aa", false } })
+        right = right && (hash(p.a) == hash(p.b)) == p.same && hash(p.a, 5) == hash(std::string_view(p.a), 5) && hash(p.a, 5) != hash(p.a, 6);
+    for (size_t before = 0; before < 30; before++)
+        for (size_t after = 0; after < 20; after++) {
+            const std::string id = "###" + std::string(after, 'x');
+            right = right && hash(std::string(before, 'a') + id) == hash(id) && hash(std::string(before + 1, 'a')) != hash(std::string(before, 'a'));
+        }
+    report("", right, "of a label with ### only what's from there on is its id, however long it is and wherever that begins");
+
+    std::vector<t_id> all;
+    for (uint32_t i = 0; i < 20000; i++) {
+        const std::string number = std::to_string(i);
+        for (t_id id : { hash_number(i), hash_number(7, i), hash_of((double)i), hash("button", hash_number(i)), hash("Row " + number), hash(number + " rows"), hash("the " + number + ". one of very many of them") })
+            all.push_back(id);
+    }
+    const size_t many = all.size();
+    std::sort(all.begin(), all.end());
+    all.erase(std::unique(all.begin(), all.end()), all.end());
+    report("", many - all.size() < 15, "of " + std::to_string(many) + " ids " + std::to_string(many - all.size()) + " are the same, random numbers would be about as good");
+}
+
 static void by_id() {
     t_by_id<int> table;
     std::unordered_map<t_id, int> same;
@@ -5469,6 +5494,7 @@ int main(int argc, char** argv) {
     long_lists();
     very_long_lists();
     names();
+    ids();
     by_id();
     text();
     find_shader();

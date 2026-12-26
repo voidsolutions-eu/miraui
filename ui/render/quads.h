@@ -1,33 +1,15 @@
 #pragma once
 
 #include "draw_list.h"
+#include "../four.h"
 #include <array>
 #include <bit>
 #include <cstring>
-#if defined(__SSE2__) || defined(_M_X64)
-#define CELOSUI_SSE
-#include <emmintrin.h>
-#endif
 
 // letters, pictures and round corners are all quads, writing them is a good part of what a frame takes. so it's done four numbers at
 // once where the processor can, with the same results
 
 namespace celosia::quads {
-	struct t_four { // numbers, a rect's min and max mostly
-#ifdef CELOSUI_SSE
-		__m128 n;
-		t_four(__m128 n) : n(n) {}
-		t_four(float a, float b, float c, float d) : n(_mm_setr_ps(a, b, c, d)) {} // from the registers they're in. read from where they were just written one by one the processor would have to wait for that
-		float left() const { return _mm_cvtss_f32(n); }
-		float right() const { return _mm_cvtss_f32(_mm_movehl_ps(n, n)); }
-#else
-		float n[4];
-		t_four(float a, float b, float c, float d) : n{ a, b, c, d } {}
-		float left() const { return n[0]; }
-		float right() const { return n[2]; }
-#endif
-		t_four(const t_vec2& a, const t_vec2& b) : t_four(a.x, a.y, b.x, b.y) {}
-	};
 	inline t_four moved(const t_four& rect, float scale, float x, float y) {
 #ifdef CELOSUI_SSE
 		return _mm_add_ps(_mm_mul_ps(rect.n, _mm_set1_ps(scale)), _mm_setr_ps(x, y, x, y));

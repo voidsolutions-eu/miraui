@@ -366,7 +366,7 @@ void t_drawlist::round(const t_vec2& min, const t_vec2& max, float radius, t_rgb
 	const int count = (filled ? 9 : 8) * 6;
 	const t_room room = reserve(count, filled ? 20 : 16);
 	const float past = (radius + 0.5f) / radius, kind = kind_of(thickness); // the edge fades out over a pixel, half of it is outside
-	const quads::t_four x(min.x - 0.5f, min.x + radius, max.x - radius, max.x + 0.5f), u(round_uv + past, round_uv, round_uv, round_uv + past);
+	const t_four x(min.x - 0.5f, min.x + radius, max.x - radius, max.x + 0.5f), u(round_uv + past, round_uv, round_uv, round_uv + past);
 	quads::write_row(room.vertices, x, u, min.y - 0.5f, kind + past, color);
 	quads::write_row(room.vertices + 4, x, u, min.y + radius, kind, color);
 	quads::write_row(room.vertices + 8, x, u, max.y - radius, kind, color);

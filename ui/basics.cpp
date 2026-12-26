@@ -35,8 +35,14 @@ void celosia::from_hsv(float h, float s, float v, float& r, float& g, float& b) 
 	}
 }
 
-// fnv-1a in 64 bits, and murmur's last step so that ids next to each other end up far apart
-static constexpr uint64_t hash_prime = 0x100000001B3u, hash_start = 0xCBF29CE484222325u;
+// ids. eight bytes at a time go in with a multiplication, what ends up in the upper half of it goes back into the lower one. and
+// murmur's last step, so that ids next to each other end up far apart
+static constexpr uint64_t spread = 0x9E3779B97F4A7C15u;
+struct t_state {
+	uint64_t all;
+	t_state(size_t size, celosia::t_id seed) : all(((uint64_t)seed << 32 | (uint32_t)size) * spread) {}
+	void take(uint64_t bytes) { all = ((all ^ all >> 32) ^ bytes) * spread; }
+};
 static celosia::t_id finish(uint64_t state) {
 	celosia::t_id h = (celosia::t_id)(state ^ state >> 32);
 	h = (h ^ h >> 16) * 0x85EBCA6Bu;
@@ -45,27 +51,47 @@ static celosia::t_id finish(uint64_t state) {
 	return h ? h : 1u; // 0 is for no item
 }
 
-template<class T> static celosia::t_id hash_text(const char* c, celosia::t_id seed, const T& is_end) {
-	const uint64_t start = (hash_start ^ seed) * hash_prime;
-	uint64_t h = start;
-	for (; !is_end(c); c++) {
-		if (*c == '#' && !is_end(c + 1) && c[1] == '#' && !is_end(c + 2) && c[2] == '#')
-			h = start;
-		h = (h ^ (unsigned char)*c) * hash_prime;
-	}
-	return finish(h);
-}
-celosia::t_id celosia::hash(std::string_view text, t_id seed) { return hash_text(text.data(), seed, [end = text.data() + text.size()](const char* c) { return c == end; }); }
-celosia::t_id celosia::hash(const char* text, t_id seed) { return hash_text(text, seed, [](const char* c) { return !*c; }); }
+celosia::t_id celosia::hash_number(uint32_t number, t_id seed) { return finish(((uint64_t)seed << 32 | number) * spread); }
 
-celosia::t_id celosia::hash_number(uint32_t number, t_id seed) { return finish(((uint64_t)seed << 32 | number) * 0x9E3779B97F4A7C15u); }
+template<class T> static void by_eight(const char* c, size_t size, const T& take) { // the last ones have some of those before again when it isn't a multiple of eight
+	const auto eight = [&](const char* at) { uint64_t out; memcpy(&out, at, sizeof(out)); take(out); };
+	const auto four = [&](const char* at) { uint32_t out; memcpy(&out, at, sizeof(out)); return (uint64_t)out; };
+	const auto one = [&](size_t i) { return (uint64_t)(unsigned char)c[i]; };
+	if (size >= 8) {
+		const char* const last = c + size - 8;
+		for (; c < last; c += 8)
+			eight(c);
+		eight(last);
+	}
+	else if (size >= 4)
+		take(four(c) << 32 | four(c + size - 4));
+	else if (size > 0)
+		take(one(0) << 16 | one(size / 2) << 8 | one(size - 1));
+}
 
 celosia::t_id celosia::hash_bytes(const void* data, size_t size, t_id seed) {
-	uint64_t h = (hash_start ^ seed) * hash_prime;
-	for (size_t i = 0; i < size; i++)
-		h = (h ^ ((const unsigned char*)data)[i]) * hash_prime;
-	return finish(h);
+	t_state state(size, seed);
+	by_eight((const char*)data, size, [&](uint64_t bytes) { state.take(bytes); });
+	return finish(state.all);
 }
+
+celosia::t_id celosia::hash(std::string_view text, t_id seed) {
+	constexpr uint64_t each = 0x0101010101010101u;
+	uint64_t any = 0; // the highest bit of one of its bytes is set once there was a #
+	t_state state(text.size(), seed);
+	by_eight(text.data(), text.size(), [&](uint64_t bytes) {
+		state.take(bytes);
+		const uint64_t other = bytes ^ each * '#';
+		any |= (other - each) & ~other;
+	});
+	if (any & each * 0x80) {
+		const size_t last = text.rfind("###"); // what's from there on is all of it, whatever it says before
+		if (last != text.npos)
+			return hash_bytes(text.data() + last, text.size() - last, seed);
+	}
+	return finish(state.all);
+}
+celosia::t_id celosia::hash(const char* text, t_id seed) { return hash(std::string_view(text), seed); }
 
 int celosia::read_character(unsigned int* c, const char* text, const char* end) {
 	const auto byte = [&](int i) { return text + i < end ? (unsigned int)(unsigned char)text[i] : 0u; }; // 0 past the end, which ends a character too

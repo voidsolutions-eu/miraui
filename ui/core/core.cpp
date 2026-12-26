@@ -887,10 +887,16 @@ bool celosia::core::add(const t_rect& bb, t_id id, int flags) {
 	if (measuring())
 		return false;
 	const bool takes_focus = id != 0 && !disabled && !(flags & item_no_focus);
-	last = { id, bb, stack.back(), takes_focus };
-	last.vertices = stack.back()->drawlist.vertices.size();
-	last.indices = stack.back()->drawlist.indices.size();
-	last.areas = (int)stack.back()->children.size();
+	t_surface* const s = stack.back();
+	last.id = id; // one by one: made somewhere else and copied here, the processor would wait for each part of it to be written there first
+	last.rect = bb;
+	last.surface = s;
+	last.takes_focus = takes_focus;
+	last.on_it = nullptr;
+	last.menu_at = t_vec2(-1.f, -1.f);
+	last.vertices = s->drawlist.vertices.size();
+	last.indices = s->drawlist.indices.size();
+	last.areas = (int)s->children.size();
 #ifdef CELOSUI_DEBUG
 	if (id != 0 && !ids_added.insert(id).second)
 		repeated_id(id);
@@ -898,15 +904,14 @@ bool celosia::core::add(const t_rect& bb, t_id id, int flags) {
 	if (id != 0 && id == active_id)
 		active_alive = true;
 	if (takes_focus) { // clipped ones too, the keyboard scrolls to them
-		const t_vec2 glide = stack.back()->glide;
-		focusables.push_back({ id, in_ui(bb), in_ui(t_rect(bb.min - glide, bb.max - glide)), stack.back(), popup_depth, (flags & item_text) != 0, passed_over });
+		focusables.push_back({ id, in_ui(bb), in_ui(t_rect(bb.min - s->glide, bb.max - s->glide)), s, popup_depth, (flags & item_text) != 0, passed_over });
 	}
 	if (trial) { // it may be out of view only because of what's being tried
 		accessibility::drawing();
 		return true;
 	}
 	// clipped away it's left out, unless it's held: a slider dragged out of view keeps following the mouse. or pressed with enter
-	return shows_in(bb, stack.back()) || (id != 0 && (id == active_id || id == activate_id || id == reached));
+	return shows_in(bb, s) || (id != 0 && (id == active_id || id == activate_id || id == reached));
 }
 
 bool celosia::core::hoverable(const t_rect& bb, t_id id) {
