@@ -1,14 +1,18 @@
 # CelosUI
 A C++ immediate mode UI framework for Windows (Win32 + DirectX 11) and Linux (GLFW + Vulkan). CelosUI has its own core (input, ids, layout, and the window, scroll areas and popups items go on), widgets, themes, animations, shader effects, font and image handling, and the window itself. It started on top of Dear ImGui and has replaced all of it, down to the draw lists, fonts and renderers.
 
+![the demo: a sigil draws itself in hot ink, a word becomes another one, the fall through them, and the themes](assets/preview.webp)
+
 | | |
 |---|---|
-| ![dark theme](assets/preview.png) | ![light theme with the color picker open](assets/preview_light.png) |
-| Dark theme | Light theme, color picker open |
-| ![minimal groupbox titles](assets/preview_minimal.png) | ![combo open with a blue main color](assets/preview_combo.png) |
-| Minimal groupbox titles | A blue main color, combo open |
-| ![graphite theme](assets/preview_graphite.png) | ![shaders on widgets, text and pictures](assets/preview_shaders.png) |
-| Graphite, a flat theme without effects | Shaders on widgets, text and pictures (`examples/shaders/`) |
+| ![a sigil that's being drawn, the ink is still red where the pen was last](assets/preview.png) | ![the same in green and amber on a dark tube](assets/preview_phosphor.png) |
+| A sigil, one of a million, drawn in ink that's hot at first | Phosphor, the same window on a tube from 1981 |
+| ![rings in a sigil with other sigils in them](assets/preview_abyss.png) | ![themes to pick from, each printed in its own colors](assets/preview_look.png) |
+| The abyss: sigils in sigils, without an end | Themes, colors, corners and ink, while it runs |
+| ![fire made of dots of ink, next to its code](assets/preview_code.png) | ![30,000 specks of ink in the shape of a word](assets/preview_dust.png) |
+| Shaders next to all of the code they take, printed by another one | 30,000 specks of ink, moved and drawn again in every frame |
+| ![graphite theme, a table with a million rows](assets/preview_graphite.png) | ![shaders on widgets, text and pictures](assets/preview_shaders.png) |
+| Graphite, a flat theme without effects, and a million rows | Shaders on widgets, text and pictures (`examples/shaders/`) |
 
 ## Features
 * A core of its own (`celosia::core`): ids, the mouse over items, layout, and the surfaces items go on, each with its own draw list
@@ -75,7 +79,7 @@ Both draw off-screen (`platform::create_offscreen()`), so they need a Vulkan or 
 ctest --test-dir build -C Release
 build/celosui_benchmark
 ```
-`tests/checks.cpp` feeds input into the UI and checks what it does. `celosui_benchmark` measures frames of the demo in a few situations: the time for building the UI, handing it to the GPU and drawing it, the draw calls, how many pixels are drawn and copied for the glass, and the memory allocations. Most situations draw all of every frame, the ones that say "in parts" only what changed, like an app does. `ctest` fails when one of those counts goes over `benchmark/limits.txt`. `--start` measures how long the demo takes from being started to its first frame, `--window` a real window, `--shaders` what each shader costs the GPU, `--capture dir` saves a picture of each scene to compare before and after a change, `--save benchmark/limits.txt` sets new limits.
+`tests/checks.cpp` feeds input into the UI and checks what it does. `celosui_benchmark` measures frames of a window with most widgets in a few situations: the time for building the UI, handing it to the GPU and drawing it, the draw calls, how many pixels are drawn and copied for the glass, and the memory allocations. Most situations draw all of every frame, the ones that say "in parts" only what changed, like an app does. `ctest` fails when one of those counts goes over `benchmark/limits.txt`. `--start` measures how long an app takes from being started to its first frame, `--window` a real window, `--shaders` what each shader costs the GPU, `--capture dir` saves a picture of each scene to compare before and after a change, `--save benchmark/limits.txt` sets new limits.
 
 ### Testing your app
 The helpers in `ui/testing/testing.h` use your app's window the way a person would, without opening one. `celosui_app(app main.cpp window.cpp TEST test.cpp)` builds such a test along with the app. Things are found by what's written on them:
@@ -109,11 +113,17 @@ An app that doesn't call `tools::open()` doesn't have any of it in its release b
 To find out which values something is drawn with, the tools call the function that draws the window some more times, about a hundred, with other values of the theme in each. Nobody sees these frames, they get no input and nothing of them stays. What shouldn't happen in them, like an app that counts its own frames, can be left out while `core::trial` is true.
 
 ## The demo
-The demo is in `examples/demo/`: the window is `demo::window()` in `main_window.cpp`, with the sidebar's tabs in `sidebar.cpp`:
-* **Widgets**: buttons, checkboxes, a combo, a slider and a toggle, and an image, in a 2x2 grid of groupboxes
-* **Appearance**: a settings page for the look, presets first and the picker and sliders for going further, all only as far as `style::limits` lets them (see Effects)
-  * Style: the theme (dark, light or graphite), the accent (a row of presets and the color picker, it changes the accent everywhere), the groupbox title style (`style::groupbox::title_style`, full or minimal, the theme leaves it as it is), the film grain and keyboard navigation
-  * Glass: the background (the OS blur or the shader background, only where the OS can blur: Windows, and KDE Plasma on Linux), the glass presets (clear, frosted, solid), a slider for how strong the frosted glass blurs and one for how much the window covers the desktop with the OS blur
+The demo (`examples/demo/`, `build/celos_ui`) is a press for sigils. Every number from 1 to 1,000,000 is another one, and so is every word: a pen draws it in ink that's hot at first, and the whole window is the sheet it's printed on.
+* **Press**: the sigil grows while its name is typed. Its thorns reach for the mouse, a click stamps a small one next to it, pulling smears the ink, and the sliders are the press: how large the dots are, how far the second plate is off, how the thick strokes are engraved
+* **Abyss**: sigils have rings, and in every ring is another sigil with rings. It falls through them without an end, each one turns paper into ink. The wheel falls faster or rises, a click picks the next ring
+* **Dust**: up to 100,000 specks of ink form whatever is typed, or the sigil. The mouse scares them, holding it down pulls them in, a double click blows them apart
+* **Index**: a table with all of the million sigils, to search, sort and print
+* **Shaders**: eight of them next to all of their code, printed in dots by another shader that reads what they drew. The sliders come from the shaders themselves, and the buttons, the titles or the window can wear each one
+* **Look**: five themes that share nothing but the widgets: Paper, Ink, Phosphor, Oxide and Glass. Then the accent, the corners and the ink, all only as far as `style::limits` lets them (see Effects)
+
+Ctrl+K has everything it can do in one list. At the bottom left is what the last frames took to build. When nothing moves there are none: once the ink is dry the window rests. Look has a switch for less motion, it follows the system's setting as well.
+
+Each page is a file of its own (`page_press.cpp` and so on), and `demo::window()` in `main_window.cpp` puts them together. `sigil.h` grows the sigils and draws them as plain triangles, where red is how much ink there is, green how fresh it is and blue how far into a stroke. `shaders/press.hlsl` reads that with `behind()` and makes a print of it. `printed()` in `main_window.cpp` is what a theme takes to look like this.
 
 ## Using it
 CMake builds CelosUI as a library. Add its folder to your project, or let CMake download it with FetchContent. Then a whole app is a `CMakeLists.txt`
@@ -651,6 +661,8 @@ fonts::add("default", { font_data::inter, font_data::inter_size, 16.f }); // eve
 ```
 They can be added at any time. The settings after the size are the hinting, `.bold`, `.italic` and `.pixelated`. An app that adds its own instead of calling `initialize::fonts()` only has those in its executable, the default ones take 1.8 MB.
 
+`fonts::mask(text, font)` has a line of text as pixels, for something of your own that takes its shape. The demo's sparks form words with it.
+
 Characters a font doesn't have come from the fallbacks, `fonts::add_fallback()`, as big as the text around them. The default ones are parts of Noto Sans, Noto Sans Math, Noto Sans Symbols 2 and Noto Emoji (in the text's color). Chinese, Japanese and Korean need 4.5 to 8 MB each, so they're a setting: `-DCELOSUI_CJK="JP;KR"` downloads and compiles in Noto Sans for the ones it lists, `JP`, `KR`, `SC` and `TC` (simplified and traditional Chinese). The first one decides how a character more than one has is written. With Visual Studio, add a font with `fonts::add_fallback()` for them. On Windows, what none of these has comes from the system's own fonts, drawn by Windows (DirectWrite).
 
 Text from right to left and scripts whose letters join or change with the ones around them (Arabic, Hebrew, Hindi, Thai) are a setting too: `-DCELOSUI_SCRIPTS="Arabic;Hebrew;Devanagari"` compiles in [HarfBuzz](https://harfbuzz.github.io) and [SheenBidi](https://github.com/Tehreer/SheenBidi), 700 KB together, and Noto Sans for the scripts it lists, 15 to 190 KB each. The others are Bengali, Gurmukhi, Gujarati, Tamil, Telugu, Kannada, Malayalam, Sinhala, Thai, Lao, Myanmar and Khmer. `System` is without a font, Windows draws those words with its own then. Nothing changes in the code: every text goes by its first letter, wrapped lines and text boxes start at the right when that's where the text does, and the cursor, the mouse and the selection follow it. The whole UI can go from right to left too, see the next chapter. What's shown is only shaped once, so it costs a frame no more than other text.
@@ -665,7 +677,7 @@ celosia::resources::fonts::use_emoji(); // the ones Windows has
 
 A character is drawn into the fonts' texture the first time it shows, and the texture grows when it's full.
 
-The files in `assets/` are in the repository as `ui/resources/font_data/` and `examples/demo/image_data.cpp`, but for the fonts and word lists in `assets/scripts/`, which CMake compiles in with `CELOSUI_SCRIPTS`. After changing one, write those again with `cmake -P ui/resources/embed_resources.cmake`. The word lists are made out of ICU's by `assets/scripts/words.py`.
+The files in `assets/` are in the repository as `ui/resources/font_data/` and `examples/shaders/image_data.cpp`, but for the fonts and word lists in `assets/scripts/`, which CMake compiles in with `CELOSUI_SCRIPTS`. After changing one, write those again with `cmake -P ui/resources/embed_resources.cmake`. It writes the code that the demo's page Shaders shows as well. The word lists are made out of ICU's by `assets/scripts/words.py`.
 
 Images are PNGs, decoded with [stb_image](https://github.com/nothings/stb) (`external/stb/`, built for PNG only and without file access) by `resources::images::add(name, data, size)` on another thread. Added before `platform::create()`, they're decoded while the window is made. `widgets::image(name, size, rounding)` draws one as an item, `resources::images::get(name).texture` works with any draw list's `AddImage()`. `platform::create_texture()` makes one from pixels, `update_texture()` changes a part of it, for a video or a live picture. `platform::create_mask()` makes a white one from its alpha only, a quarter of the size, for shapes that get their color when they're drawn. None of them wait for the graphics card, and an image can be replaced or destroyed in the frame that draws it.
 
@@ -780,7 +792,7 @@ ui::right_to_left = true; // at any time, from the next frame on
 ```
 ![a window in Hebrew and Arabic](assets/preview_right_to_left.png)
 
-Nothing else changes in the code. An app draws its UI as if it began at the left, with its positions and `same_line()` as before, and CelosUI mirrors the finished frame. So everything follows: rows and grids, scrollbars, menus, the titlebar and its buttons, the arrow keys, what screen readers are told, and widgets of an app's own. It costs a frame nothing that can be measured. The demo has a switch for it in its Appearance tab. The letters for it come with `CELOSUI_SCRIPTS`, see above.
+Nothing else changes in the code. An app draws its UI as if it began at the left, with its positions and `same_line()` as before, and CelosUI mirrors the finished frame. So everything follows: rows and grids, scrollbars, menus, the titlebar and its buttons, the arrow keys, what screen readers are told, and widgets of an app's own. It costs a frame nothing that can be measured. The demo has a switch for it on its page Look. The letters for it come with `CELOSUI_SCRIPTS`, see above.
 
 What's read stays readable: texts, icons, pictures and check marks aren't mirrored. A text goes by its first letter, a number, a password or an empty text box begins at the right. A sentence that happens to begin with a name in Latin letters does too with `"\u200F"` in front of it, a character that isn't shown.
 
