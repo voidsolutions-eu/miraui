@@ -385,14 +385,14 @@ static void laying_out() {
 
 // using it
 
-static std::string shown, clicked, typed;
+static std::string shown, clicked, typed, heading;
 static bool opens = true, still_comes = false;
 
 static void answer() {
     window::begin("answer", t_vec2(0.f, 0.f), ui::size);
     widgets::text_box("Message", &typed);
     scroll_area::begin("all", core::available());
-    if (const std::string_view link = widgets::markdown("Answer", shown, { .growing = still_comes, .opens_links = opens }); !link.empty())
+    if (const std::string_view link = widgets::markdown("Answer", shown, { .growing = still_comes, .opens_links = opens, .heading = std::exchange(heading, {}) }); !link.empty())
         clicked = link;
     scroll_area::end();
     window::end();
@@ -453,12 +453,31 @@ static void links() {
         std::string all = "[down](#the-end-of-it)\n\n";
         for (int i = 0; i < 60; i++)
             all += "Paragraph " + std::to_string(i) + "\n\n";
-        t_answer app(all + "## The end of it!\n\n[up](#nowhere)");
+        const std::string end = "## The end of it!\n\n[up](#nowhere)";
+        const auto top_of = [](t_answer& app) { // how far under the text box it is
+            const accessibility::t_node* const node = app.find({ "The end of it!", e_role::heading });
+            return node && !(node->state & accessibility::state_hidden) ? node->rect.min.y - app.find("Message")->rect.max.y : -1.f;
+        };
+        t_answer app(all + end);
         app.click("down");
-        const accessibility::t_node* const heading = app.find({ "The end of it!", e_role::heading });
-        check(heading && !(heading->state & accessibility::state_hidden) && platform::opened_link.empty(), "a link to a heading goes there");
+        check(top_of(app) >= 0.f && platform::opened_link.empty(), "a link to a heading goes there");
         app.click("up");
         check(clicked == "#nowhere", "one to nowhere does nothing");
+        std::string more = all + end;
+        for (int i = 0; i < 60; i++)
+            more += "\n\nMore of it";
+        t_answer other(more);
+        other.click("down");
+        const float top = top_of(other);
+        check(top >= 0.f && top < 40.f, "it's at the top then, with what's under it");
+        other.press(keys::home);
+        check(top_of(other) < 0.f, "back at the start it doesn't show");
+        shown = "# Another one\n\n" + more, heading = "the-end-of-it"; // a link to another text said so
+        other.settle();
+        check(top_of(other) == top && heading.empty(), "an app goes to one in the text it shows from now on");
+        shown = more, heading = "the-end-of-it";
+        t_answer new_one(more);
+        check(top_of(new_one) == top, "also in the first frame there is");
     }
     check(!platform::open_link("javascript:alert(1)") && !platform::open_link("file:///etc/passwd") && !platform::open_link("/etc/passwd") && !platform::open_link("https://") && !platform::open_link(""), "only the web and mail are opened");
     check(platform::open_link("HTTPS://example.com/a b\"\n?c=\xC3\xA4&d='e'#f") && platform::opened_link == "HTTPS://example.com/a%20b%22%0A?c=%C3%A4&d=%27e%27#f", "nothing in an address means anything on the way to the browser");

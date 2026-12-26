@@ -158,6 +158,7 @@ namespace celosia::widgets {
 		bool growing = false;    // more of it is coming: what's only begun at its end looks finished already
 		bool opens_links = true; // to the web or a mail, in the user's browser. "#heading" goes there in any case
 		resources::pictures::t_in pictures = {}; // resources::pictures::in(folder): those that aren't an image are files in there
+		std::string_view heading = {}; // goes there, "the-first-steps" is The first steps: what's after the # in a link to another text. for one frame
 	};
 	std::string_view markdown(const char* label, std::string_view text, const t_markdown_options& options = {}); // the address of the link that was clicked, mostly empty
 	std::string selected_text(); // what's selected in one of them, or in one of these:

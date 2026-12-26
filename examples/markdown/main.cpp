@@ -6,7 +6,7 @@
 //
 //   celos_markdown README.md
 //
-// without a file it's an answer that comes in bit by bit, like one over the network
+// a link to another one shows that, alt+left goes back. without a file it's an answer that comes in bit by bit, like one over the network
 
 using namespace celosia;
 
@@ -35,8 +35,17 @@ widgets::markdown("Answer", answer, { .growing = !done });
 - [ ] Wait for the next one
 )";
 
-static std::string file, text;
+static std::string file, text, heading;
+static std::vector<std::string> back; // the files before this one
 static std::filesystem::file_time_type saved;
+
+static void show(const std::string& path, std::string_view at = {}) {
+	std::error_code missing;
+	file = path, heading = at;
+	saved = std::filesystem::last_write_time(path_of(file), missing);
+	if (!read_file(file, &text))
+		text = "This can't be read.";
+}
 
 static void read_again() { // looks twice a second if it was saved
 	static double looked = -1.0;
@@ -45,17 +54,31 @@ static void read_again() { // looks twice a second if it was saved
 		return;
 	looked = ui::time;
 	std::error_code missing; // an editor may be replacing it right now
-	if (const auto now = std::filesystem::last_write_time(path_of(file), missing); !missing && now != saved) {
-		saved = now;
-		if (!read_file(file, &text))
-			text = "This can't be read.";
-	}
+	if (const auto now = std::filesystem::last_write_time(path_of(file), missing); !missing && now != saved)
+		show(file);
+}
+
+static void follow(std::string_view link) { // "look.md#themes-in-files", or a folder with a README.md in it
+	if (link.empty() || link[0] == '#' || link.find("://") != link.npos) // the web and headings open by themselves
+		return;
+	const size_t hash = link.find('#');
+	std::filesystem::path to = path_of(file).parent_path() / path_of(decoded(link.substr(0, hash)));
+	if (std::error_code none; std::filesystem::is_directory(to, none))
+		to /= "README.md";
+	if (to.extension() != ".md")
+		return;
+	back.push_back(file);
+	show(tidy(to), hash == link.npos ? "" : link.substr(hash + 1));
 }
 
 static void draw_window() {
 	static double started = ui::time;
 	for (const std::string& path : platform::started_with())
-		file = path, saved = {};
+		show(path);
+	if (!back.empty() && input::shortcut("Alt+Left")) {
+		show(back.back());
+		back.pop_back();
+	}
 	bool growing = false;
 	if (!file.empty())
 		read_again();
@@ -67,8 +90,8 @@ static void draw_window() {
 
 	window::begin();
 	render::groupbox::begin(("Markdown##" + file).c_str(), file.empty() ? "Right-click for more" : "", render::groupbox::fullscreen); // each file is scrolled by itself
-	const std::filesystem::path in = path_of(file).parent_path(); // its pictures are in there
-	const std::string_view link = widgets::markdown("##text", text, { .growing = growing, .pictures = resources::pictures::in(utf8_of(in)) });
+	const auto pictures = resources::pictures::in(utf8_of(path_of(file).parent_path())); // they're next to it
+	const std::string_view link = widgets::markdown("##text", text, { .growing = growing, .pictures = pictures, .heading = std::exchange(heading, {}) });
 	if (menu::context("text")) {
 		const std::string selected = widgets::selected_text();
 		if (menu::item("Copy", "Ctrl+C", false, !selected.empty()))
@@ -77,8 +100,8 @@ static void draw_window() {
 			started = ui::time;
 		menu::end();
 	}
-	if (!file.empty() && link.ends_with(".md") && link.find("://") == link.npos) // another file. links into the web open by themselves
-		file = tidy(in / path_of(decoded(link))), saved = {};
+	if (!file.empty())
+		follow(link);
 	render::groupbox::end();
 	window::end();
 }

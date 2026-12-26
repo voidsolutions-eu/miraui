@@ -41,6 +41,7 @@ namespace celosia::markdown {
 		int copied = -1;                    // the block whose code was last
 		double copied_at = 0.0;
 		double last_used = 0.0;
+		std::string heading;                // it goes there in the next frame, once it's known how far that can be scrolled
 
 		std::shared_ptr<t_sources> sources; // for code() and diff(), what it shows
 		std::vector<code::t_part> parts;    // for markdown(), of all its code

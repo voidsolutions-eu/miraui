@@ -25,8 +25,11 @@ static void go_to(std::string_view heading, const markdown::t_document& document
         const markdown::t_block& block = document.blocks[b];
         if (block.kind != markdown::e_block::heading || slug(std::string_view(document.text).substr(block.begin, block.end - block.begin)) != heading)
             continue;
-        const markdown::t_box& box = all.boxes[b];
-        core::show(core::surface()->id, t_rect(pos.x, pos.y + box.y, pos.x + all.width, pos.y + box.y + box.height));
+        float height = FLT_MAX; // to the top of what shows, with as much under it as there's room for
+        for (const core::t_surface* s = core::surface(); s && s->kind != core::t_surface::window; s = s->parent)
+            height = smaller(height, s->inner.height() - 2.f * (style::general::spacing.y + 3.f * style::scale));
+        const float y = pos.y + all.boxes[b].y;
+        core::show(core::surface()->id, t_rect(pos.x, y, pos.x + all.width, y + larger(height, all.boxes[b].height)));
         return;
     }
 }
@@ -48,6 +51,12 @@ std::string_view celosia::widgets::markdown(const char* label, std::string_view 
     core::layout(t_vec2(core::measuring() ? all.used() : all.width, all.height()), 0.f);
     if (core::measuring())
         return {};
+    if (!view.heading.empty() && !core::trial)
+        go_to(std::exchange(view.heading, {}), view.document, all, pos);
+    if (!options.heading.empty() && !core::trial) {
+        view.heading = options.heading;
+        ui::animate();
+    }
 
     core::push_id(label);
     accessibility::begin(id, accessibility::e_role::group, label);
