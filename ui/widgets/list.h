@@ -53,7 +53,8 @@ namespace celosia::lists {
 
 	struct t_order { // rows that can be put in another order, see ordered.cpp
 		virtual int begin(t_list& list, t_id id) = 0; // how many there are
-		virtual void add(int index, const core::t_last& row, int items, const layout::t_columns& columns) = 0; // it was built. items: core::item_count() before it
+		virtual void begin_row(int index) = 0;
+		virtual void end_row(int index, const core::t_last& row, int items, const layout::t_columns& columns) = 0; // it was built. items: core::item_count() before it
 		virtual bool end(const t_rect& under) = 0; // true when they changed. under: what's left of the surface under the last one
 	protected:
 		~t_order() = default;

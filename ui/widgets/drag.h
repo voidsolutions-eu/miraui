@@ -37,6 +37,7 @@ namespace celosia::widgets::drag { // what the two are made of
 	bool on_its_way(bool shows); // the same, it's faint now. shows: it's what's next to the mouse, unless there's a label
 	const void* what(t_kind kind); // is on its way anywhere, null when it's nothing of that kind
 	t_id from();                   // which drags() it's from, 0 when nothing is
+	t_vec2 place();                // where the widget's top left is, as if it had come along with the mouse
 
 	inline void (*begins)() = nullptr; // the first one sets these, core calls them where a frame begins and ends. an app without any doesn't have them
 	inline void (*ends)() = nullptr;

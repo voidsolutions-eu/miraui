@@ -3,7 +3,7 @@
 #include <map>
 #include <random>
 
-// what goes to its new place when it has another one: layout::glides()
+// what goes to its new place when it has another one: layout::glides(), rows of a list and what's let go of after dragging it
 
 using namespace celosia;
 using testing::check;
@@ -506,6 +506,201 @@ static void with_the_same_name() {
 #endif
 }
 
+// lists whose rows change places
+
+struct t_song { int id; bool operator==(const t_song&) const = default; };
+static std::vector<t_song> songs, others;
+static float row_height = 30.f;
+static bool by_key = false;
+
+static void song_row(const char* list, const t_song& song) {
+    const auto draw = [&] {
+        const t_vec2 at = core::cursor(), size(core::room().x, row_height);
+        const std::string name = list + std::to_string(song.id);
+        shown[name] = { t_rect(at, at + size), core::surface()->glide, core::frame() };
+        core::drawlist()->fill_rect(at, at + size, t_color(60, 60, 90));
+        widgets::text(name.c_str());
+        core::set_cursor(at - core::surface()->pos + t_vec2(0.f, (float)core::surface()->scroll));
+        core::layout(size);
+    };
+    if (by_key)
+        layout::glides(song.id, draw);
+    else
+        draw();
+}
+
+static void song_lists() {
+    if (!core::trial)
+        shown.clear();
+    window::begin("songs", t_vec2(0.f, 0.f), ui::size);
+    core::set_cursor(t_vec2(20.f, 20.f));
+    scroll_area::begin("songs", t_vec2(360.f, 500.f));
+    area = core::surface()->id;
+    widgets::list("Songs", &songs, [](const t_song& song) { song_row("song ", song); }, { .shares = true });
+    scroll_area::end();
+    core::set_cursor(t_vec2(400.f, 20.f));
+    scroll_area::begin("others", t_vec2(360.f, 500.f));
+    widgets::list("Others", &others, [](const t_song& song) { song_row("other ", song); }, { .shares = true });
+    scroll_area::end();
+    window::end();
+}
+
+static void put_in(int count, int more = 0) {
+    songs.clear(), others.clear();
+    for (int i = 0; i < count; i++)
+        songs.push_back({ i + 1 });
+    for (int i = 0; i < more; i++)
+        others.push_back({ 101 + i });
+    by_key = false;
+}
+
+static void rows_by_a_key() {
+    put_in(12);
+    t_page app(song_lists);
+    app.click("song 3");
+    const t_places before = app.step();
+    app.use([] { input::add_key(keys::alt, true), input::add_key(keys::down, true); });
+    app.step();
+    app.use([] { input::add_key(keys::down, false), input::add_key(keys::alt, false); });
+    const t_places first = app.step();
+    check(songs[3].id == 3 && all_at(first, before) && first.at("song 3").glides.y < -20.f && first.at("song 4").glides.y > 20.f, "a row that a key moves goes to its new place with the one it changed places with");
+    float most = 0.f;
+    t_places last = first;
+    for (int i = 0; i < 40; i++) {
+        const t_places now = app.step();
+        most = larger(most, farthest(last, now));
+        last = now;
+    }
+    check(app.rests() && most < 8.f && same(last.at("song 3").rect.min, before.at("song 4").rect.min), "over a moment");
+}
+
+static void rows_by_the_mouse() {
+    for (const bool keys : { false, true }) {
+        const std::string how = keys ? ", with rows that glide by themselves" : "";
+        put_in(12, 5);
+        by_key = keys;
+        t_page app(song_lists);
+        t_places before = app.step();
+        const t_vec2 held(40.f, 12.f);
+        const auto pick_up = [&](const char* name) {
+            app.mouse(shown.at(name).rect.min + held);
+            app.button(true);
+            app.mouse(shown.at(name).rect.min + held + t_vec2(6.f, 3.f));
+            app.mouse(shown.at(name).rect.min + held + t_vec2(9.f, 9.f));
+        };
+        pick_up("song 2");
+        const t_vec2 to = before.at("song 7").rect.min + t_vec2(60.f, row_height - 4.f);
+        app.mouse(to);
+        app.mouse(to);
+        app.button(false);
+        const t_places dropped = app.step();
+        check(songs[6].id == 2 && songs[1].id == 3, ("a row is dropped further down" + how).c_str());
+        check(same(dropped.at("song 2").rect.min, to - held, 1.1f), ("it goes on from under the mouse" + how).c_str());
+        check(same(dropped.at("song 5").rect.min, before.at("song 5").rect.min) && dropped.at("song 5").glides.y > 20.f && same(dropped.at("song 9").rect.min, before.at("song 9").rect.min), ("and the others make room" + how).c_str());
+        float most = 0.f;
+        t_places last = dropped;
+        for (int i = 0; i < 40; i++) {
+            const t_places now = app.step();
+            most = larger(most, farthest(last, now));
+            last = now;
+        }
+        check(app.rests() && most < 14.f && same(last.at("song 2").rect.min, before.at("song 7").rect.min), ("up to its place" + how).c_str());
+
+        before = last; // dropped where it was
+        pick_up("song 5");
+        const t_vec2 near_it = before.at("song 5").rect.min + t_vec2(80.f, 40.f);
+        app.mouse(near_it);
+        app.mouse(near_it);
+        app.button(false);
+        const t_places back = app.step();
+        check(same(back.at("song 5").rect.min, near_it - held, 1.1f) && farthest(before, back) < 60.f, ("one that's dropped where it was goes back from under the mouse" + how).c_str());
+        app.settle();
+        check(app.rests() && all_at(shown, before), ("to its place" + how).c_str());
+
+        pick_up("song 5"); // or not at all
+        const t_vec2 far_away = before.at("song 9").rect.min + t_vec2(100.f, 10.f);
+        app.mouse(far_away);
+        app.mouse(far_away);
+        app.use([] { input::add_key(keys::escape, true); });
+        const t_places given_up = app.step();
+        app.use([] { input::add_key(keys::escape, false); });
+        check(same(given_up.at("song 5").rect.min, far_away - held, 1.1f), ("escape sends it back from there" + how).c_str());
+        app.button(false);
+        app.settle();
+        check(app.rests() && all_at(shown, before), ("as well" + how).c_str());
+
+        pick_up("song 5"); // to the other list
+        const t_vec2 over = before.at("other 102").rect.min + t_vec2(70.f, 4.f);
+        app.mouse(over);
+        app.mouse(over);
+        app.button(false);
+        const t_places there = app.step();
+        check(others.size() == 6 && others[1].id == 5 && songs.size() == 11, ("a row is dropped in another list" + how).c_str());
+        check(there.count("other 5") && same(there.at("other 5").rect.min, over - held, 1.1f), ("it goes on from under the mouse there too" + how).c_str());
+        check(all_at({ { "other 102", there.at("other 102") }, { "song 6", there.at("song 6") } }, before), ("and both lists' rows go to their places from where they were" + how).c_str());
+        app.settle();
+        check(app.rests() && same(shown.at("other 5").rect.min, before.at("other 102").rect.min) && same(shown.at("song 6").rect.min, before.at("song 5").rect.min), ("and get there" + how).c_str());
+    }
+}
+
+static void sorted_by_the_app() { // rows that are told apart by a key
+    put_in(300);
+    by_key = true;
+    t_page app(song_lists);
+    const t_places before = app.step();
+    std::swap(songs[2], songs[6]);
+    const t_places first = app.step();
+    check(all_at(first, before) && first.at("song 3").glides.y < -100.f && first.at("song 7").glides.y > 100.f && same(first.at("song 5").glides, t_vec2()), "a list the app sorts takes its rows along by their key");
+    app.settle();
+    check(app.rests() && same(shown.at("song 3").rect.min, before.at("song 7").rect.min), "to where they are now");
+}
+
+// what isn't a list, but dragged by the app itself
+
+static std::vector<int> tiles;
+static void tiles_page() {
+    if (!core::trial)
+        shown.clear();
+    window::begin("tiles", t_vec2(0.f, 0.f), ui::size);
+    core::set_cursor(t_vec2(20.f, 20.f));
+    int from = -1, to = -1;
+    layout::grid(120.f, (int)tiles.size(), [&](int i) {
+        const int tile = tiles[i];
+        layout::glides(tile, [&] {
+            shown[std::to_string(tile)] = { t_rect(core::cursor(), core::cursor() + t_vec2(core::room().x, 40.f)), core::surface()->glide, core::frame() };
+            widgets::button(("tile " + std::to_string(tile)).c_str(), t_vec2(-1.f, 40.f));
+            widgets::drags(tile);
+            if (const auto dropped = widgets::takes<int>(widgets::takes_beside)) {
+                from = (int)(std::find(tiles.begin(), tiles.end(), *dropped) - tiles.begin());
+                to = i + dropped.after;
+            }
+        });
+    });
+    window::end();
+    if (from >= 0) {
+        const int tile = tiles[from];
+        tiles.erase(tiles.begin() + from);
+        tiles.insert(tiles.begin() + (to > from ? to - 1 : to), tile);
+    }
+}
+
+static void dragged_by_the_app() {
+    tiles = { 1, 2, 3, 4, 5, 6, 7, 8, 9, 10 };
+    t_page app(tiles_page);
+    const t_places before = app.step();
+    const t_vec2 held(30.f, 15.f), from = before.at("2").rect.min + held, to = before.at("8").rect.max - t_vec2(10.f, 10.f);
+    app.mouse(from);
+    app.button(true);
+    app.mouse(from + t_vec2(8.f, 8.f));
+    app.mouse(to);
+    app.mouse(to);
+    app.button(false);
+    const t_places first = app.step();
+    check(tiles[7] == 2 && same(first.at("2").rect.min, to - held, 1.1f) && same(first.at("5").rect.min, before.at("5").rect.min), "what the app itself puts elsewhere sets off from the mouse as well");
+    app.settle();
+    check(app.rests() && same(shown.at("2").rect.min, before.at("8").rect.min), "and gets there");
+}
+
 // anything at any time, compared with what it's like without motion
 
 static void all_the_time() {
@@ -572,6 +767,10 @@ int main(int argc, char** argv) {
     tried_out();
     between_two();
     with_the_same_name();
+    rows_by_a_key();
+    rows_by_the_mouse();
+    sorted_by_the_app();
+    dragged_by_the_app();
     all_the_time();
     return testing::finish();
 }

@@ -1,5 +1,6 @@
 #include "../ui.h"
 #include "../render/copied.h"
+#include "../layout/glides.h"
 #include <algorithm>
 
 // what's dragged from one widget to another. where it can go is known from the frame before: the smallest of those that have the mouse
@@ -12,6 +13,7 @@ namespace {
         widgets::drag::t_kind kind = nullptr; // null when nothing is
         std::shared_ptr<const void> what;
         t_id from = 0, widget = 0;
+        t_id glide = 0;        // layout::glides() that it's in
         t_rect rect;           // where that was last
         t_vec2 held;           // where on it the mouse has it
         t_vec2 at;             // the mouse, in the window. where it was let go once it was
@@ -70,6 +72,12 @@ static t_id under(t_vec2 mouse) { // of the places, the smallest
     return found->id;
 }
 
+static bool let_go(int frame, bool only_moved) { // what was dragged goes on from there in the next one, when it can. false when it can't
+    if (layout::let_go.frame != frame && way.glide && !way.picture.empty() && way.at.x != -FLT_MAX)
+        layout::let_go = { .id = way.glide, .pos = widgets::drag::place(), .frame = frame, .only_moved = only_moved };
+    return layout::let_go.frame == frame;
+}
+
 static void ends_it() {
     way = {};
     over = 0;
@@ -88,8 +96,10 @@ static void frame_begins() {
     if (!way.kind)
         return;
     const bool late = way.late, released = late || input::mouse_released(input::left);
-    if (input::take(keys::escape) || input::mouse_clicked(input::right) || (!released && !input::mouse_down(input::left)))
+    if (input::take(keys::escape) || input::mouse_clicked(input::right) || (!released && !input::mouse_down(input::left))) {
+        let_go(core::frame() - 1, false);
         ends_it();
+    }
     else {
         if (!late)
             way.at = input::mouse_in_window();
@@ -187,7 +197,8 @@ static void draw_picture(const t_shown& picture) {
 static void frame_ends() {
     const t_vec2 mouse = input::mouse_pos();
     const t_rect between = core::from_window(line.rect);
-    const bool shows = way.kind && !way.let_go && mouse.x != -FLT_MAX;
+    const bool goes_on = way.let_go && let_go(core::frame(), over != 0); // back to where it was, when nothing took it
+    const bool shows = way.kind && (!way.let_go || goes_on) && mouse.x != -FLT_MAX;
     if (line.on || ui::time < fading)
         render::drop_line(hash("##drop_line"), between, line.beside, line.on);
     bool hidden = false;
@@ -242,6 +253,7 @@ bool celosia::widgets::drag::starts(t_kind kind, t_id value) {
     way.kind = kind;
     way.from = id;
     way.widget = last.id;
+    way.glide = last.surface && last.surface->group.glides ? last.surface->group.id : 0;
     way.rect = core::in_window(last.rect);
     way.held = press.held;
     way.begun = core::frame();
@@ -290,6 +302,10 @@ bool celosia::widgets::drag::on_its_way(bool shows) {
 }
 
 t_id celosia::widgets::drag::from() { return way.kind ? way.from : 0; }
+t_vec2 celosia::widgets::drag::place() {
+    const t_vec2 mouse = core::from_window(way.at);
+    return floored(mouse - t_vec2(t_drawlist::frame.turned ? way.rect.width() - way.held.x : way.held.x, way.held.y) + t_vec2(0.5f, 0.5f));
+}
 const void* celosia::widgets::drag::what(t_kind kind) { return way.kind == kind ? way.what.get() : nullptr; }
 
 static t_rect room_inside(const core::t_surface* s) { // where things can be put in what's being filled

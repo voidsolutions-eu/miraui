@@ -201,6 +201,8 @@ bool celosia::lists::build(const char* label, int all, void (*fill)(void* data, 
     const auto add = [&](int i, bool shows) {
         const int items = core::item_count();
         const int place = core::push_place(l.number(i));
+        if (order)
+            order->begin_row(i);
         core::t_last row{ .rect = t_rect(core::cursor(), core::cursor() + t_vec2(core::room().x, 0.f)), .surface = s, .vertices = s->drawlist.vertices.size(), .indices = s->drawlist.indices.size(), .areas = (int)s->children.size() };
         accessibility::begin(core::id("##row"), accessibility::e_role::row, nullptr, { .position = i + 1, .count = all });
         fill(data, i);
@@ -208,7 +210,7 @@ bool celosia::lists::build(const char* label, int all, void (*fill)(void* data, 
         if (order) {
             row.id = core::id("##row");
             row.rect.max.y = larger(row.rect.min.y, cells ? s->cursor_max.y : s->cursor.y - style::general::spacing.y);
-            order->add(i, row, items, columns);
+            order->end_row(i, row, items, columns);
         }
         core::pop_place(place);
         l.built.push_back({ i, items, core::item_count(), shows });

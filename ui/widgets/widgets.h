@@ -100,6 +100,7 @@ namespace celosia::widgets {
 		bool follow = false;   // scrolled to the end it stays there when rows are added, like a log or a chat
 		float min_width = 0.f; // of one, then there are as many next to each other as fit, like in a layout::grid(). 0 is one in each row
 		bool shares = false;   // rows that can be dragged go to other lists too and come from there, see list() in drag.h
+		bool glides = true;    // and go to their new place over a moment, see layout::glides()
 	};
 	void list(const char* label, int count, void (*row)(void* data, int index), void* data, const t_list_options& options = {});
 	template<class T> requires std::is_invocable_v<T&, int>

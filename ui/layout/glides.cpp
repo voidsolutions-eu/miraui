@@ -8,6 +8,7 @@
 // where the keyboard goes. a place is counted from where what's around it begins: a flow, a grid, a list or another one that glides
 
 using namespace celosia;
+using layout::let_go;
 
 namespace {
     struct t_known { // one of them, in a frame
@@ -157,6 +158,12 @@ static t_known now(t_id id, core::t_surface* s, float x, double y, t_vec2 at) {
         }
         else if (in_view && !before) // it's new among others, and wasn't scrolled there
             one.shows = 0.f;
+        if (let_go.id == id && let_go.frame == frame - 1 && (moved || !let_go.only_moved)) {
+            from = let_go.pos - at;
+            one.speed = t_vec2();
+            one.shows = 1.f;
+            moved = true;
+        }
 
         const auto shows = [&](t_vec2 pos) { return t_rect(pos, pos + larger(one.size, t_vec2(1.f, 1.f))).overlaps(s->clip); };
         const auto at_edge = [&](t_vec2 pos) { return clamp(pos, s->clip.min - one.size, s->clip.max); };
@@ -248,4 +255,4 @@ static void fill_one(t_id id, const layout::t_cell& fill) {
 void celosia::layout::glide_cell(const char* label, const t_cell& fill, const t_glide_options& options) { fill_one(core::lasting_id(label, options.anywhere), fill); }
 void celosia::layout::glide_cell(int number, const t_cell& fill, const t_glide_options& options) { fill_one(core::lasting_id(number, options.anywhere), fill); }
 
-static const ui::t_kept kept(all, last, groups, last_groups, by_id, indexed, frame, next);
+static const ui::t_kept kept(all, last, groups, last_groups, by_id, indexed, frame, next, let_go);

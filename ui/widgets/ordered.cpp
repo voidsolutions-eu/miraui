@@ -1,4 +1,5 @@
 #include "../ui.h"
+#include "../layout/glides.h"
 #include "list.h"
 #include <algorithm>
 
@@ -44,6 +45,7 @@ namespace {
         bool changed = false;
         int to = -1;                    // what was let go goes before this one
         int moves = -1, moves_to = -1;  // by a key
+        std::optional<layout::t_glide> glide; // the row that's being built
 
         t_ordered(const widgets::t_rows& rows, const widgets::t_list_options& options) : rows(rows), options(options) {}
 
@@ -122,7 +124,16 @@ namespace {
             return count;
         }
 
-        void add(int index, const core::t_last& row, int items, const layout::t_columns& columns) override {
+        t_id glide_of(int number) const { return hash("##glide", hash_of(number, id)); }
+        void begin_row(int index) override {
+            if (options.glides)
+                glide.emplace(glide_of(list->number(index)));
+        }
+        void end_row(int index, const core::t_last& row, int items, const layout::t_columns& columns) override {
+            use(index, row, items, columns);
+            glide.reset();
+        }
+        void use(int index, const core::t_last& row, int items, const layout::t_columns& columns) {
             const int flags = core::item_count() == items ? core::item_none : core::item_no_focus; // the keyboard goes to what's in it, if there's anything
             core::add(row.rect, row.id, flags);
             core::button(row.rect, row.id, nullptr, nullptr, flags); // after what's in it, so a click on that is that's
@@ -136,7 +147,7 @@ namespace {
             if (core::trial)
                 return;
             if (to_show.list == id && to_show.number == list->number(index)) {
-                core::show(row.surface->id, row.rect);
+                core::show(row.surface->id, t_rect(row.rect.min - row.surface->glide, row.rect.max - row.surface->glide));
                 to_show = {};
             }
             if (takes())
@@ -181,14 +192,18 @@ namespace {
                 const int from = where(dragged);
                 if (from >= 0 && to != from && to != from + 1)
                     move(from, to > from ? to - 1 : to);
+                if (from >= 0)
+                    comes_from_mouse(dragged.number);
             }
             else if (const void* const what = widgets::drag::what(rows.kind)) {
                 put_in(to, what);
+                comes_from_mouse(list->numbers[to]);
                 if (dragged.from == widgets::drag::from())
                     leave.push_back(dragged);
             }
             return changed;
         }
+        void comes_from_mouse(int number) const { layout::let_go = { .id = glide_of(number), .pos = widgets::drag::place(), .frame = core::frame() }; }
     };
 }
 

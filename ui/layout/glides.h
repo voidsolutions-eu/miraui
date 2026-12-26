@@ -28,4 +28,13 @@ namespace celosia::layout {
 		bool covered = false;
 		int which = -1, vertices = 0, areas = 0;
 	};
+
+	// what was dragged was let go of there, it sets off from there in the frame after that one
+	struct t_let_go {
+		t_id id = 0;             // of its t_glide
+		t_vec2 pos;              // its top left
+		int frame = -2;
+		bool only_moved = false; // only when it got another place by it
+	};
+	inline t_let_go let_go;
 }
