@@ -9,11 +9,11 @@ bool celosia::widgets::segmented(const char* label, int* current, const char* co
         return false;
 
     const t_vec2 padding = style::frame::size_padding, inner = style::general::inner_spacing;
-    const t_id id = core::id(label);
-    const t_vec2 label_size = celosia::render::text::size(label, celosia::render::text::label_end(label));
+    const core::t_label name = core::label(label);
+    const t_id id = name.id;
     const t_vec2 pos = core::cursor();
-    const t_rect frame(pos, pos + t_vec2(core::item_width(label_size.x), core::frame_height()));
-    const t_rect total(pos, frame.max + t_vec2(label_size.x > 0.f ? inner.x + label_size.x : 0.f, 0.f));
+    const t_rect frame(pos, pos + t_vec2(core::item_width(name.size.x), core::frame_height()));
+    const t_rect total(pos, frame.max + t_vec2(name.size.x > 0.f ? inner.x + name.size.x : 0.f, 0.f));
     core::layout(total, padding.y);
     const float segment = frame.width() / (float)count;
     const auto rect_of = [&](int i) { return t_rect(t_vec2(frame.min.x + segment * i, frame.min.y), t_vec2(frame.min.x + segment * (i + 1), frame.max.y)); };
@@ -102,8 +102,8 @@ bool celosia::widgets::segmented(const char* label, int* current, const char* co
         drawlist->pop_clip();
     }
     accessibility::drawing(id);
-    if (label_size.x > 0.f)
-        celosia::render::text::draw(core::drawlist(), t_vec2(frame.max.x + inner.x, frame.center().y - label_size.y * 0.5f), look.text, label, celosia::render::text::label_end(label));
+    if (name.size.x > 0.f)
+        celosia::render::text::draw(core::drawlist(), t_vec2(frame.max.x + inner.x, frame.center().y - name.size.y * 0.5f), look.text, label, name.end);
 
     core::last = whole;
     return changed;

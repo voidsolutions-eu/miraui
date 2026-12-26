@@ -659,6 +659,21 @@ static t_id named(t_id id, [[maybe_unused]] const char* label) {
 }
 t_id celosia::core::id(const char* label) { return named(hash(label, seed()), label); }
 t_id celosia::core::id(int n) { return hash_of(n, seed()); }
+celosia::core::t_label celosia::core::label(const char* label) {
+	const t_typeface* const font = core::font();
+	float width = 0.f; // the letters of a font are whole pixels wide, so this is the same as measured
+	uint32_t signs = 0;
+	const char* c = label;
+	for (; *c && !(*c == '#' && c[1] == '#'); c++) {
+		const float advance = font->characters.alone[(unsigned char)*c];
+		width += advance;
+		signs |= std::bit_cast<uint32_t>(advance);
+	}
+	const t_id id = named(*c ? hash(label, seed()) : hash_bytes(label, c - label, seed()), label);
+	if (signs >> 31 || font->size < 1.f) // there's something in it that isn't a letter by itself, or one that wasn't drawn yet
+		return { id, render::text::size(label, c), c };
+	return { id, t_vec2(width, font->size), c };
+}
 void celosia::core::push_id(const char* label) { stack.back()->id_stack.push_back(id(label)); }
 void celosia::core::push_id(int n) { stack.back()->id_stack.push_back(id(n)); }
 void celosia::core::pop_id() { stack.back()->id_stack.pop_back(); }

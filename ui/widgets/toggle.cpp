@@ -5,13 +5,13 @@
 
 bool celosia::widgets::toggle(const char* label, bool* v) {
     const t_vec2 padding = style::frame::size_padding, inner = style::general::inner_spacing;
-    const t_id id = core::id(label);
-    const t_vec2 label_size = celosia::render::text::size(label, celosia::render::text::label_end(label));
+    const core::t_label name = core::label(label);
+    const t_id id = name.id;
     const style::t_look::t_toggle& look = style::themes::active.toggle;
     const float frame_height = core::frame_height();
     const float height = whole(frame_height * look.height), width = whole(height * look.width);
     const t_vec2 pos = core::cursor();
-    const t_rect total(pos, pos + t_vec2(width + (label_size.x > 0.f ? inner.x + label_size.x : 0.f), frame_height));
+    const t_rect total(pos, pos + t_vec2(width + (name.size.x > 0.f ? inner.x + name.size.x : 0.f), frame_height));
     core::layout(total, padding.y);
     const bool visible = core::add(total, id);
     accessibility::item(accessibility::e_role::toggle, label, { .state = *v ? accessibility::state_on : 0u });
@@ -55,8 +55,8 @@ bool celosia::widgets::toggle(const char* label, bool* v) {
     const t_vec4 knob_color = lerp(look.knob.get(), look.knob_on.get(), on);
     drawlist->fill_circle(knob, knob_radius * (held ? look.knob_held : 1.f), t_color(knob_color));
 
-    if (label_size.x > 0.f)
-        celosia::render::text::draw(core::drawlist(), t_vec2(track.max.x + inner.x, pos.y + (frame_height - label_size.y) * 0.5f), look.text, label, celosia::render::text::label_end(label));
+    if (name.size.x > 0.f)
+        celosia::render::text::draw(core::drawlist(), t_vec2(track.max.x + inner.x, pos.y + (frame_height - name.size.y) * 0.5f), look.text, label, name.end);
 
     return pressed;
 }

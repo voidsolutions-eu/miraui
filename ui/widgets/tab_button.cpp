@@ -1,6 +1,7 @@
 #include "../ui.h"
 
-static void tab_style(t_id id, const t_rect bb, const char* label, t_vec2 label_size, bool hovered, bool held) {
+static void tab_style(const celosia::core::t_label& name, const t_rect bb, const char* label, bool hovered, bool held) {
+    const t_id id = name.id;
     const celosia::style::t_look::t_tab& look = celosia::style::themes::active.tab;
     const float rounding = (float)celosia::style::general::rounding;
     const t_vec2 padding = celosia::style::frame::size_padding;
@@ -19,18 +20,18 @@ static void tab_style(t_id id, const t_rect bb, const char* label, t_vec2 label_
     }
     if (edge)
         celosia::widgets::render_frame_border_animated(id, bb.min, bb.max, active ? look.border_active : look.border.get(hovered, held && hovered), rounding);
-    celosia::render::text::draw_aligned(celosia::core::drawlist(), bb.min + padding, bb.max - padding, t_vec2(0.5f, 0.5f), look.text, label, celosia::render::text::label_end(label), &label_size, &bb);
+    celosia::render::text::draw_aligned(celosia::core::drawlist(), bb.min + padding, bb.max - padding, t_vec2(0.5f, 0.5f), look.text, label, name.end, &name.size, &bb);
 }
 
 bool celosia::widgets::tab_button(const char* label, const t_vec2& size_arg) {
     const t_vec2 padding = style::frame::size_padding;
-    const t_id id = core::id(label);
-    const t_vec2 label_size = celosia::render::text::size(label, celosia::render::text::label_end(label));
+    const core::t_label name = core::label(label);
+    const t_id id = name.id;
 
     const t_vec2 pos = core::cursor();
     const t_vec2 size( // 0 is the sidebar's width and the text's height
         size_arg.x > 0.f ? size_arg.x : style::sidebar::width - padding.x * 2,
-        size_arg.y > 0.f ? size_arg.y : label_size.y + padding.y * 2.0f);
+        size_arg.y > 0.f ? size_arg.y : name.size.y + padding.y * 2.0f);
     const t_rect bb(pos, t_vec2(pos.x + size.x, pos.y + size.y));
     core::layout(size, padding.y);
     const bool visible = core::add(bb, id);
@@ -50,6 +51,6 @@ bool celosia::widgets::tab_button(const char* label, const t_vec2& size_arg) {
         style::drawing::tab(tab);
     }
     else
-        tab_style(id, bb, label, label_size, hovered, held);
+        tab_style(name, bb, label, hovered, held);
     return pressed;
 }

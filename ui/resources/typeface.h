@@ -44,6 +44,7 @@ namespace celosia {
 
 		// text up to end, or to its 0 when that's null. scaled to another line height, 0 is its own. lines break at wrap_width, 0 is only at a newline
 		t_vec2 measure(const char* text, const char* end = nullptr, float height = 0.f, float wrap_width = 0.f) const;
+		t_vec2 measure_lines(const char* text, const char* end, float height, float wrap_width) const; // the same for text that isn't one line of plain letters
 		const char* wrap(const char* text, const char* end, float width) const; // where the first line that's wider ends, end when none is. the spaces it breaks after are still to come
 		void draw(t_drawlist* drawlist, const t_vec2& pos, t_rgba color, const char* text, const char* end, float height, float wrap_width, const t_rect& clip, bool cut) const; // t_drawlist::text() calls it. cut: letters at the clip rect, or it's only what's out of it that's left out
 

@@ -11,13 +11,13 @@ static float popup_height(int items, float padding) { // of a popup that shows t
 static bool selectable(const char* label, bool selected) { // an item in the popup, as wide as it, highlighted when picked or hovered
     using namespace celosia;
     const t_vec2 spacing = style::general::spacing;
-    const t_id id = core::id(label);
-    const t_vec2 label_size = render::text::size(label, render::text::label_end(label));
+    const core::t_label name = core::label(label);
+    const t_id id = name.id;
     const t_vec2 pos = core::cursor() + t_vec2(0.f, core::text_offset());
-    core::layout(label_size, 0.f);
+    core::layout(name.size, 0.f);
 
     // the text stays where it is, the box spans the rest of the line and the spacing around it, the items meet without a gap to click into
-    const t_vec2 text_min = pos, text_max(pos.x + larger(label_size.x, core::line_end() - pos.x), pos.y + label_size.y);
+    const t_vec2 text_min = pos, text_max(pos.x + larger(name.size.x, core::line_end() - pos.x), pos.y + name.size.y);
     t_rect bb(text_min, text_max);
     const float spacing_left = whole(spacing.x * 0.5f), spacing_up = whole(spacing.y * 0.5f);
     bb.min -= t_vec2(spacing_left, spacing_up);
@@ -40,7 +40,7 @@ static bool selectable(const char* label, bool selected) { // an item in the pop
     }
     text = t_color(celosia::animations::set(celosia::animations::key("selectable_text", id), t_vec4(text), celosia::style::themes::active.color_speed)); // eases along with the box
     celosia::widgets::render_frame_animated(id, bb.min, bb.max, col);
-    celosia::render::text::draw_aligned(core::drawlist(), text_min, text_max, t_vec2(0.f, 0.f), text, label, celosia::render::text::label_end(label), &label_size, &bb);
+    celosia::render::text::draw_aligned(core::drawlist(), text_min, text_max, t_vec2(0.f, 0.f), text, label, name.end, &name.size, &bb);
 
     if (pressed && core::popup_level() > 0)
         popup::close_current();
@@ -50,11 +50,11 @@ static bool selectable(const char* label, bool selected) { // an item in the pop
 bool celosia::widgets::combo(const char* label, int* current, const char* const items[], int count, int max_items) {
     const t_vec2 padding = style::frame::size_padding, inner = style::general::inner_spacing;
     const float rounding = (float)style::general::rounding;
-    const t_id id = core::id(label);
+    const core::t_label name = core::label(label);
+    const t_id id = name.id;
     const float arrow_size = core::frame_height();
-    const t_vec2 label_size = render::text::size(label, render::text::label_end(label));
-    const t_rect frame(core::cursor(), core::cursor() + t_vec2(core::item_width(label_size.x), label_size.y + padding.y * 2.f));
-    const t_rect total(frame.min, frame.max + t_vec2(label_size.x > 0.f ? inner.x + label_size.x : 0.f, 0.f));
+    const t_rect frame(core::cursor(), core::cursor() + t_vec2(core::item_width(name.size.x), name.size.y + padding.y * 2.f));
+    const t_rect total(frame.min, frame.max + t_vec2(name.size.x > 0.f ? inner.x + name.size.x : 0.f, 0.f));
     core::layout(total, padding.y);
     const t_id popup_id = hash("##ComboPopup", id);
     const bool visible = core::add(total, id);
@@ -94,8 +94,8 @@ bool celosia::widgets::combo(const char* label, int* current, const char* const 
 
         if (picked_item)
             render::text::draw_aligned(core::drawlist(), frame.min + padding, t_vec2(value_x2, frame.max.y), t_vec2(0.f, 0.f), look.text, picked_item, render::text::label_end(picked_item));
-        if (label_size.x > 0.f)
-            render::text::draw(core::drawlist(), t_vec2(frame.max.x + inner.x, frame.min.y + padding.y), look.text, label, render::text::label_end(label));
+        if (name.size.x > 0.f)
+            render::text::draw(core::drawlist(), t_vec2(frame.max.x + inner.x, frame.min.y + padding.y), look.text, label, name.end);
     }
 
     // at least as wide as the frame, with the items' text lined up with the frame's

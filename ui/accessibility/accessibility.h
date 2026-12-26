@@ -51,7 +51,11 @@ namespace celosia::accessibility {
 		float amount = 0.f, min = 0.f, max = 0.f, step = 0.f; // when max is over min
 		int position = 0, count = 0;  // in a list that isn't all there, position from 1. the list itself only has the count
 	};
-	void item(e_role role, const char* label, const t_about& about = {}); // the last one core::add() got. without a label it's named after the text before it
+	void describe(e_role role, const char* label, const t_about& about);
+	inline void item(e_role role, const char* label, const t_about& about = {}) { // the last one core::add() got. without a label it's named after the text before it
+		if (active)
+			describe(role, label, about);
+	}
 	void name(const char* text); // of the last item, when what's on it doesn't say it
 	void help(const char* text);
 	void number(float amount, float min, float max, float step); // the last item is one

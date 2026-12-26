@@ -6,12 +6,13 @@ static float pulse() { return 0.65f + 0.35f * (float)cos(fmod(celosia::ui::time 
 
 void celosia::widgets::progress(const char* label, float amount) {
     const style::t_look::t_progress& look = style::themes::active.progress;
-    const t_vec2 inner = style::general::inner_spacing, label_size = render::text::size(label, render::text::label_end(label));
-    const t_id id = core::id(label);
+    const t_vec2 inner = style::general::inner_spacing;
+    const core::t_label name = core::label(label);
+    const t_id id = name.id;
     const t_vec2 pos = core::cursor();
     const float line = core::font_size(), height = larger(1.f, rounded(look.height * style::scale)), top = pos.y + whole((line - height) * 0.5f);
-    const t_rect bar(pos.x, top, pos.x + core::item_width(label_size.x), top + height);
-    const t_vec2 size(bar.width() + (label_size.x > 0.f ? inner.x + label_size.x : 0.f), line);
+    const t_rect bar(pos.x, top, pos.x + core::item_width(name.size.x), top + height);
+    const t_vec2 size(bar.width() + (name.size.x > 0.f ? inner.x + name.size.x : 0.f), line);
     core::layout(size, 0.f);
     const bool visible = core::add(t_rect(pos, pos + size), id, core::item_no_focus);
     if (accessibility::active) {
@@ -50,8 +51,8 @@ void celosia::widgets::progress(const char* label, float amount) {
         }
         drawlist->pop_clip();
     }
-    if (label_size.x > 0.f)
-        render::text::draw(drawlist, t_vec2(bar.max.x + inner.x, pos.y), look.text, label, render::text::label_end(label));
+    if (name.size.x > 0.f)
+        render::text::draw(drawlist, t_vec2(bar.max.x + inner.x, pos.y), look.text, label, name.end);
 }
 
 void celosia::render::spinner(t_drawlist* drawlist, t_vec2 center, float across, float alpha) {
@@ -71,16 +72,17 @@ void celosia::render::spinner(t_drawlist* drawlist, t_vec2 center, float across,
 
 void celosia::widgets::spinner(const char* label, float size) {
     const style::t_look::t_spinner& look = style::themes::active.spinner;
-    const t_vec2 inner = style::general::inner_spacing, label_size = render::text::size(label, render::text::label_end(label));
-    const float across = size > 0.f ? size : core::font_size(), height = larger(across, label_size.y);
-    const t_vec2 pos = core::cursor() + t_vec2(0.f, core::text_offset()), all(across + (label_size.x > 0.f ? inner.x + label_size.x : 0.f), height);
+    const t_vec2 inner = style::general::inner_spacing;
+    const core::t_label name = core::label(label);
+    const float across = size > 0.f ? size : core::font_size(), height = larger(across, name.size.y);
+    const t_vec2 pos = core::cursor() + t_vec2(0.f, core::text_offset()), all(across + (name.size.x > 0.f ? inner.x + name.size.x : 0.f), height);
     core::layout(all, 0.f);
-    const bool visible = core::add(t_rect(pos, pos + all), core::id(label), core::item_no_focus);
+    const bool visible = core::add(t_rect(pos, pos + all), name.id, core::item_no_focus);
     accessibility::item(accessibility::e_role::progress, label);
     if (!visible)
         return;
 
     render::spinner(core::drawlist(), t_vec2(pos.x + across * 0.5f, pos.y + height * 0.5f), across);
-    if (label_size.x > 0.f)
-        render::text::draw(core::drawlist(), t_vec2(pos.x + across + inner.x, pos.y + (height - label_size.y) * 0.5f), look.text, label, render::text::label_end(label));
+    if (name.size.x > 0.f)
+        render::text::draw(core::drawlist(), t_vec2(pos.x + across + inner.x, pos.y + (height - name.size.y) * 0.5f), look.text, label, name.end);
 }

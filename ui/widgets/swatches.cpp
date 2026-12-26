@@ -19,13 +19,13 @@ bool celosia::widgets::swatches(const char* label, float col[4], const t_color* 
     if (count <= 0)
         return false;
 
-    const t_id id = core::id(label);
-    const t_vec2 label_size = celosia::render::text::size(label, celosia::render::text::label_end(label));
+    const core::t_label name = core::label(label);
+    const t_id id = name.id;
     const float size = core::frame_height();
     const float gap = style::general::inner_spacing.x;
     const t_vec2 pos = core::cursor();
     const float row = size * count + gap * (count - 1);
-    const t_rect total(pos, pos + t_vec2(row + (label_size.x > 0.f ? gap + label_size.x : 0.f), size));
+    const t_rect total(pos, pos + t_vec2(row + (name.size.x > 0.f ? gap + name.size.x : 0.f), size));
     core::layout(total, style::frame::size_padding.y);
     core::add(total, id, core::item_no_focus); // the swatches take the keyboard, also when they don't show
     if (core::measuring())
@@ -71,8 +71,8 @@ bool celosia::widgets::swatches(const char* label, float col[4], const t_color* 
     }
     accessibility::end();
     accessibility::drawing(id);
-    if (label_size.x > 0.f)
-        celosia::render::text::draw(core::drawlist(), t_vec2(pos.x + row + gap, pos.y + (size - label_size.y) * 0.5f), look.text, label, celosia::render::text::label_end(label));
+    if (name.size.x > 0.f)
+        celosia::render::text::draw(core::drawlist(), t_vec2(pos.x + row + gap, pos.y + (size - name.size.y) * 0.5f), look.text, label, name.end);
 
     core::last = whole;
     return changed;

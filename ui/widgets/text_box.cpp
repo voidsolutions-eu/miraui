@@ -946,17 +946,17 @@ static widgets::t_text_result edit_text(const char* label, std::string* text, in
     const t_vec2 padding = style::frame::size_padding, inner = style::general::inner_spacing;
     const float rounding = (float)style::general::rounding, scale = style::scale;
     const float line_height = core::font_size();
-    const t_id id = core::id(label);
+    const core::t_label name = core::label(label);
+    const t_id id = name.id;
     const bool from_right = core::mirrored(); // the text isn't, it's all in a from_left
-    const t_vec2 label_size = render::text::size(label, render::text::label_end(label));
-    const float width = core::item_size(t_vec2(options.width, 0.f), core::item_width(label_size.x), 0.f).x;
+    const float width = core::item_size(t_vec2(options.width, 0.f), core::item_width(name.size.x), 0.f).x;
     const t_font font{ core::font(), core::font_size() / core::font()->size, options.password ? whole(line_height * 0.5f) : 0.f };
     const t_id surface_id = area ? hash("##text", id) : 0;
     const float room = whole(width) - padding.x * 2.f; // for the lines of one that grows
     if (grows)
         rows = lines_shown(id, surface_id, text, rows, options, font, room, line_height);
     const t_rect frame(core::cursor(), core::cursor() + t_vec2(width, line_height * larger(rows, 1) + padding.y * 2.f));
-    const t_rect total(frame.min, frame.max + t_vec2(label_size.x > 0.f ? inner.x + label_size.x : 0.f, 0.f));
+    const t_rect total(frame.min, frame.max + t_vec2(name.size.x > 0.f ? inner.x + name.size.x : 0.f, 0.f));
     core::layout(total, padding.y);
     const bool visible = core::add(total, id, core::item_text);
     if (core::measuring())
@@ -1185,8 +1185,8 @@ static widgets::t_text_result edit_text(const char* label, std::string* text, in
         const t_color border = animations::set(animations::key("text_box_border", id), (editing || in_menu ? look.border_editing : look.border.get(hovered, held)).get(), style::themes::active.color_speed);
         if (!style::fills::frame.has_edge())
             under->rect(frame.min, frame.max, border, rounding, style::frame::border_size);
-        if (label_size.x > 0.f)
-            render::text::draw(under, t_vec2(frame.max.x + inner.x, frame.min.y + padding.y), look.text, label, render::text::label_end(label));
+        if (name.size.x > 0.f)
+            render::text::draw(under, t_vec2(frame.max.x + inner.x, frame.min.y + padding.y), look.text, label, name.end);
 
         const core::from_left as_it_reads(text_min.x, text_min.x + text_width);
         const float edge = style::frame::border_size;

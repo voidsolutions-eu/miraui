@@ -25,6 +25,13 @@ namespace celosia::core {
 	void push_id(int n);
 	void pop_id();
 
+	struct t_label {
+		t_id id;         // like id() has it
+		t_vec2 size;     // of what shows, that's up to a "##". as high as a line when nothing does
+		const char* end; // of that
+	};
+	t_label label(const char* label); // what a widget has to know about its label, found out in one go. it's half of what one that's out of view takes
+
 	// what can change places isn't told apart by where it is. push_place() is push_id() for one that only says that, and lasting_id() leaves
 	// it out when it's the last one pushed: the cards of a grid are the same ones in another order, see layout::glides()
 	int push_place(int n); // pop_place() needs what it returns

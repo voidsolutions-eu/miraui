@@ -167,12 +167,12 @@ static std::array<char, 16> hex(const float col[4], bool alpha) {
 bool celosia::widgets::color_edit(const char* label, float col[4], bool alpha, float saturation_min, float value_min) {
     const t_vec2 padding = style::frame::size_padding, inner = style::general::inner_spacing;
     const float rounding = (float)style::general::rounding;
-    const t_id id = core::id(label);
-    const t_vec2 label_size = celosia::render::text::size(label, celosia::render::text::label_end(label));
+    const core::t_label name = core::label(label);
+    const t_id id = name.id;
     const float size = core::frame_height();
     const t_vec2 pos = core::cursor();
     const t_rect swatch(pos, pos + t_vec2(size, size));
-    const t_rect total(pos, pos + t_vec2(size + (label_size.x > 0.f ? inner.x + label_size.x : 0.f), size));
+    const t_rect total(pos, pos + t_vec2(size + (name.size.x > 0.f ? inner.x + name.size.x : 0.f), size));
     core::layout(total, padding.y);
     core::push_id(label);
     const t_id popup_id = core::id("##picker");
@@ -193,8 +193,8 @@ bool celosia::widgets::color_edit(const char* label, float col[4], bool alpha, f
         celosia::effects::glow(core::drawlist(), swatch.min, swatch.max, t_color(color.x, color.y, color.z, look.glow * glow * style::opacity), rounding, look.glow_size * celosia::style::scale);
     render::checkered(core::drawlist(), swatch, packed(color), size / 4.f, rounding);
     core::drawlist()->rect(swatch.min, swatch.max, rgba(255, 255, 255, (int)((40 + 60 * glow) * style::opacity)), rounding);
-    if (label_size.x > 0.f)
-        celosia::render::text::draw(core::drawlist(), t_vec2(swatch.max.x + inner.x, pos.y + (size - label_size.y) * 0.5f), look.text, label, celosia::render::text::label_end(label));
+    if (name.size.x > 0.f)
+        celosia::render::text::draw(core::drawlist(), t_vec2(swatch.max.x + inner.x, pos.y + (size - name.size.y) * 0.5f), look.text, label, name.end);
 
     core::push_id(label);
     if (pressed)

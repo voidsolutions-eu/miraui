@@ -675,6 +675,25 @@ static void ids() {
     report("", many - all.size() < 15, "of " + std::to_string(many) + " ids " + std::to_string(many - all.size()) + " are the same, random numbers would be about as good");
 }
 
+static void labels() { // what a widget finds out about its label in one go
+    std::string wrong;
+    const auto font = style::themes::active.fonts.text;
+    for (const style::themes::t_font& other : { font, { "mono", 13.f }, { "bold", 31.f } }) {
+        style::themes::active.fonts.text = other;
+        frame([&] {
+            for (const char* label : { "Save", "", "##x", "Save##x", "Save###x", "#", "a#b", "a##", "###", "Gr\xC3\xBC\xC3\x9F" "e", "two\nlines", "a\tb", "\xD7\xA9\xD7\x9C\xD7\x95\xD7\x9D", "\xF0\x9F\x98\x80 hi##y", "\xFF broken" }) {
+                const core::t_label all = core::label(label);
+                const char* const end = render::text::label_end(label);
+                const t_vec2 size = render::text::size(label, end);
+                if (all.id != core::id(label) || all.end != end || all.size.x != size.x || all.size.y != size.y)
+                    wrong += std::string(label) + ", ";
+            }
+        });
+    }
+    style::themes::active.fonts.text = font;
+    report("", wrong.empty(), "a label's id, its size and where it ends are the same in one go as one by one" + (wrong.empty() ? "" : ", but not of: " + wrong));
+}
+
 static void numbers_as_text() {
     const auto written = [](const char* format, float value) {
         char out[64];
@@ -5539,6 +5558,7 @@ int main(int argc, char** argv) {
     very_long_lists();
     names();
     ids();
+    labels();
     numbers_as_text();
     packed_colors();
     by_id();

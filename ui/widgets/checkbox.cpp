@@ -21,13 +21,13 @@ static void render_check_mark_animated(t_id id, bool active, bool hovered, bool 
 
 bool celosia::widgets::checkbox(const char* label, bool* v) {
     const t_vec2 padding = style::frame::size_padding, inner = style::general::inner_spacing;
-    const t_id id = core::id(label);
-    const t_vec2 label_size = celosia::render::text::size(label, celosia::render::text::label_end(label));
+    const core::t_label name = core::label(label);
+    const t_id id = name.id;
 
     const float square_sz = whole(core::font_size() * style::themes::active.checkbox.size); // follows the text size, not the frame padding
-    const float row_height = larger(square_sz, label_size.y); // the box and the label are centered on the row
+    const float row_height = larger(square_sz, name.size.y); // the box and the label are centered on the row
     const t_vec2 pos = core::cursor();
-    const t_rect total_bb(pos, pos + t_vec2(square_sz + (label_size.x > 0.0f ? inner.x + label_size.x : 0.0f), row_height + padding.y));
+    const t_rect total_bb(pos, pos + t_vec2(square_sz + (name.size.x > 0.0f ? inner.x + name.size.x : 0.0f), row_height + padding.y));
     core::layout(total_bb, padding.y);
     const bool visible = core::add(total_bb, id);
     accessibility::item(accessibility::e_role::checkbox, label, { .state = *v ? accessibility::state_on : 0u });
@@ -52,9 +52,9 @@ bool celosia::widgets::checkbox(const char* label, bool* v) {
     const float pad = larger(1.0f, whole(square_sz / 6.0f));
     render_check_mark_animated(id, *v, hovered, held, core::drawlist(), check_bb, pad, square_sz);
 
-    t_vec2 label_pos = t_vec2(check_bb.max.x + inner.x, pos.y + whole((row_height - label_size.y) * 0.5f));
-    if (label_size.x > 0.0f)
-        celosia::render::text::draw(core::drawlist(), label_pos, celosia::style::themes::active.checkbox.text, label, celosia::render::text::label_end(label));
+    t_vec2 label_pos = t_vec2(check_bb.max.x + inner.x, pos.y + whole((row_height - name.size.y) * 0.5f));
+    if (name.size.x > 0.0f)
+        celosia::render::text::draw(core::drawlist(), label_pos, celosia::style::themes::active.checkbox.text, label, name.end);
 
     return pressed;
 }

@@ -309,8 +309,8 @@ static void place(t_node* node, const t_rect& rect, const celosia::core::t_surfa
     }
 }
 
-void celosia::accessibility::item(e_role role, const char* label, const t_about& about) {
-    if (!active || core::measuring() || parents.empty() || !core::last.surface)
+void celosia::accessibility::describe(e_role role, const char* label, const t_about& about) {
+    if (core::measuring() || parents.empty() || !core::last.surface)
         return;
     const core::t_last& last = core::last;
     last_node = add(last.id, role, label, about, parents.back());

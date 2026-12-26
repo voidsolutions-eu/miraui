@@ -5,11 +5,11 @@
 
 bool celosia::widgets::slider_float(const char* label, float* v, float min, float max, const char* format) {
     const t_vec2 padding = style::frame::size_padding, inner = style::general::inner_spacing;
-    const t_id id = core::id(label);
-    const t_vec2 label_size = celosia::render::text::size(label, celosia::render::text::label_end(label));
+    const core::t_label name = core::label(label);
+    const t_id id = name.id;
     const t_vec2 pos = core::cursor();
-    const t_rect frame(pos, pos + t_vec2(core::item_width(label_size.x), core::frame_height())); // as wide and tall as a combo
-    const t_rect total(pos, frame.max + t_vec2(label_size.x > 0.f ? inner.x + label_size.x : 0.f, 0.f));
+    const t_rect frame(pos, pos + t_vec2(core::item_width(name.size.x), core::frame_height())); // as wide and tall as a combo
+    const t_rect total(pos, frame.max + t_vec2(name.size.x > 0.f ? inner.x + name.size.x : 0.f, 0.f));
     core::layout(total, padding.y);
     const bool visible = core::add(total, id);
     if (accessibility::active) {
@@ -82,8 +82,8 @@ bool celosia::widgets::slider_float(const char* label, float* v, float min, floa
 
     const t_vec2 value_size = celosia::render::text::size(value_text);
     celosia::render::text::draw(core::drawlist(), t_vec2(frame.max.x - value_size.x, knob.y - value_size.y * 0.5f), look.value, value_text);
-    if (label_size.x > 0.f)
-        celosia::render::text::draw(core::drawlist(), t_vec2(frame.max.x + inner.x, knob.y - label_size.y * 0.5f), look.text, label, celosia::render::text::label_end(label));
+    if (name.size.x > 0.f)
+        celosia::render::text::draw(core::drawlist(), t_vec2(frame.max.x + inner.x, knob.y - name.size.y * 0.5f), look.text, label, name.end);
 
     return changed;
 }
