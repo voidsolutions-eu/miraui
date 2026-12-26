@@ -1,7 +1,7 @@
 #pragma once
 
 // shaders. each one is a draw list callback that swaps in its shader, so it lands in order between the draw list's own draws.
-// one of your own is a .hlsl file and a line of cmake, see cmake/celosui_add_shader.cmake and the README
+// one of your own is a .hlsl file and a line of cmake, see docs/shaders.md
 namespace celosia::effects {
 	enum e_uses { // what a shader reads, celosui_add_shader() finds out
 		uses_time = 1,     // it moves by itself

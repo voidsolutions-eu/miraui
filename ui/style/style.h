@@ -186,7 +186,7 @@ namespace celosia::style {
 		inline int version = 0;  // counts up with every set()
 		void update(); // eases active a step towards the theme given to set() and applies it, ui::begin() calls it every frame
 
-		// as text, a value a line, see "Themes in files" in the README. when something in it is wrong the theme stays as it is and
+		// as text, a value a line, see docs/look.md. when something in it is wrong the theme stays as it is and
 		// error says which line. what isn't in it stays as it was in theme
 		bool read(t_theme& theme, std::string_view text, std::string* error = nullptr);
 		std::string write(const t_theme& theme, const t_theme& base = dark); // what's different from base

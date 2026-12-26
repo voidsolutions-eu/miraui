@@ -6,7 +6,7 @@
 #include <cstddef>
 #include <fstream>
 
-// themes as text, a value a line: "button.fill.hovered = accent alpha 0.3". see "Themes in files" in the README
+// themes as text, a value a line: "button.fill.hovered = accent alpha 0.3". see docs/look.md
 
 using namespace celosia;
 using namespace celosia::style;

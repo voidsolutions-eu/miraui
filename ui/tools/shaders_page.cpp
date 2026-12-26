@@ -506,7 +506,7 @@ void t_shaders::draw() {
 
     tools::heading("The app's own");
     if (groups.empty())
-        tools::explain("There's none in the window. One is a file that says what color a pixel is and a line of CMake, see \"A shader of your own\" in the README.");
+        tools::explain("There's none in the window. One is a file that says what color a pixel is and a line of CMake, see docs/shaders.md.");
     for (int i = 0; i < (int)groups.size(); i++)
         draw_group(i);
     draw_time();

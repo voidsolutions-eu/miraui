@@ -3,7 +3,7 @@
 #include "pages.h"
 
 // every value of the theme of the app's window in rows, to change while it runs. that shows right away, and stays until the app
-// is closed or as a theme file, see "Themes in files" in the README
+// is closed or as a theme file, see docs/look.md
 namespace celosia::tools {
 	struct t_known_theme { // one the app had since the tools were opened first
 		style::themes::t_theme start, now; // as it was, and with what's changed here

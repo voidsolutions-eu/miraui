@@ -15,7 +15,7 @@ set(CELOSUI_PLATFORM ${celosui_default_platform} CACHE STRING "Window and render
 set_property(CACHE CELOSUI_PLATFORM PROPERTY STRINGS win32 glfw)
 option(CELOSUI_WAYLAND "Build GLFW with native Wayland support (needs the wayland dev packages), X11 is used when both are available" OFF)
 
-# an app using CelosUI adds this directory (add_subdirectory or FetchContent) and links celosui::celosui, see the README
+# an app using CelosUI adds this directory (add_subdirectory or FetchContent) and links celosui::celosui, see docs/app.md
 if(CMAKE_SOURCE_DIR STREQUAL CMAKE_CURRENT_SOURCE_DIR)
     set(celosui_top_level ON)
 else()

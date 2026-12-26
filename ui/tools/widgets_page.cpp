@@ -472,7 +472,7 @@ void t_widgets::code() {
         accessibility::name(text.c_str());
         if (pressed && !tools::open_in_editor(place)) {
             platform::set_clipboard(place.file + line);
-            widgets::toast("Copied. With CELOSUI_EDITOR set it opens in an editor, see the README.", widgets::toast_success, 5.f, "code");
+            widgets::toast("Copied. With CELOSUI_EDITOR set it opens in an editor, see docs/tools.md.", widgets::toast_success, 5.f, "code");
         }
         core::same_line(whole(10.f * style::scale));
         const t_vec2 pos = core::cursor();
