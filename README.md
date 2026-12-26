@@ -25,6 +25,7 @@ A C++ immediate mode UI framework for Windows (Win32 + DirectX 11) and Linux (GL
 * Text boxes with selection, undo, the clipboard, a right-click menu and input methods, that stay fast with a megabyte of text in them
 * Tables with a million rows that are sorted, searched and picked from while it goes on at full speed, with columns the user arranges
 * Anything can be dragged to somewhere else with a line of code at either end, and lists have rows the user puts in another order, with the mouse or the keyboard
+* Cards, tags and rows that get another place go there like on a spring, whatever the reason: sorted, filtered, dropped, or a window that has room for one more next to each other
 * Markdown with headings, lists, tables, code and links, also while it's still being written
 * Code in 69 languages with its words in colors, and what changed between two versions of it
 * The rest of a chat: a message box with commands, rows for what's being done, cards with a question that has to be answered first
@@ -232,7 +233,7 @@ layout::grid(140.f, (int)files.size(), [&](int i) { widgets::button(files[i].c_s
 layout::flow((int)tags.size(), [&](int i) { widgets::button(tags[i].c_str()); });           // one after the other, in as many lines as it takes
 const t_vec2 size = layout::measure([&] { card(); }, 300.f);                                // how big it's going to be, without drawing it
 ```
-`layout::grow(2.f, 100.f)` takes two shares and at least 100. `layout::column()` shares the height instead, for a header and a footer with the rest between them. Cells can have rows and columns in them again.
+`layout::grow(2.f, 100.f)` takes two shares and at least 100. `layout::column()` shares the height instead, for a header and a footer with the rest between them. Cells can have rows and columns in them again. `layout::glides()` is for what can [change places](#things-that-change-places).
 
 What opens over the window goes with the widget before it, or by its name:
 ```cpp
@@ -293,7 +294,7 @@ In a project that has its executable already, `target_link_libraries(app PRIVATE
 * `ui/render/`: the window parts (titlebar, tabs, groupboxes, panels, text)
 * `ui/core/`: what the widgets are built on (`core.h`): ids, the mouse over items, layout, and the window, scroll areas and popups. `changes.cpp` finds what's different from the last frame, `drawing.cpp` works out what the renderers draw and copy for it
 * `ui/accessibility/`: what screen readers are told, reduced motion and high contrast
-* `ui/layout/`: rows, columns, grids and measuring
+* `ui/layout/`: rows, columns, grids, measuring, and what glides to another place
 * `ui/markdown/`: reading Markdown and where all of it goes, `ui/widgets/markdown.cpp` draws it
 * `ui/code/`: what the words in code are, the languages, what changed between two texts and reading patches. `ui/widgets/diff.cpp` shows all of that
 * `ui/widgets/`: our widgets (`celosia::widgets`, `widgets.h`)
@@ -304,7 +305,7 @@ In a project that has its executable already, `target_link_libraries(app PRIVATE
 * `ui/resources/`: fonts compiled into the binary, drawing their characters, loading images and pictures
 * `ui/system/`: picking files, those that are dropped and pasted, the app's name and icon, notifications and the icon next to the clock
 * `cmake/`: `celosui_app()`, `celosui_add_shader()` and `celosui_embed_font()`
-* `examples/demo/`: the demo, `examples/chat/`: a chat that's made up, `examples/shaders/`: the shader gallery, `examples/custom/`: a look of its own, `examples/widgets/`: menus, dialogs, toasts and the like, `examples/own_widgets/`: widgets made by an app, `examples/windows/`: more than one window, `examples/markdown/`: a Markdown file, `examples/table/`: a table with a million rows, `examples/board/`: cards that are dragged from one column to another, `examples/pictures/`: a folder full of photos, `examples/testing/`: a form and its test
+* `examples/demo/`: the demo, `examples/chat/`: a chat that's made up, `examples/shaders/`: the shader gallery, `examples/custom/`: a look of its own, `examples/widgets/`: menus, dialogs, toasts and the like, `examples/own_widgets/`: widgets made by an app, `examples/windows/`: more than one window, `examples/markdown/`: a Markdown file, `examples/table/`: a table with a million rows, `examples/board/`: cards that are dragged from one column to another, `examples/cards/`: cards that are searched and sorted, `examples/pictures/`: a folder full of photos, `examples/testing/`: a form and its test
 * `tests/` and `benchmark/`
 * `external/`: stb_image, the FreeType config, what's changed in GLFW
 
@@ -704,6 +705,26 @@ Widgets go on surfaces (`ui/core/surfaces.cpp`): `window::begin()` is the window
 
 The wheel scrolls what's under the mouse, and stays with it for as long as it turns, also when another area comes by there. Its steps are eased. On a touchpad everything goes along with the fingers instead, and on by itself when they're lifted while they move, on Windows and Linux. `style::general::scroll_multiplier` is how far a notch goes, `scroll_speed` how fast that is and `scroll_friction` how soon a push ends. For a widget of your own, `input::wheel()` has all of it in notches, small parts of one from a touchpad, and `input::wheel_is_exact()` says that it's meant to go there at once.
 
+## Things that change places
+A card, a tag or a preset that's somewhere else now goes there over a moment, when it has a name it's told apart by:
+```cpp
+layout::grid(220.f, (int)cards.size(), [&](int i) {
+    layout::glides(cards[i].name.c_str(), [&] { draw(cards[i]); });
+});
+```
+![cards that are sorted, dragged, searched and turned into tags](assets/preview_glide.webp)
+
+That's all of it. Sort `cards`, take one out or put one in, draw them in a `layout::flow()` or in fewer columns from now on: each goes from where it was to where it is, and a new one fades in.
+
+* **It can be used on its way.** It takes the mouse where it's drawn, and a click also counts when it has gone on from under it before the button is up. What the widgets in it remember goes along: what was typed, what's open, where the keyboard is.
+* **All the rest is there from the start,** the room it takes, how far the area around it scrolls and where the keyboard goes next.
+* **When it gets another place before it's there** it turns round, at the speed it has.
+* **Only another place counts.** Scrolling isn't one, and neither is being pushed along by something that opens above it or by a window that's resized.
+* **Where:** in a `grid()`, a `flow()` or a `widgets::list()`, or one after the other. With `{ .anywhere = true }` it's told apart by its name alone, for one that goes from one list or area to another.
+* **In lists** the rows the user drags or moves with a key do this by themselves, unless it's `.glides = false`. For rows that the app sorts or filters it goes around what's in one, `layout::glides(song.id, [&] { ... })`.
+
+`glide.speed` in the theme is how fast that goes, at 0 or with less motion everything is there at once. `examples/cards/` (`build/celos_cards`) is what the picture shows, in 80 lines.
+
 ## Dragging
 One line after a widget lets it be dragged, and one after another widget takes what's dropped on it:
 ```cpp
@@ -721,6 +742,7 @@ Anything can be what arrives. Its type says where it can go, so an album doesn't
 * **Next to the mouse** is the widget itself, the way it looks right then and with its shaders, and it's faint at its place. A label can be there instead, `widgets::drags(song.id, "One song")`, or any widgets: `widgets::drags(picked, [] { widgets::text("3 songs"); })`.
 * **Where it goes:** `widgets::takes_between` is over or under a widget, and `takes_beside` to the left or to the right of it. A line shows where, and `.after` of what arrives says which it was. `takes_inside` is anywhere in a `scroll_area`, a popup or the window. Of several places under the mouse it's the smallest. One with a text, `takes<t_song_id>(widgets::takes_inside, "Put it here")`, has an outline as soon as something for it is on its way.
 * **On its way** an area scrolls while something is held at its edge, and escape or a right click ends it. `widgets::dragged<t_song_id>()` is what's on its way, `.copy` says that ctrl was held in the end. Sliders, texts, scrollbars and the like in a card that can be dragged keep the mouse for themselves.
+* **Let go,** what [glides](#things-that-change-places) goes on from under the mouse to its new place, or back to where it came from.
 
 A list that gets the rows themselves lets the user put them in another order:
 ```cpp
