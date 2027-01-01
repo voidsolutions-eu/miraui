@@ -1,0 +1,40 @@
+name: examples # the demo and all the others on one page, online with GitHub Pages
+
+on:
+  push:
+    branches: [master]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency: # one after the other
+  group: pages
+
+jobs:
+  online:
+    if: github.event.repository.has_pages # it's turned on in the repository's settings, under Pages, with "GitHub Actions" as the source
+    runs-on: ubuntu-24.04
+    environment:
+      name: github-pages
+      url: ${{ steps.pages.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          sudo apt-get update
+          sudo apt-get install -y ninja-build glslang-tools spirv-cross
+          git clone --depth 1 https://github.com/emscripten-core/emsdk ~/emsdk
+          ~/emsdk/emsdk install 7.0.5
+          ~/emsdk/emsdk activate 7.0.5
+      - run: |
+          source ~/emsdk/emsdk_env.sh
+          emcmake cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DMIRAUI_BUILD_TESTS=OFF
+          cmake --build build
+          cmake --install build --component examples --prefix site
+      - uses: actions/upload-pages-artifact@v4
+        with:
+          path: site
+      - id: pages
+        uses: actions/deploy-pages@v4
