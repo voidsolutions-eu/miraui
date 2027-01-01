@@ -304,6 +304,37 @@ static void as_tall_as_whats_in_it() {
     check(app.at("By itself").min.y < before - 50.f, "over one of them the whole page scrolls");
 }
 
+static void as_wide_as_the_panel() {
+    lines = 2;
+    t_page app([] {
+        window::begin();
+        layout::row({ layout::fixed(300.f), layout::grow() },
+            [] {
+                render::groupbox::begin("Panel");
+                widgets::button("Plain");
+                widgets::button("Wide", { -FLT_MIN, 0.f });
+                widgets::button("Less", { -40.f, 0.f });
+                widgets::custom("Own", { .size = { -FLT_MIN, 30.f }, .label = false });
+                for (int i = 0; i < lines; i++)
+                    widgets::button(("More " + std::to_string(i)).c_str(), { -FLT_MIN, 0.f });
+                render::groupbox::end();
+            },
+            [] {
+                layout::column({ layout::fit(), layout::grow() }, [] { widgets::button("In a cell", { -FLT_MIN, 0.f }); }, [] { panel("Below", 1); });
+            });
+        window::end();
+    });
+    const t_rect panel = app.at("Panel"), wide = app.at("Wide");
+    const float gap = app.at("Plain").min.x - panel.min.x;
+    check(gap > 4.f && is(wide.min.x, panel.min.x + gap) && is(wide.max.x, panel.max.x - gap), ("what's as wide as there's room in a groupbox ends as far from its right as it begins from its left" + told(wide) + " in" + told(panel)).c_str());
+    check(is(app.at("Less").max.x, wide.max.x - 40.f) && is(app.at("Own").max.x, wide.max.x), "what ends before that is counted from there, and a widget of one's own is as wide");
+    check(is(app.at("In a cell").max.x, app.at("Below").max.x), "a cell has no such gap");
+    lines = 40;
+    app.frames(3);
+    const float with_bar = app.at("Wide").max.x;
+    check(with_bar <= wide.max.x + 0.51f && with_bar > wide.max.x - 10.f, "next to a scrollbar it ends before that");
+}
+
 static void plain() { // without a groupbox
     layout::row({ layout::resizable(&side), layout::grow() },
         [] { widgets::button("One"); },
@@ -433,6 +464,7 @@ int main(int argc, char** argv) {
     without_a_mouse();
     several();
     as_tall_as_whats_in_it();
+    as_wide_as_the_panel();
     between_widgets();
     gliding();
     fitting_cells();

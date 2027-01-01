@@ -761,12 +761,10 @@ static t_vec2 region_max(const t_surface* s) { // the bottom right of where cont
 	return s->glide + t_vec2(s->pos.x + s->size.x - s->padding.x - (s->scrollbar ? mira::style::scrollbar::width : 0.f), (float)(s->pos.y - s->scroll + s->size.y - s->padding.y));
 }
 
+static float margin_of(const t_surface* s) { return s->in_cell ? 0.f : larger(s->margin - (s->scrollbar ? mira::style::scrollbar::width : 0.f), 0.f); } // what's free next to the scrollbar
+
 t_vec2 mira::core::available() { return region_max(being_filled()) - stack.back()->cursor; }
-t_vec2 mira::core::room() {
-	const t_surface* s = being_filled();
-	const float margin = s->in_cell ? 0.f : larger(s->margin - (s->scrollbar ? style::scrollbar::width : 0.f), 0.f);
-	return larger(available() - t_vec2(margin, 0.f), t_vec2(0.f, 0.f));
-}
+t_vec2 mira::core::room() { return larger(available() - t_vec2(margin_of(being_filled()), 0.f), t_vec2(0.f, 0.f)); }
 bool mira::core::is_tall() {
 	const t_surface* s = stack.back();
 	return s->in_cell ? s->cell_tall : s->kind == t_surface::window;
@@ -788,7 +786,7 @@ float mira::core::text_offset() { return stack.back()->line_text_offset; }
 t_vec2 mira::core::item_size(t_vec2 size, float default_w, float default_h) {
 	const t_surface* s = stack.back();
 	const t_vec2 max = region_max(s);
-	size.x = size.x == 0.f ? default_w : size.x < 0.f ? larger(4.f, max.x - s->cursor.x + size.x) : size.x;
+	size.x = size.x == 0.f ? default_w : size.x < 0.f ? larger(4.f, max.x - margin_of(s) - s->cursor.x + size.x) : size.x;
 	size.y = size.y == 0.f ? default_h : size.y < 0.f ? larger(4.f, max.y - s->cursor.y + size.y) : size.y;
 	return size;
 }
