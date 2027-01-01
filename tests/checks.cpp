@@ -4227,10 +4227,10 @@ static const accessibility::t_node* described(accessibility::e_role role, std::s
 static void accessible() {
     using namespace accessibility;
     static bool on, box;
-    static float amount;
+    static float amount, size, angle;
     static int picked, side, tab, pressed;
     static std::string name, secret;
-    on = false, box = true, amount = 25.f, picked = 1, side = 0, tab = 0, pressed = 0, name = "Ada", secret = "hunter2";
+    on = false, box = true, amount = 25.f, size = 1.4f, angle = 270.f, picked = 1, side = 0, tab = 0, pressed = 0, name = "Ada", secret = "hunter2";
     static const char* const fruit[] = { "Apple", "Pear", "Plum" };
     const t_ui items = [] {
         render::groupbox::area(t_rect(t_vec2(0.f, 0.f), ui::size));
@@ -4240,6 +4240,8 @@ static void accessible() {
         widgets::toggle("Wifi", &on);
         widgets::checkbox("Loud", &box);
         widgets::slider_float("Volume", &amount, 0.f, 100.f, "%.0f dB");
+        widgets::slider_float("Size", &size, 1.f, 3.f, "");
+        widgets::slider_float("Angle", &angle, 0.f, 360.f, "");
         widgets::combo("Fruit", &picked, fruit, count(fruit));
         widgets::segmented("Side", &side, fruit, 2);
         layout::row({ layout::fit(), layout::grow() }, [] { widgets::text("Name"); }, [] { widgets::text_box("##name", &name); });
@@ -4279,6 +4281,9 @@ static void accessible() {
     report("", wifi && !(wifi->state & state_on) && loud && loud->state & state_on, "a toggle and a checkbox say whether they're on");
     node = described(e_role::slider, "Volume");
     report("", node && node->value == "25 dB" && node->amount == 25.f && node->max == 100.f, "a slider says its value like it shows it");
+    const t_node* const of_size = described(e_role::slider, "Size");
+    node = described(e_role::slider, "Angle");
+    report("", of_size && of_size->value == "1.4" && node && node->value == "270", "and as a number when it shows none");
     node = described(e_role::text_box, "Name");
     report("", node && node->value == "Ada", "a text box without a label is named after the text before it");
     node = described(e_role::text_box, "Password");

@@ -259,6 +259,21 @@ bool mira::accessibility::wanted_in_view(int since) {
     return false;
 }
 
+static void say_number(t_node* node) { // it doesn't show one. a hundredth of the way is enough, like when it's moved
+    using namespace mira;
+    const float way = (node->max - node->min) * 0.01f, step = node->step > 0.f ? smaller(node->step, way) : way;
+    char text[64], format[] = "%.0f";
+    const int digits = clamp((int)-floorf(log10f(step) + 0.001f), 0, 6);
+    format[2] += (char)digits;
+    format_number(text, count(text), format, node->amount);
+    node->value = text;
+    if (digits == 0)
+        return;
+    node->value.erase(node->value.find_last_not_of('0') + 1);
+    if (const char last = node->value.back(); last < '0' || last > '9') // the point
+        node->value.pop_back();
+}
+
 static int add(t_id id, e_role role, const char* label, const t_about& about, int parent) {
     using namespace mira;
     t_tree& tree = building();
@@ -277,6 +292,8 @@ static int add(t_id id, e_role role, const char* label, const t_about& about, in
     node.value = about.value ? about.value : ""; // the strings keep their memory
     node.help = about.help ? about.help : "";
     node.amount = about.amount, node.min = about.min, node.max = about.max, node.step = about.step;
+    if (role == e_role::slider && node.value.empty() && node.max > node.min)
+        say_number(&node);
     node.position = about.position, node.count = about.count, node.depth = about.depth;
     node.cursor = node.anchor = -1;
     node.rect = node.shown = t_rect();

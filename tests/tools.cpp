@@ -221,7 +221,7 @@ static void look() {
     check(size == 12.f && own_size == 8.f && in_app("button.glow_size") == "12" && tools.has("1 changed"), "a slider changes it in the app, right away, and not in the tools");
     tools.fill({ "button.glow_size", accessibility::e_role::number }, "40");
     tools.press(keys::enter);
-    check(in_app("button.glow_size") == "40" && tools.value({ "button.glow_size", accessibility::e_role::slider }) == "", "a number can be more than the slider goes to");
+    check(in_app("button.glow_size") == "40" && tools.value({ "button.glow_size", accessibility::e_role::slider }) == "40", "a number can be more than the slider goes to");
 
     tools.fill("button.fill.idle", "accent alpha 0.3");
     const std::string right = in_app("button.fill.idle");
