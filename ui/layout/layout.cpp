@@ -5,20 +5,20 @@
 // cells narrow the surface's layout down to a part of it (core::begin_cell()). how wide or tall one is that fits what's in
 // it, and how tall it is to line it up, comes from measuring it first: a run of the same function that only takes up room
 
-using celosia::layout::t_size, celosia::layout::t_cell;
+using mira::layout::t_size, mira::layout::t_cell;
 
 static constexpr int max_cells = 32; // of a row or column, more are for grid()
 
 static void fill_in(const t_cell& cell, int index) { // index: its ids are its own, -1 when it isn't one of several
     if (index >= 0)
-        celosia::core::push_id(index);
+        mira::core::push_id(index);
     cell();
     if (index >= 0)
-        celosia::core::pop_id();
+        mira::core::pop_id();
 }
 
 static t_vec2 measure_in(const t_cell& cell, int index, t_vec2 size, bool fills) { // in a cell that big at the cursor
-    using namespace celosia;
+    using namespace mira;
     core::begin_measure();
     const t_vec2 pos = core::cursor();
     const core::t_cell_before before = core::begin_cell(t_rect(pos, pos + size), fills);
@@ -29,8 +29,8 @@ static t_vec2 measure_in(const t_cell& cell, int index, t_vec2 size, bool fills)
 }
 
 // the ones that grow share what's left, one that hits its limit leaves the rest to the others
-void celosia::layout::share(const t_size* sizes, int count, float room, float* out) {
-    const float scale = celosia::style::scale;
+void mira::layout::share(const t_size* sizes, int count, float room, float* out) {
+    const float scale = mira::style::scale;
     const auto at_scale = [&](float size) { return size == FLT_MAX ? FLT_MAX : rounded(size * scale); };
     const auto settled = [&](int i) { return out[i] >= 0.f; };
     float left = room;
@@ -77,7 +77,7 @@ void celosia::layout::share(const t_size* sizes, int count, float room, float* o
 }
 
 static void sizes_of(const t_size* sizes, const t_cell* cells, int count, t_vec2 room, bool across, float* out) {
-    const float scale = celosia::style::scale;
+    const float scale = mira::style::scale;
     std::fill_n(out, count, 0.f);
     for (int i = 0; i < count; i++) {
         if (sizes[i].fits) {
@@ -88,10 +88,10 @@ static void sizes_of(const t_size* sizes, const t_cell* cells, int count, t_vec2
         else if (sizes[i].grows <= 0.f)
             out[i] = rounded(sizes[i].size * scale);
     }
-    share(sizes, count, (across ? room.x : room.y) - rounded(celosia::style::layout::gap) * (count - 1), out);
+    share(sizes, count, (across ? room.x : room.y) - rounded(mira::style::layout::gap) * (count - 1), out);
 }
 
-void celosia::layout::row(const t_size* sizes, const t_cell* cells, int count) {
+void mira::layout::row(const t_size* sizes, const t_cell* cells, int count) {
     assert(count <= max_cells);
     count = smaller(count, max_cells);
     if (count <= 0)
@@ -117,7 +117,7 @@ void celosia::layout::row(const t_size* sizes, const t_cell* cells, int count) {
     core::layout(t_vec2(x - gap - pos.x, bottom - pos.y));
 }
 
-void celosia::layout::column(const t_size* sizes, const t_cell* cells, int count, float height) {
+void mira::layout::column(const t_size* sizes, const t_cell* cells, int count, float height) {
     assert(count <= max_cells);
     count = smaller(count, max_cells);
     if (count <= 0)
@@ -136,22 +136,22 @@ void celosia::layout::column(const t_size* sizes, const t_cell* cells, int count
     core::layout(t_vec2(room.x, y - gap - pos.y));
 }
 
-celosia::layout::t_group::t_group(t_id id, float x, double y) : surface(core::surface()), before(surface->group) {
+mira::layout::t_group::t_group(t_id id, float x, double y) : surface(core::surface()), before(surface->group) {
     if (core::measuring())
         return;
     const t_vec2 from = surface->glide + t_vec2(surface->pos.x + x, (float)(core::content_top(surface) + y - surface->cut));
     surface->group = { .id = id, .x = x, .y = y, .view = t_rect(surface->clip.min - from, surface->clip.max - from) };
 }
-celosia::layout::t_group::t_group() : t_group(hash_of(core::surface()->groups++, hash("##group", core::surface()->id)), core::cursor().x - core::surface()->glide.x - core::surface()->pos.x,
+mira::layout::t_group::t_group() : t_group(hash_of(core::surface()->groups++, hash("##group", core::surface()->id)), core::cursor().x - core::surface()->glide.x - core::surface()->pos.x,
     (double)(core::cursor().y - core::surface()->glide.y) - core::content_top(core::surface())) {}
 
-celosia::layout::t_columns celosia::layout::columns(float min_width) {
+mira::layout::t_columns mira::layout::columns(float min_width) {
     const float room = core::room().x, gap = rounded(style::layout::gap), least = larger(rounded(min_width * style::scale), 1.f);
     const int count = larger((int)((room + gap) / (least + gap)), 1);
     return { count, (room - gap * (count - 1)) / count, gap };
 }
 
-void celosia::layout::grid(float min_width, int count, void (*fill)(void* data, int index), void* data) {
+void mira::layout::grid(float min_width, int count, void (*fill)(void* data, int index), void* data) {
     if (count <= 0)
         return;
     const t_group group;
@@ -172,7 +172,7 @@ void celosia::layout::grid(float min_width, int count, void (*fill)(void* data, 
     core::layout(t_vec2(room.x, y - all.gap - pos.y));
 }
 
-void celosia::layout::flow(int count, void (*fill)(void* data, int index), void* data) {
+void mira::layout::flow(int count, void (*fill)(void* data, int index), void* data) {
     if (count <= 0)
         return;
     static std::vector<t_vec2> sizes; // what's in one can be a flow too, its sizes come after these
@@ -213,6 +213,6 @@ void celosia::layout::flow(int count, void (*fill)(void* data, int index), void*
     core::layout(t_vec2(widest, y - gap - pos.y));
 }
 
-t_vec2 celosia::layout::measure_cell(const t_cell& fill, float width) {
+t_vec2 mira::layout::measure_cell(const t_cell& fill, float width) {
     return measure_in(fill, -1, t_vec2(width > 0.f ? width : core::room().x, core::room().y), core::fill_width(-1.f) >= 0.f);
 }

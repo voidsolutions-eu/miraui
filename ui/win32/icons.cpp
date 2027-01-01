@@ -2,9 +2,9 @@
 
 // windows' own kind of icon, out of a picture and back
 
-using namespace celosia;
+using namespace mira;
 
-HICON celosia_win32::as_icon(const platform::t_icon& picture, int size) {
+HICON mira_win32::as_icon(const platform::t_icon& picture, int size) {
     const platform::t_icon icon = picture.sized(size);
     if (icon.width <= 0)
         return nullptr;
@@ -21,7 +21,7 @@ HICON celosia_win32::as_icon(const platform::t_icon& picture, int size) {
     return CreateIconFromResourceEx(bytes.data(), (DWORD)bytes.size(), TRUE, 0x00030000, icon.width, icon.height, LR_DEFAULTCOLOR);
 }
 
-HICON celosia_win32::own_icon(int size) {
+HICON mira_win32::own_icon(int size) {
     struct t_found { HICON icon; int size; } found = { nullptr, size };
     EnumResourceNamesW(nullptr, (LPCWSTR)RT_GROUP_ICON, [](HMODULE program, LPCWSTR, LPWSTR name, LONG_PTR to) -> BOOL {
         t_found& found = *(t_found*)to;
@@ -31,7 +31,7 @@ HICON celosia_win32::own_icon(int size) {
     return found.icon;
 }
 
-platform::t_icon celosia_win32::picture_of(HICON icon) {
+platform::t_icon mira_win32::picture_of(HICON icon) {
     platform::t_icon out;
     ICONINFO info = {};
     BITMAP color = {};

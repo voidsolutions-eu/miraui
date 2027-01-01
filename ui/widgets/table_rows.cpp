@@ -7,8 +7,8 @@
 #include <unordered_map>
 #include <utility>
 
-using namespace celosia;
-using namespace celosia::widgets;
+using namespace mira;
+using namespace mira::widgets;
 
 // a row's key and texts
 
@@ -29,7 +29,7 @@ static void write_number(std::string* out, const t_table_value& value, int digit
     out->assign(text, to.ptr).append(unit);
 }
 
-std::string_view celosia::widgets::text_of(t_table_value* value, const t_table_column& column) {
+std::string_view mira::widgets::text_of(t_table_value* value, const t_table_column& column) {
     if (value->kind == t_table_value::text)
         return value->shown;
     if (value->kind != t_table_value::number)
@@ -596,7 +596,7 @@ void t_shown_rows::sort(const t_table_source& source, const t_wanted& now) {
                 std::iota(all.begin(), all.end(), 0);
             }
             const std::vector<int>& from = before ? before->rows : all;
-            const auto out = std::make_shared<t_in_order>(numbers ? celosia::in_order(from, keys->numbers) : celosia::in_order(from, keys->texts));
+            const auto out = std::make_shared<t_in_order>(numbers ? mira::in_order(from, keys->numbers) : mira::in_order(from, keys->texts));
             if (down)
                 out->turn_around();
             return out;

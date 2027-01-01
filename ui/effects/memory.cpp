@@ -1,8 +1,8 @@
 #include "memory.h"
 #include <algorithm>
 
-using namespace celosia;
-using namespace celosia::effects;
+using namespace mira;
+using namespace mira::effects;
 
 // of the ui being worked with
 static std::unordered_map<t_id, t_memory> list;
@@ -238,9 +238,9 @@ static void plan(std::vector<e_shows>& shows) {
     }
 }
 
-int celosia::effects::memory_slot(const t_shader& shader) { return (shader.uses & uses_backdrop ? 1 : 0) + (shader.uses & uses_before ? 1 : 0); }
+int mira::effects::memory_slot(const t_shader& shader) { return (shader.uses & uses_backdrop ? 1 : 0) + (shader.uses & uses_before ? 1 : 0); }
 
-void celosia::effects::remember() {
+void mira::effects::remember() {
     static constexpr t_memories functions = { ::new_frame, ::find, ::ask, ::again, ::plan };
     if (!std::exchange(memories, &functions))
         platform::start_memories();

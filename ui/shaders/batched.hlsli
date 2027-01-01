@@ -1,5 +1,5 @@
-#ifndef CELOSUI_BATCHED
-#define CELOSUI_BATCHED
+#ifndef MIRAUI_BATCHED
+#define MIRAUI_BATCHED
 
 // the effects that only need a rect, two colors and four numbers. drawing.hlsl has all of them, so they're drawn along with
 // everything else. each is a shader by itself as well, see gradient.hlsl, glow.hlsl and noise.hlsl

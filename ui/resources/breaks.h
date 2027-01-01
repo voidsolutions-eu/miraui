@@ -4,9 +4,9 @@
 
 // where a line can break, the same for all text that wraps. it goes by unicode's rules (uax #14) as far as a ui needs them: after
 // spaces, hyphens and slashes, between chinese and japanese characters but not before a full stop, and not inside of 3.14 or $20.
-// thai, lao, khmer and burmese have no spaces between words. there a list says what the words are, celosui_scripts compiles it in
+// thai, lao, khmer and burmese have no spaces between words. there a list says what the words are, miraui_scripts compiles it in
 
-namespace celosia::resources::breaks {
+namespace mira::resources::breaks {
 	int last(std::string_view text, int line, int at); // the last place up to at where the line that begins at line can break, the next one starts there. line when it can't
 	void find(std::string_view paragraph, std::vector<unsigned char>& starts); // all of them: 1 for every byte a line can start at
 

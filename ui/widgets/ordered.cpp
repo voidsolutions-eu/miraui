@@ -6,7 +6,7 @@
 // list() given the rows themselves. each one can be dragged, and takes others over and under it: what's on its way is one of its rows, one
 // of another list's or anything else of that type. alt and the arrows move the one the keyboard is in
 
-using namespace celosia;
+using namespace mira;
 
 namespace {
     struct t_dragged { // the row that's on its way
@@ -207,7 +207,7 @@ namespace {
     };
 }
 
-bool celosia::widgets::list(const char* label, const t_rows& rows, const t_list_options& options) {
+bool mira::widgets::list(const char* label, const t_rows& rows, const t_list_options& options) {
     t_ordered order(rows, options);
     return lists::build(label, rows.size(rows.data), rows.fill, rows.data, options, &order);
 }

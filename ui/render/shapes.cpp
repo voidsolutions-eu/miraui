@@ -1,6 +1,6 @@
 #include "../ui.h"
 
-void celosia::render::arrow(t_drawlist* drawlist, t_vec2 center, float radius, t_rgba color, bool sideways) {
+void mira::render::arrow(t_drawlist* drawlist, t_vec2 center, float radius, t_rgba color, bool sideways) {
 	const t_vec2 tip(0.f, 0.75f), left(-0.866f, -0.75f), right(0.866f, -0.75f);
 	if (sideways)
 		drawlist->fill_triangle(center + t_vec2(tip.y, tip.x) * radius, center + t_vec2(left.y, -left.x) * radius, center + t_vec2(right.y, -right.x) * radius, color);
@@ -8,7 +8,7 @@ void celosia::render::arrow(t_drawlist* drawlist, t_vec2 center, float radius, t
 		drawlist->fill_triangle(center + tip * radius, center + left * radius, center + right * radius, color);
 }
 
-void celosia::render::check_mark(t_drawlist* drawlist, t_vec2 pos, float size, t_rgba color) {
+void mira::render::check_mark(t_drawlist* drawlist, t_vec2 pos, float size, t_rgba color) {
 	const float thickness = larger(size / 5.f, 1.f);
 	size -= thickness * 0.5f;
 	pos += t_vec2(thickness * 0.25f, thickness * 0.25f);
@@ -18,15 +18,15 @@ void celosia::render::check_mark(t_drawlist* drawlist, t_vec2 pos, float size, t
 	drawlist->polyline(line, count(line), color, thickness);
 }
 
-void celosia::render::cross(t_drawlist* drawlist, t_vec2 center, float size, t_rgba color) {
+void mira::render::cross(t_drawlist* drawlist, t_vec2 center, float size, t_rgba color) {
 	const float thickness = larger(size / 6.f, 1.f), half = (size - thickness) * 0.5f;
 	drawlist->line(center - t_vec2(half, half), center + t_vec2(half, half), color, thickness);
 	drawlist->line(center + t_vec2(half, -half), center + t_vec2(-half, half), color, thickness);
 }
 
-static celosia::t_rect around(t_vec2 center, float size, t_vec2 min, t_vec2 max) { return t_rect(whole(center + min * size), whole(center + max * size)); }
+static mira::t_rect around(t_vec2 center, float size, t_vec2 min, t_vec2 max) { return t_rect(whole(center + min * size), whole(center + max * size)); }
 
-void celosia::render::page(t_drawlist* drawlist, t_vec2 center, float size, t_rgba color) {
+void mira::render::page(t_drawlist* drawlist, t_vec2 center, float size, t_rgba color) {
 	const float line = larger(1.f, rounded(size * 0.08f));
 	const t_rect page = around(center, size, t_vec2(-0.34f, -0.46f), t_vec2(0.34f, 0.46f));
 	drawlist->rect(page.min, page.max, color, size * 0.12f, line);
@@ -36,14 +36,14 @@ void celosia::render::page(t_drawlist* drawlist, t_vec2 center, float size, t_rg
 	}
 }
 
-void celosia::render::folder(t_drawlist* drawlist, t_vec2 center, float size, t_rgba color) {
+void mira::render::folder(t_drawlist* drawlist, t_vec2 center, float size, t_rgba color) {
 	const t_rect tab = around(center, size, t_vec2(-0.48f, -0.4f), t_vec2(0.f, -0.2f)), body = around(center, size, t_vec2(-0.48f, -0.2f), t_vec2(0.48f, 0.4f));
 	drawlist->fill_rect(tab.min, tab.max, color, size * 0.12f, corners::top);
 	drawlist->fill_rect(body.min, body.max, color, size * 0.12f, corners::right | corners::bottom_left);
 }
 
-static celosia::t_rgba over(int grey, celosia::t_rgba color) { // color on an opaque grey
-	using namespace celosia;
+static mira::t_rgba over(int grey, mira::t_rgba color) { // color on an opaque grey
+	using namespace mira;
 	const float amount = (color >> 24) / 255.f;
 	return rgba(lerp(grey, (int)(color & 0xFF), amount), lerp(grey, (int)(color >> 8 & 0xFF), amount), lerp(grey, (int)(color >> 16 & 0xFF), amount));
 }
@@ -54,7 +54,7 @@ static float skip(float from, float to, float step) { // as many steps as there 
 	return fabsf(from) < 1e6f ? from + floorf((to - from) / step) * step : to; // from further away they can't be told apart
 }
 
-void celosia::render::checkered(t_drawlist* drawlist, const t_rect& rect, t_rgba color, float cell, float rounding) {
+void mira::render::checkered(t_drawlist* drawlist, const t_rect& rect, t_rgba color, float cell, float rounding) {
 	if (color >> 24 == 0xFF) {
 		drawlist->fill_rect(rect.min, rect.max, color, rounding);
 		return;

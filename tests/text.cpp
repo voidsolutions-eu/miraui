@@ -4,7 +4,7 @@
 // what a text box has besides typing: the menu of a right click, and the middle button that types what's selected on linux. typing itself
 // is in checks.cpp
 
-using namespace celosia;
+using namespace mira;
 using testing::check;
 using accessibility::e_role;
 

@@ -4,12 +4,12 @@
 #include <string_view>
 #include <vector>
 
-namespace celosia::widgets { struct t_file; }
+namespace mira::widgets { struct t_file; }
 
 // pictures that aren't compiled in: photos, what the user picked or dropped. widgets::picture() shows them, this is for drawing them
 // yourself. they're read, turned the right way up and made as small as they're shown on other threads, so a folder full of photos
 // neither stops the app nor fills its memory
-namespace celosia::resources::pictures {
+namespace mira::resources::pictures {
 	inline constexpr const char* endings = "png jpg jpeg gif bmp"; // what can be read, for widgets::takes_files() and dialog::open_file(). of a gif it's the first picture
 	struct t_from { // the path of a file in utf-8, or what's in it
 		t_from(std::string_view path) : path(path) {}

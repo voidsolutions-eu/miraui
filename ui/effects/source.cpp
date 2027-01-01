@@ -1,13 +1,13 @@
 #include "source.h"
 
-#ifdef CELOSUI_SHADER_RELOAD
+#ifdef MIRAUI_SHADER_RELOAD
 #include <algorithm>
 #include <charconv>
 #include <filesystem>
 #include <fstream>
 
-using namespace celosia;
-using namespace celosia::effects;
+using namespace mira;
+using namespace mira::effects;
 
 static bool in_name(char c) { return (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9') || c == '_'; }
 static bool is_space(char c) { return c == ' ' || c == '\t'; }
@@ -324,7 +324,7 @@ void t_reader::put_together() {
         fields += " float effect_gap" + std::to_string(gaps++) + ";";
     floats += memory ? sizeof(t_step_inputs) / sizeof(float) : 0;
     const std::string file = std::filesystem::path(out.files[0]).filename().string();
-    out.main = "// generated from " + file + " by celosui_add_shader()\n#define EFFECT_MAIN\n#define EFFECT_PARAMETERS" + fields + "\n";
+    out.main = "// generated from " + file + " by miraui_add_shader()\n#define EFFECT_MAIN\n#define EFFECT_PARAMETERS" + fields + "\n";
     if (of("outside"))
         out.main += "#define EFFECT_OUTSIDE\n";
     if (memory)
@@ -380,7 +380,7 @@ bool t_reader::read(const std::string& file) {
     return ok;
 }
 
-bool celosia::effects::read_source(const std::string& file, const t_source& built, t_source* out, t_mistake* mistake) {
+bool mira::effects::read_source(const std::string& file, const t_source& built, t_source* out, t_mistake* mistake) {
     return t_reader(built, *out, *mistake).read(file);
 }
 #endif

@@ -10,7 +10,7 @@
 
 // pictures out of files: what's read of them, and how they show. the files are in pictures/, all of the same picture
 
-using namespace celosia;
+using namespace mira;
 using testing::check;
 namespace pictures = resources::pictures;
 
@@ -34,7 +34,7 @@ template<class T> static void in_window(const T& items) {
 struct t_folder { // that's gone after the test
     std::string path;
     t_folder() {
-        const std::filesystem::path at = std::filesystem::temp_directory_path() / ("celosui_pictures_" + std::to_string(std::chrono::steady_clock::now().time_since_epoch().count()));
+        const std::filesystem::path at = std::filesystem::temp_directory_path() / ("miraui_pictures_" + std::to_string(std::chrono::steady_clock::now().time_since_epoch().count()));
         std::filesystem::create_directories(at);
         path = utf8_of(at);
     }

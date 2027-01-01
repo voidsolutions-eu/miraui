@@ -4,17 +4,17 @@
 // scrolling is smooth: the mouse wheel and dragging the scrollbar set where a surface scrolls to, begin_surface() eases
 // its scroll there. with a touchpad it goes along with the fingers
 
-using celosia::core::t_surface;
+using mira::core::t_surface;
 
-void celosia::window::begin(const char* name, t_vec2 pos, t_vec2 size) {
+void mira::window::begin(const char* name, t_vec2 pos, t_vec2 size) {
     core::begin_surface(hash(name), t_surface::window, pos, whole(size), t_vec2(0.f, 0.f));
 }
 
-void celosia::window::end() {
+void mira::window::end() {
     core::end_surface();
 }
 
-void celosia::scroll_area::begin(t_id id, t_vec2 size) {
+void mira::scroll_area::begin(t_id id, t_vec2 size) {
     t_surface* parent = core::surface();
     const t_id area_id = hash_of(id, parent->id);
     if (const t_surface* existing = core::find(area_id); existing && existing->frame == core::frame() && !core::measuring())
@@ -24,22 +24,22 @@ void celosia::scroll_area::begin(t_id id, t_vec2 size) {
     parent->cursor = area->pos;
 }
 
-void celosia::scroll_area::begin(const char* name, t_vec2 size) {
+void mira::scroll_area::begin(const char* name, t_vec2 size) {
     begin(core::id(name), size);
 }
 
-void celosia::scroll_area::end() {
+void mira::scroll_area::end() {
     const t_vec2 size = core::surface()->size;
     core::end_surface();
     core::layout(size);
 }
 
-float celosia::core::wheel_step(float room) {
+float mira::core::wheel_step(float room) {
     const float lines = 5.f * font_size();
     return (input::wheel_is_exact() ? lines : whole(smaller(lines, room * 0.67f))) * style::general::scroll_multiplier;
 }
 
-void celosia::core::scroll_by(t_surface* s, float notches) {
+void mira::core::scroll_by(t_surface* s, float notches) {
     const float step = wheel_step(s->inner.height()) * notches;
     if (input::wheel_is_exact()) {
         const double to = clamp(s->scroll_target - step, 0.0, s->scroll_max), by = to - s->scroll_target;
@@ -64,15 +64,15 @@ namespace {
 }
 static t_grabbed grabbed;
 
-static t_rect scrollbar_rect(const celosia::core::t_surface* s) { return t_rect(larger(s->pos.x, s->pos.x + s->size.x - celosia::style::scrollbar::width), s->inner.min.y, s->pos.x + s->size.x, s->inner.max.y); }
+static t_rect scrollbar_rect(const mira::core::t_surface* s) { return t_rect(larger(s->pos.x, s->pos.x + s->size.x - mira::style::scrollbar::width), s->inner.min.y, s->pos.x + s->size.x, s->inner.max.y); }
 static float scrollbar_shows(const t_rect& frame) { // it fades out while it's too short to grab
     if (frame.width() <= 0.f || frame.height() <= 0.f)
         return 0.f;
-    const float around = celosia::style::frame::size_padding.y * 2.f;
-    return frame.height() < celosia::core::font_size() + around ? saturate((frame.height() - celosia::core::font_size()) / around) : 1.f;
+    const float around = mira::style::frame::size_padding.y * 2.f;
+    return frame.height() < mira::core::font_size() + around ? saturate((frame.height() - mira::core::font_size()) / around) : 1.f;
 }
 
-void celosia::core::next_to_scrollbar(t_surface* s) {
+void mira::core::next_to_scrollbar(t_surface* s) {
     t_rect rect = scrollbar_rect(s);
     if (trial || scrollbar_shows(rect) < 1.f)
         return;
@@ -93,7 +93,7 @@ void celosia::core::next_to_scrollbar(t_surface* s) {
     }
 }
 
-void celosia::core::scrollbar(t_surface* s) {
+void mira::core::scrollbar(t_surface* s) {
     const t_rect frame = scrollbar_rect(s);
     const float alpha = scrollbar_shows(frame);
     if (alpha <= 0.f)
@@ -158,11 +158,11 @@ void celosia::core::scrollbar(t_surface* s) {
     drawlist->fill_rect(grab_rect.min, grab_rect.max, t_color(animations::set(animations::key("scrollbar_grab", s->id), grab, style::themes::active.color_speed)), style::scrollbar::rounding);
 }
 
-void celosia::popup::open(t_id id) {
+void mira::popup::open(t_id id) {
     core::open_popup(id);
 }
 
-bool celosia::popup::is_open(t_id id) {
+bool mira::popup::is_open(t_id id) {
     return core::popup_open(id);
 }
 
@@ -173,16 +173,16 @@ static t_vec2 fit_size(t_vec2 content, t_vec2 padding, float min_width, float ma
             size = whole(t_vec2(larger(size.x, min_width), smaller(size.y, max_height)));
         return larger(size, t_vec2(4.f, 4.f));
     };
-    const t_vec2 room = celosia::ui::display_size - t_vec2(celosia::style::general::popup_margin, celosia::style::general::popup_margin) * 2.f;
+    const t_vec2 room = mira::ui::display_size - t_vec2(mira::style::general::popup_margin, mira::style::general::popup_margin) * 2.f;
     t_vec2 size = clamp(content + padding * 2.f, t_vec2(4.f, 4.f), larger(t_vec2(4.f, 4.f), room));
     if (constrain(size).y - padding.y * 2.f < content.y) // it'll scroll, the scrollbar takes room next to the content
-        size.x += celosia::style::scrollbar::width;
+        size.x += mira::style::scrollbar::width;
     return constrain(size);
 }
 
 static t_vec2 place(const t_rect& anchor, t_vec2 size) { // under the anchor, above it when there's no room below, inside the window's edges
-    const float margin = celosia::style::general::popup_margin;
-    t_rect room = celosia::core::window_rect();
+    const float margin = mira::style::general::popup_margin;
+    t_rect room = mira::core::window_rect();
     room.expand(t_vec2(room.width() > margin * 2.f ? -margin : 0.f, room.height() > margin * 2.f ? -margin : 0.f));
     const t_vec2 tries[] = {
         t_vec2(anchor.min.x, anchor.max.y),                   // below, from the left edge
@@ -198,7 +198,7 @@ static t_vec2 place(const t_rect& anchor, t_vec2 size) { // under the anchor, ab
     return t_vec2(x, anchor.max.y + size.y <= room.max.y ? anchor.max.y : above >= room.min.y ? above : larger(room.max.y - size.y, room.min.y));
 }
 
-void celosia::popup::glass(t_surface* surface) { // frosted, over whatever is behind the popup, all the way to its edges
+void mira::popup::glass(t_surface* surface) { // frosted, over whatever is behind the popup, all the way to its edges
     t_drawlist* drawlist = &surface->drawlist;
     const t_vec2 min = surface->pos, max = surface->pos + surface->size;
     const float rounding = (float)style::general::rounding_popup;
@@ -209,14 +209,14 @@ void celosia::popup::glass(t_surface* surface) { // frosted, over whatever is be
     drawlist->pop_clip();
 }
 
-void celosia::popup::border(t_surface* surface) {
+void mira::popup::border(t_surface* surface) {
     const style::t_look::t_popup& look = style::themes::active.popup;
     surface->drawlist.rect(surface->pos, surface->pos + surface->size, look.border, (float)style::general::rounding_popup, larger(1.f, rounded(look.border_size * style::scale)));
 }
 
-t_vec2 celosia::popup::place(const t_rect& anchor, t_vec2 size) { return ::place(anchor, size); }
+t_vec2 mira::popup::place(const t_rect& anchor, t_vec2 size) { return ::place(anchor, size); }
 
-t_surface* celosia::popup::begin_floating(t_id id, t_vec2 pos, t_vec2 size, t_vec2 padding, bool under_mouse) {
+t_surface* mira::popup::begin_floating(t_id id, t_vec2 pos, t_vec2 size, t_vec2 padding, bool under_mouse) {
     t_surface* surface = core::begin_surface(id, t_surface::popup, pos, size, padding);
     surface->shown = true; // its size is known, there's no frame to wait for
     surface->floating = under_mouse;
@@ -224,7 +224,7 @@ t_surface* celosia::popup::begin_floating(t_id id, t_vec2 pos, t_vec2 size, t_ve
     return surface;
 }
 
-bool celosia::popup::begin_centered(t_id id, t_vec2 padding, float width) {
+bool mira::popup::begin_centered(t_id id, t_vec2 padding, float width) {
     if (!is_open(id))
         return false;
     const t_surface* existing = core::find(id);
@@ -235,7 +235,7 @@ bool celosia::popup::begin_centered(t_id id, t_vec2 padding, float width) {
     return true;
 }
 
-bool celosia::popup::begin(t_id id, const t_rect& anchor, t_vec2 padding, float min_width, float max_height) {
+bool mira::popup::begin(t_id id, const t_rect& anchor, t_vec2 padding, float min_width, float max_height) {
     if (!is_open(id))
         return false;
 
@@ -249,13 +249,13 @@ bool celosia::popup::begin(t_id id, const t_rect& anchor, t_vec2 padding, float 
     return true;
 }
 
-void celosia::popup::end() {
+void mira::popup::end() {
     core::end_surface();
     core::end_popup();
 }
 
-void celosia::popup::close_current() {
+void mira::popup::close_current() {
     core::close_popup();
 }
 
-static const celosia::ui::t_kept kept(grabbed);
+static const mira::ui::t_kept kept(grabbed);

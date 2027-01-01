@@ -3,7 +3,7 @@
 #include <vector>
 
 // what changed between two texts, line by line, and in lines that only changed a little the words that did. widgets::diff() shows it
-namespace celosia::code {
+namespace mira::code {
 	// these lines of the first text became these of the second one. what was only put in has none of the first one, what was only
 	// taken out none of the second one
 	struct t_change {

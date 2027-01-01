@@ -1,7 +1,7 @@
 #include "signup.h"
 #include <ui/testing/testing.h>
 
-using namespace celosia;
+using namespace mira;
 using testing::check;
 
 // tests the window in signup.cpp, without opening one. every t_app starts from nothing

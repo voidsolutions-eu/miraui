@@ -2,9 +2,9 @@
 
 // progress() and spinner(): something is being worked on. both move by ui::time, so they stand still in a test's fixed frame
 
-static float pulse() { return 0.65f + 0.35f * (float)cos(fmod(celosia::ui::time * 0.5, 1.0) * pi * 2.0); } // in place of moving, once in two seconds
+static float pulse() { return 0.65f + 0.35f * (float)cos(fmod(mira::ui::time * 0.5, 1.0) * pi * 2.0); } // in place of moving, once in two seconds
 
-void celosia::widgets::progress(const char* label, float amount) {
+void mira::widgets::progress(const char* label, float amount) {
     const style::t_look::t_progress& look = style::themes::active.progress;
     const t_vec2 inner = style::general::inner_spacing;
     const core::t_label name = core::label(label);
@@ -55,7 +55,7 @@ void celosia::widgets::progress(const char* label, float amount) {
         render::text::draw(drawlist, t_vec2(bar.max.x + inner.x, pos.y), look.text, label, name.end);
 }
 
-void celosia::render::spinner(t_drawlist* drawlist, t_vec2 center, float across, float alpha) {
+void mira::render::spinner(t_drawlist* drawlist, t_vec2 center, float across, float alpha) {
     const style::t_look::t_spinner& look = style::themes::active.spinner;
     const float thickness = look.thickness * style::scale, radius = (across - thickness) * 0.5f;
     const auto faded = [&](const style::t_tone& tone, float by) { t_vec4 color = tone.get(); color.w *= by; return t_color(color); };
@@ -70,7 +70,7 @@ void celosia::render::spinner(t_drawlist* drawlist, t_vec2 center, float across,
     drawlist->stroke(faded(look.arc, alpha), thickness);
 }
 
-void celosia::widgets::spinner(const char* label, float size) {
+void mira::widgets::spinner(const char* label, float size) {
     const style::t_look::t_spinner& look = style::themes::active.spinner;
     const t_vec2 inner = style::general::inner_spacing;
     const core::t_label name = core::label(label);

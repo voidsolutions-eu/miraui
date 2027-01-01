@@ -13,7 +13,7 @@ struct t_pool {
 static constexpr uint32_t pool_size = 64; // textures per pool
 
 struct t_shown { // an image that can be drawn
-    celosia_glfw::vulkan::t_image image;
+    mira_glfw::vulkan::t_image image;
     VkDescriptorSet set = VK_NULL_HANDLE;
     int bytes = 4;   // of a pixel
     size_t pool = 0; // the one in pools set is from
@@ -21,7 +21,7 @@ struct t_shown { // an image that can be drawn
 static std::unordered_map<VkDescriptorSet, t_shown> list;
 static std::vector<t_pool> pools;
 
-struct t_staging : celosia_glfw::vulkan::t_mapped { // where the pixels are written to
+struct t_staging : mira_glfw::vulkan::t_mapped { // where the pixels are written to
     VkDeviceSize used = 0;
     int unused = 0; // how many frames ago it was
 };
@@ -33,7 +33,7 @@ static VkDeviceSize staged = 0;      // in both and in the ones on their way
 
 static void release(t_shown& t) {
     if (t.set) {
-        vkFreeDescriptorSets(celosia_glfw::vulkan::device, pools[t.pool].pool, 1, &t.set);
+        vkFreeDescriptorSets(mira_glfw::vulkan::device, pools[t.pool].pool, 1, &t.set);
         pools[t.pool].used--;
     }
     t.image.destroy();
@@ -52,12 +52,12 @@ static bool create_set(t_shown& t) { // from a pool with room, or a new one
         info.poolSizeCount = 1;
         info.pPoolSizes = &size;
         t_pool pool;
-        if (vkCreateDescriptorPool(celosia_glfw::vulkan::device, &info, nullptr, &pool.pool) != VK_SUCCESS)
+        if (vkCreateDescriptorPool(mira_glfw::vulkan::device, &info, nullptr, &pool.pool) != VK_SUCCESS)
             return false;
         pools.push_back(pool);
     }
 
-    t.set = celosia_glfw::renderer::create_texture_set(pools[index].pool, t.image.view);
+    t.set = mira_glfw::renderer::create_texture_set(pools[index].pool, t.image.view);
     if (!t.set)
         return false;
     t.pool = index;
@@ -66,10 +66,10 @@ static bool create_set(t_shown& t) { // from a pool with room, or a new one
 }
 
 static void retire(const t_staging& s) { // it's full, the gpu still has to read it
-    celosia_glfw::vulkan::later([s] { spare.push_back(s); });
+    mira_glfw::vulkan::later([s] { spare.push_back(s); });
 }
 
-void celosia_glfw::textures::release_spare(int frames) {
+void mira_glfw::textures::release_spare(int frames) {
     std::erase_if(spare, [frames](t_staging& s) {
         if (++s.unused < frames)
             return false;
@@ -93,10 +93,10 @@ static bool take_staging(t_staging& s, VkDeviceSize size) {
     if (take_spare(s, size))
         return true;
     if (staged + size > most_staged && staged > 0) { // many images at once, before the first frame for example
-        celosia_glfw::vulkan::finish();
+        mira_glfw::vulkan::finish();
         if (take_spare(s, size))
             return true;
-        celosia_glfw::textures::release_spare(0);
+        mira_glfw::textures::release_spare(0);
     }
     if (!s.create(size, VK_BUFFER_USAGE_TRANSFER_SRC_BIT))
         return false;
@@ -130,7 +130,7 @@ static bool upload(const unsigned char* from, int bytes, int image_width, int x,
     t_staging to;
     if (!stage((VkDeviceSize)width * height * bytes, &to))
         return false;
-    const VkCommandBuffer commands = celosia_glfw::vulkan::before_frame();
+    const VkCommandBuffer commands = mira_glfw::vulkan::before_frame();
     if (!commands)
         return false;
     for (int row = 0; row < height; row++)
@@ -162,7 +162,7 @@ static bool upload(const unsigned char* from, int bytes, int image_width, int x,
     return true;
 }
 
-void celosia_glfw::textures::destroy() {
+void mira_glfw::textures::destroy() {
     for (auto& [set, t] : list)
         release(t);
     list.clear();
@@ -171,13 +171,13 @@ void celosia_glfw::textures::destroy() {
     release_spare(0);
     staged = 0;
     for (const t_pool& pool : pools)
-        vkDestroyDescriptorPool(celosia_glfw::vulkan::device, pool.pool, nullptr);
+        vkDestroyDescriptorPool(mira_glfw::vulkan::device, pool.pool, nullptr);
     pools.clear();
 }
 
 static void look_for_loss() { // something failed, was it because the device is gone
-    if (vkDeviceWaitIdle(celosia_glfw::vulkan::device) == VK_ERROR_DEVICE_LOST)
-        celosia_glfw::vulkan::check_result(VK_ERROR_DEVICE_LOST);
+    if (vkDeviceWaitIdle(mira_glfw::vulkan::device) == VK_ERROR_DEVICE_LOST)
+        mira_glfw::vulkan::check_result(VK_ERROR_DEVICE_LOST);
 }
 
 static VkDescriptorSet make(const unsigned char* pixels, int width, int height, int bytes) {
@@ -194,14 +194,14 @@ static VkDescriptorSet make(const unsigned char* pixels, int width, int height, 
     return t.set;
 }
 
-void* celosia::platform::make_texture(const unsigned char* pixels, int width, int height, int bytes) {
+void* mira::platform::make_texture(const unsigned char* pixels, int width, int height, int bytes) {
     const VkDescriptorSet set = make(pixels, width, height, bytes);
     if (!set)
         look_for_loss();
     return (void*)set;
 }
 
-bool celosia::platform::change_texture(void* native, const unsigned char* pixels, int image_width, int x, int y, int width, int height) {
+bool mira::platform::change_texture(void* native, const unsigned char* pixels, int image_width, int x, int y, int width, int height) {
     const auto it = list.find((VkDescriptorSet)native);
     if (it == list.end())
         return false;
@@ -211,10 +211,10 @@ bool celosia::platform::change_texture(void* native, const unsigned char* pixels
     return changed;
 }
 
-void celosia::platform::free_texture(void* native) {
+void mira::platform::free_texture(void* native) {
     const auto it = list.find((VkDescriptorSet)native);
     if (it == list.end())
         return;
-    celosia_glfw::vulkan::later([t = it->second]() mutable { release(t); }); // frames in flight may still be drawing it
+    mira_glfw::vulkan::later([t = it->second]() mutable { release(t); }); // frames in flight may still be drawing it
     list.erase(it);
 }

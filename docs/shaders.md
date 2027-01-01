@@ -1,5 +1,5 @@
 # Shaders
-A button, a text, a picture, the window: whatever CelosUI draws can be drawn by a shader. Each is one file, written once in HLSL and compiled for Direct3D 11 and Vulkan while the app is built.
+A button, a text, a picture, the window: whatever MiraUI draws can be drawn by a shader. Each is one file, written once in HLSL and compiled for Direct3D 11 and Vulkan while the app is built.
 
 ## A shader of your own
 It says what color a pixel is:
@@ -19,7 +19,7 @@ float4 effect_main(float2 uv, float2 pixel) // uv is 0 to 1 across the shape, pi
 ```
 one line of CMake, which takes several files too, or in Visual Studio the file added to the project:
 ```cmake
-celosui_add_shader(app shaders/plasma.hlsl)
+miraui_add_shader(app shaders/plasma.hlsl)
 ```
 and it can be drawn, or fill the widgets:
 ```cpp
@@ -156,16 +156,16 @@ float4 effect_main(float2 uv, float2 pixel)
 The one in the picture is `burn.hlsl` in `examples/shaders/shaders/`, `wave.hlsl` and `crumble.hlsl` are next to it. One with a [memory](#a-shader-with-a-memory) begins with an empty one each time.
 
 ## Changing a shader while the app runs
-Debug builds reload a shader. Save its file, or one it includes, while the app runs and the window shows the change. That goes for its parameters too, a new one or another default doesn't need a build, F12 has them all [to try out](tools.md#tools). Only the struct in C++ gets them with the next one. A mistake shows in the window with the line it's in, and the last version that worked stays. Release builds have nothing of this in them, and `-DCELOSUI_SHADER_RELOAD=OFF` turns it off for debug builds.
+Debug builds reload a shader. Save its file, or one it includes, while the app runs and the window shows the change. That goes for its parameters too, a new one or another default doesn't need a build, F12 has them all [to try out](tools.md#tools). Only the struct in C++ gets them with the next one. A mistake shows in the window with the line it's in, and the last version that worked stays. Release builds have nothing of this in them, and `-DMIRAUI_SHADER_RELOAD=OFF` turns it off for debug builds.
 
-`examples/shaders/` (`build/celos_shaders`) is a gallery to start from: light curtains as the background, buttons lit up by the mouse, one with a light running around it, stripes, a grid of dots, a light that slides over text, a picture under water, a glass lens, a picture pressed into glass, and fire, a wave and falling grains that lead from one theme to the other. The ones with a memory are on a page of their own: smoke that's a real fluid, water over widgets, a comet's tail and the game of life. `celosui_benchmark --shaders` lists what each shader costs the GPU.
+`examples/shaders/` (`build/mira_shaders`) is a gallery to start from: light curtains as the background, buttons lit up by the mouse, one with a light running around it, stripes, a grid of dots, a light that slides over text, a picture under water, a glass lens, a picture pressed into glass, and fire, a wave and falling grains that lead from one theme to the other. The ones with a memory are on a page of their own: smoke that's a real fluid, water over widgets, a comet's tail and the game of life. `miraui_benchmark --shaders` lists what each shader costs the GPU.
 
 ## The ones that are there
-What CelosUI draws its own look with, in `celosia::effects` (`ui/effects/effects.h`), for any draw list:
+What MiraUI draws its own look with, in `mira::effects` (`ui/effects/effects.h`), for any draw list:
 * `gradient`: two color gradient with exact rounded corners, optionally sliding back and forth (groupbox titles)
 * `glow`: soft glow around an item (the active tab, hovered buttons)
 * `blur`: frosted glass, blurs what was drawn before it and tints it (the combo and color picker popups, and the panels with the shader background). `style::window::glass_blur` is its radius there
 * `background`: blobs of color drifting over a base color, the window background when `style::window::background` is `shader`
 * `noise`: film grain that lightens and darkens pixels at random, static or changing 24 times a second. `style::window::noise` sets how strong it is over the window background, the panels and the combo popup (0 turns it off)
 
-A theme can turn each of them down or off, see [Your own look](look.md). They're in `ui/shaders/`, bring their own `main()` and share one set of constants (`effects::t_constants`). `celosui_add_shader(app file.hlsl OWN_MAIN)` takes such a file, in `cUI.vcxproj` it says what it uses, `<Uses>0</Uses>` or `<Uses>uses_backdrop</Uses>`.
+A theme can turn each of them down or off, see [Your own look](look.md). They're in `ui/shaders/`, bring their own `main()` and share one set of constants (`effects::t_constants`). `miraui_add_shader(app file.hlsl OWN_MAIN)` takes such a file, in `miraUI.vcxproj` it says what it uses, `<Uses>0</Uses>` or `<Uses>uses_backdrop</Uses>`.

@@ -18,7 +18,7 @@ It's read on other threads and fades in when it's there. Photos are the right wa
 * **In your own drawing:** `resources::pictures::get(path, size).texture` works with any draw list and in shaders. It says how large the picture is too, and one that's asked for before it's needed is there when it is.
 * **In a test** they're there in the first frame.
 
-An app that shows none doesn't have any of this in its executable. `examples/pictures/` (`build/celos_pictures ~/Pictures`) shows a folder and one of its pictures large, in 90 lines.
+An app that shows none doesn't have any of this in its executable. `examples/pictures/` (`build/mira_pictures ~/Pictures`) shows a folder and one of its pictures large, in 90 lines.
 
 ## Images in the executable
 They're PNGs, decoded with [stb_image](https://github.com/nothings/stb) (`external/stb/`, built for PNG only and without file access) by `resources::images::add(name, data, size)` on another thread. Added before `platform::create()`, they're decoded while the window is made. `widgets::image(name, size, rounding)` draws one as an item, `resources::images::get(name).texture` is for a draw list's `image()`.

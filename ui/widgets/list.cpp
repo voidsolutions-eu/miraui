@@ -9,9 +9,9 @@
 // takes up can turn out different once it's built, then the surface scrolls by the difference and what's on screen stays put.
 // with a width there are several next to each other in each row
 
-using celosia::lists::t_heights;
-using celosia::lists::t_built;
-using celosia::lists::t_list;
+using mira::lists::t_heights;
+using mira::lists::t_built;
+using mira::lists::t_list;
 
 t_heights::t_node t_heights::up_to(int row) const {
     t_node total;
@@ -91,7 +91,7 @@ void t_list::count(int rows) {
 
 static std::unordered_map<t_id, t_list> all_lists;
 
-bool celosia::lists::build(const char* label, int all, void (*fill)(void* data, int index), void* data, const widgets::t_list_options& options, t_order* order) {
+bool mira::lists::build(const char* label, int all, void (*fill)(void* data, int index), void* data, const widgets::t_list_options& options, t_order* order) {
     const bool cells = options.min_width > 0.f; // there are several in each row
     const layout::t_columns columns = cells ? layout::columns(options.min_width) : layout::t_columns{ 1, 0.f, style::general::spacing.y };
     all = larger(all, 0);
@@ -284,8 +284,8 @@ bool celosia::lists::build(const char* label, int all, void (*fill)(void* data, 
     return changed;
 }
 
-void celosia::widgets::list(const char* label, int count, void (*row)(void* data, int index), void* data, const t_list_options& options) {
+void mira::widgets::list(const char* label, int count, void (*row)(void* data, int index), void* data, const t_list_options& options) {
     lists::build(label, count, row, data, options, nullptr);
 }
 
-static const celosia::ui::t_kept kept(all_lists);
+static const mira::ui::t_kept kept(all_lists);

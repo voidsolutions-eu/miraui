@@ -4,11 +4,11 @@
 // owns a selection of x11's, and is told of a window that it takes into its own. a thread with a connection of its own looks after
 // that one, it's asked for its picture whenever the panel feels like it
 
-using namespace celosia;
+using namespace mira;
 
 #ifdef _WIN32
-void celosia_glfw::tray::dock(const t_look&) {}
-void celosia_glfw::tray::undock() {}
+void mira_glfw::tray::dock(const t_look&) {}
+void mira_glfw::tray::undock() {}
 #else
 #include "listener_x11.h"
 #define GLFW_EXPOSE_NATIVE_X11
@@ -20,12 +20,12 @@ void celosia_glfw::tray::undock() {}
 #include <mutex>
 #include <optional>
 
-using celosia_glfw::tray::t_look;
+using mira_glfw::tray::t_look;
 using t_clock = std::chrono::steady_clock;
 
 static std::mutex& guard = *new std::mutex; // of the next ones
 static t_look& wanted = *new t_look;
-static std::unique_ptr<celosia_glfw::x11::t_listener>& listener = *new std::unique_ptr<celosia_glfw::x11::t_listener>;
+static std::unique_ptr<mira_glfw::x11::t_listener>& listener = *new std::unique_ptr<mira_glfw::x11::t_listener>;
 
 namespace {
     class t_dock { // all of it is for the listener's thread
@@ -96,7 +96,7 @@ int t_dock::hears(XEvent* event) {
         return (int)left;
     came.reset();
     tells = true;
-    ui::call([at = place()] { celosia_glfw::tray::open_tip(at); });
+    ui::call([at = place()] { mira_glfw::tray::open_tip(at); });
     return -1;
 }
 
@@ -168,7 +168,7 @@ void t_dock::leave() {
     }
     window = panel = colormap = None;
     if (std::exchange(embedded, false))
-        celosia_glfw::tray::docked(false);
+        mira_glfw::tray::docked(false);
     XFlush(display);
 }
 
@@ -188,7 +188,7 @@ void t_dock::take(XEvent& event) {
         if (depth != 32 && XGetWindowAttributes(display, now, &its) && its.depth == depth)
             XSetWindowBackgroundPixmap(display, window, ParentRelative); // the panel's goes on behind the icon
         embedded = true;
-        celosia_glfw::tray::docked(true);
+        mira_glfw::tray::docked(true);
         paint();
         break;
     }
@@ -228,17 +228,17 @@ void t_dock::ask_for_room() { // as wide as the panel is high. some give it as m
 void t_dock::hide_tip() {
     came.reset();
     if (std::exchange(tells, false))
-        ui::call([] { celosia_glfw::tray::close_tip(); });
+        ui::call([] { mira_glfw::tray::close_tip(); });
 }
 
 void t_dock::take_click(const XButtonEvent& click) {
     if ((click.button != Button1 && click.button != Button3) || click.x < 0 || click.y < 0 || click.x >= width || click.y >= height)
         return;
-    celosia_glfw::tray::clicked_with("_TIME" + std::to_string(click.time));
+    mira_glfw::tray::clicked_with("_TIME" + std::to_string(click.time));
     if (click.button == Button1)
         platform::tray_clicked();
     else
-        ui::call([at = place()] { celosia_glfw::tray::open_menu(at); });
+        ui::call([at = place()] { mira_glfw::tray::open_menu(at); });
 }
 
 t_rect t_dock::place() const {
@@ -296,7 +296,7 @@ void t_dock::paint() {
     XDestroyImage(to);
 }
 
-void celosia_glfw::tray::dock(const t_look& look) {
+void mira_glfw::tray::dock(const t_look& look) {
     const std::lock_guard lock(guard);
     if (wanted == look)
         return;
@@ -304,15 +304,15 @@ void celosia_glfw::tray::dock(const t_look& look) {
     if (listener)
         listener->poke();
     else if (look)
-        listener = std::make_unique<celosia_glfw::x11::t_listener>([dock = std::shared_ptr<t_dock>()](Display* display, XEvent* event) mutable {
+        listener = std::make_unique<mira_glfw::x11::t_listener>([dock = std::shared_ptr<t_dock>()](Display* display, XEvent* event) mutable {
             if (!dock)
                 dock = std::make_shared<t_dock>(display);
             return dock->hears(event);
         });
 }
 
-void celosia_glfw::tray::undock() {
-    std::unique_ptr<celosia_glfw::x11::t_listener> ends;
+void mira_glfw::tray::undock() {
+    std::unique_ptr<mira_glfw::x11::t_listener> ends;
     {
         const std::lock_guard lock(guard);
         wanted = nullptr;

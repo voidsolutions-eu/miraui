@@ -1,7 +1,7 @@
 #include "signup.h"
 #include <ui/ui.h>
 
-using namespace celosia;
+using namespace mira;
 
 // what's typed is kept in variables::config, so every test starts with an empty form
 void signup() {

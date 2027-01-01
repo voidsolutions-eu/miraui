@@ -7,7 +7,7 @@
 // small values by their ids, for what every widget looks up in every frame. an id is as good as a random number already, so its
 // lowest bits say where its value is, or it's in one of the places after that when that one was taken
 
-namespace celosia {
+namespace mira {
 	template<class T> struct t_by_id {
 		T* find(t_id id) { // null when there's none. good until the next one is added
 			if (ids.empty())

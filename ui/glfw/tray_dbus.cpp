@@ -7,8 +7,8 @@
 // what it looks like and what's done with it is a StatusNotifierItem, and its menu a com.canonical.dbusmenu, which the desktop draws.
 // panels that only know the older way get it by x11, see tray_x11.cpp
 
-using namespace celosia;
-using namespace celosia_glfw::dbus;
+using namespace mira;
+using namespace mira_glfw::dbus;
 
 static const char* const watcher = "org.kde.StatusNotifierWatcher", * const watcher_path = "/StatusNotifierWatcher";
 static const char* const item = "org.kde.StatusNotifierItem", * const item_path = "/StatusNotifierItem";
@@ -185,7 +185,7 @@ static void refuse(const t_message& call, const char* why) {
         bus.send(answer_to(call, why));
 }
 
-void celosia_glfw::tray::clicked_with(std::string token) {
+void mira_glfw::tray::clicked_with(std::string token) {
     ui::call([token = std::move(token)] { x11::user_asked(token); });
 }
 
@@ -202,7 +202,7 @@ static void menu_event(t_reader& in, const std::vector<menu::t_entry>& entries) 
     const auto one = std::find_if(entries.begin(), entries.end(), [number](const menu::t_entry& entry) { return number_of(entry) == number; });
     if (one == entries.end() || !one->enabled || one->line || one->opens)
         return;
-    celosia_glfw::tray::clicked_with(time ? "_TIME" + std::to_string(time) : "");
+    mira_glfw::tray::clicked_with(time ? "_TIME" + std::to_string(time) : "");
     platform::tray_picked(one->id);
 }
 
@@ -298,12 +298,12 @@ static void take_call(const t_message& call) {
     else if (in_menu)
         take_menu_call(call, *of);
     else if (call.member == "Activate") {
-        celosia_glfw::tray::clicked_with("");
+        mira_glfw::tray::clicked_with("");
         platform::tray_clicked();
         send_answer(call, "", out);
     }
     else if (call.member == "ProvideXdgActivationToken") { // the click comes right after it
-        celosia_glfw::tray::clicked_with(std::string(in.text()));
+        mira_glfw::tray::clicked_with(std::string(in.text()));
         send_answer(call, "", out);
     }
     else if (call.member == "ContextMenu" || call.member == "SecondaryActivate" || call.member == "Scroll")
@@ -315,11 +315,11 @@ static void take_call(const t_message& call) {
 static void has_it(bool now) { // with the guard. the panel does
     shows = now;
     docks = !now;
-    celosia_glfw::tray::dock(now ? nullptr : look);
+    mira_glfw::tray::dock(now ? nullptr : look);
     platform::tray_there(shows || in_older);
 }
 
-void celosia_glfw::tray::docked(bool now) {
+void mira_glfw::tray::docked(bool now) {
     const std::lock_guard lock(guard);
     in_older = now;
     platform::tray_there(shows || in_older);
@@ -380,7 +380,7 @@ static void tell(const char* path, const char* interface, const char* member, co
 
 static void end() {
     bus.close(); // the panel hears of it
-    celosia_glfw::tray::undock();
+    mira_glfw::tray::undock();
     const std::lock_guard lock(guard);
     look = nullptr;
     known = shows = docks = in_older = false;
@@ -388,7 +388,7 @@ static void end() {
     platform::tray_there(false);
 }
 
-void celosia::platform::show_tray(const std::shared_ptr<const t_tray_look>& now) {
+void mira::platform::show_tray(const std::shared_ptr<const t_tray_look>& now) {
     if (!now)
         return end();
     std::unique_lock lock(guard);
@@ -396,7 +396,7 @@ void celosia::platform::show_tray(const std::shared_ptr<const t_tray_look>& now)
     const bool heard = known || registering;
     version++;
     if (docks)
-        celosia_glfw::tray::dock(now);
+        mira_glfw::tray::dock(now);
     lock.unlock();
     if (!before) {
         at_end(end);

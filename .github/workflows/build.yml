@@ -25,10 +25,10 @@ jobs:
       - run: |
           sudo apt-get update
           sudo apt-get install -y ninja-build libx11-dev libxrandr-dev libxinerama-dev libxcursor-dev libxi-dev glslang-tools mesa-vulkan-drivers vulkan-validationlayers xvfb openbox mutter xdotool xserver-xorg-core xserver-xorg-video-dummy
-      - run: cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=${{ matrix.config }} -DCELOSUI_WINDOW_TESTS=ON ${{ matrix.config == 'Debug' && '"-DCELOSUI_SCRIPTS=Arabic;Hebrew;Devanagari;Thai;Lao;Khmer;Myanmar"' || '-DCELOSUI_COMPARE=ON' }}
+      - run: cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=${{ matrix.config }} -DMIRAUI_WINDOW_TESTS=ON ${{ matrix.config == 'Debug' && '"-DMIRAUI_SCRIPTS=Arabic;Hebrew;Devanagari;Thai;Lao;Khmer;Myanmar"' || '-DMIRAUI_COMPARE=ON' }}
       - run: cmake --build build
       - run: ctest --test-dir build -C ${{ matrix.config }} --output-on-failure --timeout 600 -E window # draws off-screen with mesa's software vulkan driver
-      - run: | # in openbox celosui moves and resizes the window, gnome's mutter does it itself
+      - run: | # in openbox miraui moves and resizes the window, gnome's mutter does it itself
           Xvfb :9 -screen 0 1280x800x24 -noreset &
           Xvfb :10 -screen 0 1280x800x24 -noreset &
           sleep 2
@@ -38,7 +38,7 @@ jobs:
           DISPLAY=:9 ctest --test-dir build -C ${{ matrix.config }} -V -R window
           DISPLAY=:10 ctest --test-dir build -C ${{ matrix.config }} -V -R window
       - if: matrix.config == 'Release'
-        run: build/celosui_benchmark --cpu && DISPLAY=:9 build/celosui_benchmark --start && build/celosui_compare
+        run: build/miraui_benchmark --cpu && DISPLAY=:9 build/miraui_benchmark --start && build/miraui_compare
 
   windows:
     runs-on: windows-2022
@@ -48,13 +48,13 @@ jobs:
         config: [Debug, Release]
     steps:
       - uses: actions/checkout@v4
-      - run: cmake -S . -B build -DCELOSUI_WINDOW_TESTS=ON ${{ matrix.config == 'Debug' && '"-DCELOSUI_SCRIPTS=Arabic;Hebrew;Devanagari;Thai;Lao;Khmer;Myanmar"' || '' }}
+      - run: cmake -S . -B build -DMIRAUI_WINDOW_TESTS=ON ${{ matrix.config == 'Debug' && '"-DMIRAUI_SCRIPTS=Arabic;Hebrew;Devanagari;Thai;Lao;Khmer;Myanmar"' || '' }}
       - run: cmake --build build --config ${{ matrix.config }} --parallel
       - run: ctest --test-dir build -C ${{ matrix.config }} --output-on-failure --timeout 600 -E window
       - run: ctest --test-dir build -C ${{ matrix.config }} --timeout 600 -V -R window
       - if: matrix.config == 'Release'
         shell: bash
-        run: build/Release/celosui_benchmark --cpu && build/Release/celosui_benchmark --start
+        run: build/Release/miraui_benchmark --cpu && build/Release/miraui_benchmark --start
 
   glfw-on-windows: # only whether it builds, github's windows has no driver for vulkan
     runs-on: ubuntu-24.04
@@ -63,7 +63,7 @@ jobs:
       - run: |
           sudo apt-get update
           sudo apt-get install -y ninja-build g++-mingw-w64-x86-64-posix glslang-tools
-      - run: cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DCELOSUI_PLATFORM=glfw -DCMAKE_SYSTEM_NAME=Windows -DCMAKE_C_COMPILER=x86_64-w64-mingw32-gcc-posix -DCMAKE_CXX_COMPILER=x86_64-w64-mingw32-g++-posix
+      - run: cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DMIRAUI_PLATFORM=glfw -DCMAKE_SYSTEM_NAME=Windows -DCMAKE_C_COMPILER=x86_64-w64-mingw32-gcc-posix -DCMAKE_CXX_COMPILER=x86_64-w64-mingw32-g++-posix
       - run: cmake --build build
 
   visual-studio:
@@ -78,17 +78,17 @@ jobs:
       - shell: bash # a shader of an app's own only has to be in the project, here it fills the demo's window
         run: |
           cp examples/shaders/shaders/aurora.hlsl .
-          sed -i 's|^ *<FxCompile Include="ui.shaders.noise.hlsl">|    <FxCompile Include="aurora.hlsl" />\n&|' cUI.vcxproj
-          sed -i 's|^#include "demo.h"|&\n#include <shaders/aurora.h>|; s|^    demo::images();|    celosia::style::fills::window = celosia::shaders::aurora{};\n&|' examples/demo/main.cpp
+          sed -i 's|^ *<FxCompile Include="ui.shaders.noise.hlsl">|    <FxCompile Include="aurora.hlsl" />\n&|' miraUI.vcxproj
+          sed -i 's|^#include "demo.h"|&\n#include <shaders/aurora.h>|; s|^    demo::images();|    mira::style::fills::window = mira::shaders::aurora{};\n&|' examples/demo/main.cpp
           git diff
-      - run: msbuild cUI.sln /p:Configuration=${{ matrix.config }} /p:Platform=x64 /m
+      - run: msbuild miraUI.sln /p:Configuration=${{ matrix.config }} /p:Platform=x64 /m
       - if: matrix.config == 'Debug'
         shell: bash # it's compiled again when it's saved while the demo runs
         run: |
-          output/cUI.exe 2> printed.txt &
+          output/miraUI.exe 2> printed.txt &
           sleep 10
           sed -i 's/uv.x \* (2.0/uv.x * (3.0/' aurora.hlsl
           for try in $(seq 40); do grep -q "reloaded aurora" printed.txt && break; sleep 0.5; done
           cat printed.txt
           grep -q "reloaded aurora" printed.txt
-          taskkill //F //IM cUI.exe
+          taskkill //F //IM miraUI.exe

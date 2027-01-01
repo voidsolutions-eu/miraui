@@ -16,9 +16,9 @@ for (const std::string& path : dialog::picked("drawing"))
 ```
 It goes by a name of yours, so it can be opened from anywhere, also from inside a menu, and each name starts in the folder where it was the last time. `dialog::open_folder()` picks a folder. Paths are UTF-8 like all text, on Windows too: `path_of(path)` in `ui/system/paths.h` is what C++ opens, `utf8_of()` goes the other way, and `read_file(path, &text)` reads all of one. `platform::show_in_folder(path)` shows one in the file manager, for what was just saved, and `platform::open_path(path)` opens it with the program the user has for it. On Linux it's the desktop's portal that shows the window, over D-Bus. That's the one that's there for sandboxed programs as well, and GTK or Qt aren't needed for it.
 
-Where there's no portal, as with many small window managers, or when it doesn't answer, CelosUI's own window comes up in place of it, and the app doesn't notice the difference:
+Where there's no portal, as with many small window managers, or when it doesn't answer, MiraUI's own window comes up in place of it, and the app doesn't notice the difference:
 
-![celosui's own window to pick files in](../assets/preview_files.png)
+![miraui's own window to pick files in](../assets/preview_files.png)
 
 It has the look of the app (`files` in the theme), the folders and drives that the desktop knows, and it reads folders in the background. Typing finds something in the folder or goes to a path, the arrows and enter pick and open, backspace goes up and Ctrl+H shows hidden files. `dialog::own_file_window = true` always takes it, on Windows too, and `dialog::words` has its words for another language. In a test there's no window, `app.pick("pictures", { path })` is the user.
 
@@ -75,7 +75,7 @@ const bool clicked = platform::tray({ .tip = "42 messages", .keeps_running = tru
 });
 if (clicked) platform::show();
 ```
-The system draws the menu, so it looks like those of the other icons there, and gets to know only what changed. The bars of small Linux window managers, i3's, polybar or tint2, only have a place for the icon. There the menu and the tip are drawn by CelosUI, in the look of the app. It's the app's icon, or one of your own with `.icon`: a `platform::t_icon` that stays where it is, another one shows as soon as it's given. `.keeps_running` makes the user closing the window only hide it. The app then ends with `platform::close()` in the menu, or when Windows shuts down.
+The system draws the menu, so it looks like those of the other icons there, and gets to know only what changed. The bars of small Linux window managers, i3's, polybar or tint2, only have a place for the icon. There the menu and the tip are drawn by MiraUI, in the look of the app. It's the app's icon, or one of your own with `.icon`: a `platform::t_icon` that stays where it is, another one shows as soon as it's given. `.keeps_running` makes the user closing the window only hide it. The app then ends with `platform::close()` in the menu, or when Windows shuts down.
 
 Some desktops open the menu with the left mouse button too, so what a click does should be in it. And some have no place for icons, GNOME without an extension for example: `platform::has_tray()` says whether it shows, and closing the window closes it as usual there. In a test, `app.tray()` has the icon and what's in the menu, and `app.click_tray()`, `app.pick_in_tray("Quit")` and `app.close()` are the user.
 

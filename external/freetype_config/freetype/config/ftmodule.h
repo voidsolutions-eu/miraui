@@ -1,7 +1,7 @@
 /*
- * The FreeType modules CelosUI compiles, in place of FreeType's own ftmodule.h which registers every module.
+ * The FreeType modules MiraUI compiles, in place of FreeType's own ftmodule.h which registers every module.
  * This directory comes before FreeType's include/ on the include path, so <freetype/config/ftmodule.h> finds this file.
- * The sources compiled for each module are listed in CMakeLists.txt and cUI.vcxproj: TrueType and CFF/OpenType fonts,
+ * The sources compiled for each module are listed in CMakeLists.txt and miraUI.vcxproj: TrueType and CFF/OpenType fonts,
  * the auto hinter and the anti-aliasing rasterizer.
  */
 

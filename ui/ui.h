@@ -47,7 +47,7 @@
 #include "tools/tools.h"
 #include "old_names.h"
 
-namespace celosia {
+namespace mira {
 	// values by their names. looking one up with text that isn't a std::string, a literal or a widget's label, doesn't make one
 	struct t_name_hash {
 		using is_transparent = void;
@@ -260,7 +260,7 @@ namespace celosia {
 		// for begin(), end(), poll() and the platform
 		void show(bool draw = true);     // draw false only looks whether it changed
 		void follow_title();             // tells the system when variables::title changed, show() does it every frame
-		void after_frames(void (*f)());  // f is called after every frame that was built, by parts of celosui that an app may not have
+		void after_frames(void (*f)());  // f is called after every frame that was built, by parts of miraui that an app may not have
 		inline thread_local bool its_thread = false; // this is the one that frames are built on
 		float wait_time();               // how long it may wait for an event, 0 for not at all
 		float due_in(float frame_time, bool came); // seconds until the next frame should be built, came: something came in for the window. one that wasn't drawn takes as long as the display's
@@ -303,7 +303,7 @@ namespace celosia {
 		void add_fingers(float notches, float to_side = 0.f); // the same on a touchpad, small parts of a notch: what's scrolled goes along with the fingers, a wheel's steps are eased
 		void add_fingers_up(float notches, float to_side = 0.f); // they were lifted while they moved that many notches a second. it goes on by itself then and gets slower
 		void add_wheel_or_fingers(float notches, float to_side = 0.f, float of_fingers = 0.65f); // where nobody says which it was. a wheel turns by whole notches, a fine one by an 8th, a 10th or a 12th. of_fingers: how many of ours one of a touchpad's is, windows means about 100 pixels with it
-		void add_key(int key, bool down); // celosia::keys code, a key held down comes again as it repeats
+		void add_key(int key, bool down); // mira::keys code, a key held down comes again as it repeats
 		void add_char(unsigned int character); // typed, a unicode code point. with the keyboard's layout and dead keys worked out already
 		void add_composition(const std::string& text, int cursor, int marked_from = 0, int marked_to = 0); // what an input method is putting together (utf-8, the cursor in bytes), it isn't typed until it arrives by add_char(). empty when there's nothing. marked is the part of a sentence that something is picked for
 		void add_focus(bool focused);     // losing it lets go of the keys and buttons, without them counting as released
@@ -334,7 +334,7 @@ namespace celosia {
 
 		// what was typed this frame, keys and characters in the order they came, for something that edits text
 		struct t_typed {
-			int key;                // celosia::keys code, 0 for a character
+			int key;                // mira::keys code, 0 for a character
 			unsigned int character; // unicode code point, 0 for a key
 			bool control, shift, alt, super = false; // held while it was pressed
 		};
@@ -379,7 +379,7 @@ namespace celosia {
 	namespace platform { // one implementation per backend: win32/ (Win32 + D3D11) and glfw/ (GLFW + Vulkan). it's about the window that's being drawn
 		inline constexpr t_vec2 in_the_middle = { FLT_MAX, FLT_MAX }; // of the screen the mouse is on, so where the user started the app
 		bool create(const char* title, t_vec2 pos, t_vec2 size); // window, device and renderer. size is at scale 1, it becomes ui::size times style::scale (the window and the layout), see style::set_scale(). it's on the screen from its first frame on
-		bool create_offscreen(t_vec2 size); // the same without a window, for tests and benchmarks: frames are drawn into an image that capture() reads. there's no input but what's added to celosia::input
+		bool create_offscreen(t_vec2 size); // the same without a window, for tests and benchmarks: frames are drawn into an image that capture() reads. there's no input but what's added to mira::input
 		bool resize_offscreen(t_vec2 size); // the one that's drawn, false when that's not possible
 		bool poll();         // handles the windows' events and waits for them, see windows.cpp. false once the window has been closed
 		void new_frame();
@@ -399,7 +399,7 @@ namespace celosia {
 		inline t_frame_stats frame_stats;
 		inline std::string gpu_name; // the graphics card frames are drawn by, once there's a device
 
-		bool key_held(int key);  // celosia::keys code, works while the window isn't focused where the platform allows it
+		bool key_held(int key);  // mira::keys code, works while the window isn't focused where the platform allows it
 		int key_with(unsigned int sign, bool* shift); // see shortcuts, for the user's keyboard
 		unsigned int sign_on(int key);
 		t_vec2 cursor_pos();     // screen coordinates
@@ -458,7 +458,7 @@ namespace celosia {
 		std::vector<uint32_t> preview_corners(const t_preview& preview, int* corner); // for the platform to draw it with: its corners and a pixel between them, 2 * corner + 1 wide and high, 0xAARRGGBB multiplied by the alpha
 
 		void* native_window(); // the HWND, or x11's Window. null off-screen
-		// windows only: every message the app's windows get, before celosui handles it. for hotkeys, the tray and the like. true when
+		// windows only: every message the app's windows get, before miraui handles it. for hotkeys, the tray and the like. true when
 		// it's handled, result is what windows gets back then. windows::is_first() says whether it's for the window from create()
 		inline std::function<bool(unsigned int message, uintptr_t w_param, intptr_t l_param, intptr_t& result)> on_message;
 
@@ -531,7 +531,7 @@ namespace celosia {
 		bool open_window(const char* title, t_vec2 pos, t_vec2 size, float zoom, bool apart, ui::t_state* state); // another one, for that state, which is the one being worked with. see windows::t_options. off-screen it's another image
 		void close_window();        // what open_window() made
 		void set_shown(bool shown); // for hide() and show(), of the one that's worked with. it comes back along with its next frame, in front
-		void at_end(void (*f)());   // destroy() calls it, for parts of celosui that an app may not have
+		void at_end(void (*f)());   // destroy() calls it, for parts of miraui that an app may not have
 		void end_parts();
 		void set_title(const char* title); // the system's name for it, see variables::title
 

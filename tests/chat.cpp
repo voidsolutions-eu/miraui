@@ -4,7 +4,7 @@
 // what's around the texts of a chat: rows that open (widgets::fold()), cards and questions (widgets::ask()). the texts are in
 // markdown.cpp and code.cpp, the box that's written into is in checks.cpp
 
-using namespace celosia;
+using namespace mira;
 using testing::check;
 
 static bool from_the_right = false;

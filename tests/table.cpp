@@ -5,7 +5,7 @@
 
 // widgets::table(): what's in it, picking rows, the keys, what it's sorted by and searched for, and what the user makes of its columns
 
-using namespace celosia;
+using namespace mira;
 using accessibility::e_role;
 using testing::check;
 

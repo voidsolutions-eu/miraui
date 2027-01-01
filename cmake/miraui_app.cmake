@@ -1,5 +1,5 @@
-# an app: a program with CelosUI in it, and what the system shows of it
-#   celosui_app(<target> <sources>...
+# an app: a program with MiraUI in it, and what the system shows of it
+#   miraui_app(<target> <sources>...
 #       [NAME "My notes"]          what people read. without one it's the target's name, like the ID
 #       [ID com.example.notes]     which app it is, for the system. it stays the same in all versions
 #       [VERSION 1.2.0]            the project's without one
@@ -15,7 +15,7 @@
 # on windows all of that is in the .exe, along with a manifest: text is utf-8 there too, also what main() gets, and paths can be long.
 # only debug builds open a console. on linux `cmake --install <build>` puts the app into the menus, with --prefix ~/.local just the user's
 
-function(celosui_quoted out text) # for a string in c++, where letters outside of ascii depend on what the compiler takes the file for
+function(miraui_quoted out text) # for a string in c++, where letters outside of ascii depend on what the compiler takes the file for
     if(NOT text MATCHES "^[A-Za-z0-9 ,.:/_+-]*$")
         string(HEX "${text}" text)
         string(REGEX REPLACE "(..)" "\\\\x\\1" text "${text}")
@@ -24,12 +24,12 @@ function(celosui_quoted out text) # for a string in c++, where letters outside o
 endfunction()
 
 # the icon in the sizes that windows or the desktops of linux want, as <made>/app.ico or <made>/<size>.png. sizes has those there are
-function(celosui_make_icons target icon made sizes)
+function(miraui_make_icons target icon made sizes)
     get_filename_component(icon ${icon} ABSOLUTE)
     set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS ${icon})
     file(READ ${icon} start LIMIT 24 HEX)
     if(NOT start MATCHES "^89504e470d0a1a0a0000000d49484452(........)(........)$")
-        message(FATAL_ERROR "celosui_app(${target}): ${icon} isn't a png")
+        message(FATAL_ERROR "miraui_app(${target}): ${icon} isn't a png")
     endif()
     math(EXPR largest "0x${CMAKE_MATCH_1}")
     math(EXPR height "0x${CMAKE_MATCH_2}")
@@ -50,7 +50,7 @@ function(celosui_make_icons target icon made sizes)
     endforeach()
 
     if(CMAKE_CROSSCOMPILING AND NOT CMAKE_CROSSCOMPILING_EMULATOR)
-        message(STATUS "celosui_app(${target}): the icon's sizes are made by a program that's built with the app, which needs CMAKE_CROSSCOMPILING_EMULATOR here")
+        message(STATUS "miraui_app(${target}): the icon's sizes are made by a program that's built with the app, which needs CMAKE_CROSSCOMPILING_EMULATOR here")
         if(WIN32 OR NOT largest IN_LIST made_sizes)
             set(made_sizes "")
         else()
@@ -58,17 +58,17 @@ function(celosui_make_icons target icon made sizes)
             configure_file(${icon} ${made}/${largest}.png COPYONLY)
         endif()
     elseif(WIN32)
-        add_custom_command(OUTPUT ${made}/app.ico COMMAND celosui_icons ${icon} ${made}/app.ico ${made_sizes}
-            DEPENDS celosui_icons ${icon} COMMENT "Making the icon of ${target}" VERBATIM)
+        add_custom_command(OUTPUT ${made}/app.ico COMMAND miraui_icons ${icon} ${made}/app.ico ${made_sizes}
+            DEPENDS miraui_icons ${icon} COMMENT "Making the icon of ${target}" VERBATIM)
     else()
         list(TRANSFORM made_sizes REPLACE "(.+)" "${made}/\\1.png" OUTPUT_VARIABLE files)
-        add_custom_command(OUTPUT ${files} COMMAND celosui_icons ${icon} ${made} ${made_sizes}
-            DEPENDS celosui_icons ${icon} COMMENT "Making the icons of ${target}" VERBATIM)
+        add_custom_command(OUTPUT ${files} COMMAND miraui_icons ${icon} ${made} ${made_sizes}
+            DEPENDS miraui_icons ${icon} COMMENT "Making the icons of ${target}" VERBATIM)
     endif()
     set(${sizes} "${made_sizes}" PARENT_SCOPE)
 endfunction()
 
-function(celosui_app target)
+function(miraui_app target)
     cmake_parse_arguments(PARSE_ARGV 1 app "OWN_DLLS" "NAME;ID;VERSION;ICON;ABOUT;PUBLISHER" "CATEGORIES;OPENS;SCHEMES;TEST")
     if(NOT app_NAME)
         set(app_NAME ${target})
@@ -76,24 +76,24 @@ function(celosui_app target)
     if(NOT app_ID)
         set(app_ID ${target})
     elseif(NOT app_ID MATCHES "^[A-Za-z0-9._-]+$")
-        message(FATAL_ERROR "celosui_app(${target}): the ID ${app_ID} can only have letters, digits, dots, _ and - in it")
+        message(FATAL_ERROR "miraui_app(${target}): the ID ${app_ID} can only have letters, digits, dots, _ and - in it")
     endif()
     if(NOT app_VERSION)
         set(app_VERSION "${PROJECT_VERSION}")
     endif()
     set(templates ${CMAKE_CURRENT_FUNCTION_LIST_DIR}/app)
-    set(made ${CMAKE_CURRENT_BINARY_DIR}/celosui_app/${target})
+    set(made ${CMAKE_CURRENT_BINARY_DIR}/miraui_app/${target})
 
     add_executable(${target} ${app_UNPARSED_ARGUMENTS})
-    target_link_libraries(${target} PRIVATE celosui::celosui)
+    target_link_libraries(${target} PRIVATE miraui::miraui)
     set(sizes "")
     if(app_ICON)
-        celosui_make_icons(${target} ${app_ICON} ${made} sizes)
+        miraui_make_icons(${target} ${app_ICON} ${made} sizes)
     endif()
 
     # what the library is told
-    celosui_quoted(name "${app_NAME}")
-    celosui_quoted(version "${app_VERSION}")
+    miraui_quoted(name "${app_NAME}")
+    miraui_quoted(version "${app_VERSION}")
     set(icon "")
     set(more "")
     if(app_OWN_DLLS)
@@ -104,11 +104,11 @@ function(celosui_app target)
         list(REMOVE_ITEM smaller 512)
         list(GET smaller -1 size)
         set(icon "#include \"icon.h\"\n")
-        string(APPEND more "    platform::icon_png = { celosui_app_icon, (size_t)celosui_app_icon_size };\n")
-        file(CONFIGURE OUTPUT ${made}/icon.h CONTENT "#pragma once\n#include <cstdint>\n\nextern const unsigned char* const celosui_app_icon;\nextern const int celosui_app_icon_size;\n")
+        string(APPEND more "    platform::icon_png = { miraui_app_icon, (size_t)miraui_app_icon_size };\n")
+        file(CONFIGURE OUTPUT ${made}/icon.h CONTENT "#pragma once\n#include <cstdint>\n\nextern const unsigned char* const miraui_app_icon;\nextern const int miraui_app_icon_size;\n")
         set(script ${CMAKE_CURRENT_FUNCTION_LIST_DIR}/embed_file.cmake)
         add_custom_command(OUTPUT ${made}/icon.cpp
-            COMMAND ${CMAKE_COMMAND} -DFILE=${made}/${size}.png -DNAME=celosui_app_icon -DOUTPUT=${made}/icon.cpp -DHEADER=icon.h -DBY=celosui_app -P ${script}
+            COMMAND ${CMAKE_COMMAND} -DFILE=${made}/${size}.png -DNAME=miraui_app_icon -DOUTPUT=${made}/icon.cpp -DHEADER=icon.h -DBY=miraui_app -P ${script}
             DEPENDS ${made}/${size}.png ${script} COMMENT "Embedding the icon of ${target}" VERBATIM)
         target_sources(${target} PRIVATE ${made}/icon.cpp)
     endif()
@@ -156,10 +156,10 @@ function(celosui_app target)
                 target_link_options(${target} PRIVATE $<$<NOT:$<CONFIG:Debug>>:/DEPENDENTLOADFLAG:0x800>) # the dlls it's linked with only come from system32
             endif()
             if(NOT CMAKE_MSVC_RUNTIME_LIBRARY)
-                message(STATUS "celosui_app(${target}): it only runs on computers with visual studio's runtime. set(CMAKE_MSVC_RUNTIME_LIBRARY \"MultiThreaded$<$<CONFIG:Debug>:Debug>\") before add_subdirectory() puts that into the .exe")
+                message(STATUS "miraui_app(${target}): it only runs on computers with visual studio's runtime. set(CMAKE_MSVC_RUNTIME_LIBRARY \"MultiThreaded$<$<CONFIG:Debug>:Debug>\") before add_subdirectory() puts that into the .exe")
             endif()
         endif()
-        install(TARGETS ${target} RUNTIME DESTINATION . COMPONENT ${target} ${celosui_app_rules})
+        install(TARGETS ${target} RUNTIME DESTINATION . COMPONENT ${target} ${miraui_app_rules})
     else()
         string(REPLACE "\\" "\\\\" name "${app_NAME}")
         string(REPLACE "\\" "\\\\" about "${app_ABOUT}")
@@ -189,13 +189,13 @@ function(celosui_app target)
         configure_file(${templates}/app.desktop.in ${made}/app.desktop @ONLY)
 
         include(GNUInstallDirs)
-        install(TARGETS ${target} RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR} COMPONENT ${target} ${celosui_app_rules})
-        install(FILES ${made}/app.desktop DESTINATION ${CMAKE_INSTALL_DATADIR}/applications RENAME ${app_ID}.desktop COMPONENT ${target} ${celosui_app_rules})
+        install(TARGETS ${target} RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR} COMPONENT ${target} ${miraui_app_rules})
+        install(FILES ${made}/app.desktop DESTINATION ${CMAKE_INSTALL_DATADIR}/applications RENAME ${app_ID}.desktop COMPONENT ${target} ${miraui_app_rules})
         foreach(size IN LISTS sizes)
-            install(FILES ${made}/${size}.png DESTINATION ${CMAKE_INSTALL_DATADIR}/icons/hicolor/${size}x${size}/apps RENAME ${app_ID}.png COMPONENT ${target} ${celosui_app_rules})
+            install(FILES ${made}/${size}.png DESTINATION ${CMAKE_INSTALL_DATADIR}/icons/hicolor/${size}x${size}/apps RENAME ${app_ID}.png COMPONENT ${target} ${miraui_app_rules})
         endforeach()
-        install(CODE "set(program [[${target}]])\nset(id [[${app_ID}]])\nset(bin [[${CMAKE_INSTALL_BINDIR}]])\nset(share [[${CMAKE_INSTALL_DATADIR}]])" COMPONENT ${target} ${celosui_app_rules})
-        install(SCRIPT ${templates}/installed.cmake COMPONENT ${target} ${celosui_app_rules})
+        install(CODE "set(program [[${target}]])\nset(id [[${app_ID}]])\nset(bin [[${CMAKE_INSTALL_BINDIR}]])\nset(share [[${CMAKE_INSTALL_DATADIR}]])" COMPONENT ${target} ${miraui_app_rules})
+        install(SCRIPT ${templates}/installed.cmake COMPONENT ${target} ${miraui_app_rules})
     endif()
 
     get_property(starts DIRECTORY ${CMAKE_SOURCE_DIR} PROPERTY VS_STARTUP_PROJECT)

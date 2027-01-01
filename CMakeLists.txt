@@ -2,37 +2,37 @@ cmake_minimum_required(VERSION 3.21)
 if(POLICY CMP0135)
     cmake_policy(SET CMP0135 NEW) # what's downloaded below gets the time it was unpacked at, newer versions of cmake warn about it otherwise
 endif()
-project(celosui LANGUAGES C CXX)
+project(miraui LANGUAGES C CXX)
 
 # win32: Win32 window + D3D11, keeps the acrylic blur (windows only)
 # glfw:  GLFW window + Vulkan, used on linux and also builds on windows
 if(WIN32)
-    set(celosui_default_platform win32)
+    set(miraui_default_platform win32)
 else()
-    set(celosui_default_platform glfw)
+    set(miraui_default_platform glfw)
 endif()
-set(CELOSUI_PLATFORM ${celosui_default_platform} CACHE STRING "Window and renderer backend: win32 or glfw")
-set_property(CACHE CELOSUI_PLATFORM PROPERTY STRINGS win32 glfw)
-option(CELOSUI_WAYLAND "Build GLFW with native Wayland support (needs the wayland dev packages), X11 is used when both are available" OFF)
+set(MIRAUI_PLATFORM ${miraui_default_platform} CACHE STRING "Window and renderer backend: win32 or glfw")
+set_property(CACHE MIRAUI_PLATFORM PROPERTY STRINGS win32 glfw)
+option(MIRAUI_WAYLAND "Build GLFW with native Wayland support (needs the wayland dev packages), X11 is used when both are available" OFF)
 
-# an app using CelosUI adds this directory (add_subdirectory or FetchContent) and links celosui::celosui, see docs/app.md
+# an app using MiraUI adds this directory (add_subdirectory or FetchContent) and links miraui::miraui, see docs/app.md
 if(CMAKE_SOURCE_DIR STREQUAL CMAKE_CURRENT_SOURCE_DIR)
-    set(celosui_top_level ON)
+    set(miraui_top_level ON)
 else()
-    set(celosui_top_level OFF)
+    set(miraui_top_level OFF)
 endif()
-option(CELOSUI_COLOR_EMOJI "Compile in Twemoji for emoji in color, 1.4 MB. Its pictures are CC-BY 4.0, which wants them credited" OFF)
-option(CELOSUI_BUILD_EXAMPLES "Build the demo in examples/" ${celosui_top_level})
-option(CELOSUI_SHADER_RELOAD "Debug builds compile a shader again when its file is saved, release builds never do" ON)
-set(CELOSUI_CJK "" CACHE STRING "Compile in Noto Sans for Japanese, Korean, simplified or traditional Chinese: a list of JP, KR, SC and TC, 4.5 to 8 MB each. A character more than one has is drawn like in the first")
-set(CELOSUI_SCRIPTS "" CACHE STRING "Text from right to left and with joined letters, compiled in with Noto Sans for: a list of Arabic, Hebrew, Devanagari, Bengali, Gurmukhi, Gujarati, Tamil, Telugu, Kannada, Malayalam, Sinhala, Thai, Lao, Myanmar and Khmer, 15 to 190 KB each. The last four come with a list of their words too, 65 to 200 KB, so lines break between them. System is without fonts, windows draws them with its own")
-option(CELOSUI_BUILD_TESTS "Build the tests and the benchmark" ${celosui_top_level})
-option(CELOSUI_WINDOW_TESTS "Also test a real window, which takes the mouse for a few seconds" OFF)
-option(CELOSUI_COMPARE "Also build celosui_compare, which times the same windows here and in Dear ImGui. That one is downloaded" OFF)
+option(MIRAUI_COLOR_EMOJI "Compile in Twemoji for emoji in color, 1.4 MB. Its pictures are CC-BY 4.0, which wants them credited" OFF)
+option(MIRAUI_BUILD_EXAMPLES "Build the demo in examples/" ${miraui_top_level})
+option(MIRAUI_SHADER_RELOAD "Debug builds compile a shader again when its file is saved, release builds never do" ON)
+set(MIRAUI_CJK "" CACHE STRING "Compile in Noto Sans for Japanese, Korean, simplified or traditional Chinese: a list of JP, KR, SC and TC, 4.5 to 8 MB each. A character more than one has is drawn like in the first")
+set(MIRAUI_SCRIPTS "" CACHE STRING "Text from right to left and with joined letters, compiled in with Noto Sans for: a list of Arabic, Hebrew, Devanagari, Bengali, Gurmukhi, Gujarati, Tamil, Telugu, Kannada, Malayalam, Sinhala, Thai, Lao, Myanmar and Khmer, 15 to 190 KB each. The last four come with a list of their words too, 65 to 200 KB, so lines break between them. System is without fonts, windows draws them with its own")
+option(MIRAUI_BUILD_TESTS "Build the tests and the benchmark" ${miraui_top_level})
+option(MIRAUI_WINDOW_TESTS "Also test a real window, which takes the mouse for a few seconds" OFF)
+option(MIRAUI_COMPARE "Also build miraui_compare, which times the same windows here and in Dear ImGui. That one is downloaded" OFF)
 
 if(MSVC)
     # the c runtime is linked statically, so the only dlls left to load are windows' own. inside an app the app decides, they have to match
-    if(celosui_top_level)
+    if(miraui_top_level)
         set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>")
     endif()
     # control flow guard and cet shadow stack support for release builds, set here so the downloaded dependencies get them too
@@ -49,7 +49,7 @@ if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
 
     add_compile_options(-fstack-protector-strong)
     foreach(flag -fstack-clash-protection -fcf-protection)
-        string(MAKE_C_IDENTIFIER "celosui_has${flag}" has_flag)
+        string(MAKE_C_IDENTIFIER "miraui_has${flag}" has_flag)
         check_c_compiler_flag(${flag} ${has_flag})
         if(${has_flag})
             add_compile_options(${flag})
@@ -60,8 +60,8 @@ if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
     add_link_options(-Wl,-z,relro -Wl,-z,now -Wl,-z,noexecstack)
 endif()
 
-# freetype draws the characters, see ui/resources/fonts.cpp. it's downloaded and only the modules CelosUI uses are
-# compiled, the same list as cUI.vcxproj. external/freetype_config/ holds the ftmodule.h that registers them
+# freetype draws the characters, see ui/resources/fonts.cpp. it's downloaded and only the modules MiraUI uses are
+# compiled, the same list as miraUI.vcxproj. external/freetype_config/ holds the ftmodule.h that registers them
 include(FetchContent)
 FetchContent_Declare(freetype
     URL https://github.com/freetype/freetype/archive/refs/tags/VER-2-14-3.zip
@@ -78,11 +78,11 @@ set(freetype_sources
     src/smooth/smooth.c src/autofit/autofit.c
 )
 list(TRANSFORM freetype_sources PREPEND ${freetype_SOURCE_DIR}/)
-add_library(celos_freetype STATIC ${freetype_sources})
-target_include_directories(celos_freetype PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/external/freetype_config ${freetype_SOURCE_DIR}/include)
-target_compile_definitions(celos_freetype PRIVATE FT2_BUILD_LIBRARY $<$<C_COMPILER_ID:MSVC>:_CRT_SECURE_NO_WARNINGS>)
+add_library(mira_freetype STATIC ${freetype_sources})
+target_include_directories(mira_freetype PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/external/freetype_config ${freetype_SOURCE_DIR}/include)
+target_compile_definitions(mira_freetype PRIVATE FT2_BUILD_LIBRARY $<$<C_COMPILER_ID:MSVC>:_CRT_SECURE_NO_WARNINGS>)
 
-if(CELOSUI_SCRIPTS)
+if(MIRAUI_SCRIPTS)
     # which glyphs a text has and where they go, see ui/resources/shaping.cpp. about 700 KB in the binary, the fonts come on top
     FetchContent_Declare(harfbuzz
         URL https://github.com/harfbuzz/harfbuzz/releases/download/12.3.0/harfbuzz-12.3.0.tar.xz
@@ -95,12 +95,12 @@ if(CELOSUI_SCRIPTS)
         SOURCE_SUBDIR none
     )
     FetchContent_MakeAvailable(harfbuzz sheenbidi)
-    add_library(celos_shaping STATIC ${harfbuzz_SOURCE_DIR}/src/harfbuzz.cc ${sheenbidi_SOURCE_DIR}/Source/SheenBidi.c)
-    target_compile_features(celos_shaping PRIVATE cxx_std_17)
-    target_include_directories(celos_shaping PUBLIC ${harfbuzz_SOURCE_DIR}/src ${sheenbidi_SOURCE_DIR}/Headers PRIVATE ${sheenbidi_SOURCE_DIR}/Source)
-    target_compile_definitions(celos_shaping PRIVATE HB_TINY SB_CONFIG_UNITY)
+    add_library(mira_shaping STATIC ${harfbuzz_SOURCE_DIR}/src/harfbuzz.cc ${sheenbidi_SOURCE_DIR}/Source/SheenBidi.c)
+    target_compile_features(mira_shaping PRIVATE cxx_std_17)
+    target_include_directories(mira_shaping PUBLIC ${harfbuzz_SOURCE_DIR}/src ${sheenbidi_SOURCE_DIR}/Headers PRIVATE ${sheenbidi_SOURCE_DIR}/Source)
+    target_compile_definitions(mira_shaping PRIVATE HB_TINY SB_CONFIG_UNITY)
     if(MSVC)
-        target_compile_options(celos_shaping PRIVATE /bigobj)
+        target_compile_options(mira_shaping PRIVATE /bigobj)
     endif()
 endif()
 
@@ -115,7 +115,7 @@ set(font_sources # written by ui/resources/embed_resources.cmake
     ui/resources/font_data/poppins_regular.cpp
 )
 
-set(celosui_sources
+set(miraui_sources
     ui/basics.cpp
     ui/accessibility/accessibility.cpp
     ui/core/core.cpp
@@ -252,12 +252,12 @@ set(celosui_sources
     ui/widgets/functions/render_frame_border_color.cpp
 )
 
-if(CELOSUI_PLATFORM STREQUAL "win32")
+if(MIRAUI_PLATFORM STREQUAL "win32")
     if(NOT WIN32)
-        message(FATAL_ERROR "CELOSUI_PLATFORM=win32 only builds on windows, use glfw")
+        message(FATAL_ERROR "MIRAUI_PLATFORM=win32 only builds on windows, use glfw")
     endif()
 
-    list(APPEND celosui_sources
+    list(APPEND miraui_sources
         ui/win32/d3d_create.cpp
         ui/win32/effects_d3d11.cpp
         ui/win32/file_dialog.cpp
@@ -281,13 +281,13 @@ if(CELOSUI_PLATFORM STREQUAL "win32")
     file(GLOB windows_sdk_bin_dirs LIST_DIRECTORIES true "${windows_kits_root}/bin/10.*")
     list(SORT windows_sdk_bin_dirs COMPARE NATURAL ORDER DESCENDING)
     list(TRANSFORM windows_sdk_bin_dirs APPEND /x64)
-    find_program(CELOSUI_FXC fxc HINTS "${windows_kits_root}/bin/${CMAKE_VS_WINDOWS_TARGET_PLATFORM_VERSION}/x64" ${windows_sdk_bin_dirs} REQUIRED)
-elseif(CELOSUI_PLATFORM STREQUAL "glfw")
+    find_program(MIRAUI_FXC fxc HINTS "${windows_kits_root}/bin/${CMAKE_VS_WINDOWS_TARGET_PLATFORM_VERSION}/x64" ${windows_sdk_bin_dirs} REQUIRED)
+elseif(MIRAUI_PLATFORM STREQUAL "glfw")
     set(GLFW_BUILD_DOCS OFF CACHE BOOL "" FORCE)
     set(GLFW_BUILD_TESTS OFF CACHE BOOL "" FORCE)
     set(GLFW_BUILD_EXAMPLES OFF CACHE BOOL "" FORCE)
     set(GLFW_INSTALL OFF CACHE BOOL "" FORCE)
-    set(GLFW_BUILD_WAYLAND ${CELOSUI_WAYLAND} CACHE BOOL "" FORCE)
+    set(GLFW_BUILD_WAYLAND ${MIRAUI_WAYLAND} CACHE BOOL "" FORCE)
     file(SHA256 ${CMAKE_CURRENT_SOURCE_DIR}/external/glfw_patch/patch.cmake glfw_patch) # when it changes glfw is patched again
     set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/external/glfw_patch/patch.cmake)
     FetchContent_Declare(glfw
@@ -309,9 +309,9 @@ elseif(CELOSUI_PLATFORM STREQUAL "glfw")
     FetchContent_MakeAvailable(glfw vulkan_headers volk)
 
     # shaders are compiled at build time to spir-v by glslangValidator (glslang-tools package, or the vulkan sdk on windows)
-    find_program(CELOSUI_GLSLANG glslangValidator HINTS $ENV{VULKAN_SDK}/bin REQUIRED)
+    find_program(MIRAUI_GLSLANG glslangValidator HINTS $ENV{VULKAN_SDK}/bin REQUIRED)
 
-    list(APPEND celosui_sources
+    list(APPEND miraui_sources
         ui/glfw/atspi.cpp
         ui/glfw/blur_x11.cpp
         ui/glfw/dbus.cpp
@@ -345,144 +345,144 @@ elseif(CELOSUI_PLATFORM STREQUAL "glfw")
         ui/glfw/window_vulkan.cpp
     )
     if(WIN32)
-        list(APPEND celosui_sources ui/win32/hotkeys_win32.cpp ui/win32/starts_win32.cpp) # they don't need the rest of what's there
+        list(APPEND miraui_sources ui/win32/hotkeys_win32.cpp ui/win32/starts_win32.cpp) # they don't need the rest of what's there
     endif()
     set(other_sources ${volk_SOURCE_DIR}/volk.c)
 else()
-    message(FATAL_ERROR "unknown CELOSUI_PLATFORM '${CELOSUI_PLATFORM}', use win32 or glfw")
+    message(FATAL_ERROR "unknown MIRAUI_PLATFORM '${MIRAUI_PLATFORM}', use win32 or glfw")
 endif()
 
-add_library(celosui STATIC ${celosui_sources} ${font_sources} ${other_sources})
-add_library(celosui::celosui ALIAS celosui)
-target_compile_features(celosui PUBLIC cxx_std_20)
-target_include_directories(celosui PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}) # #include <ui/ui.h>
-target_link_libraries(celosui PRIVATE celos_freetype)
-set_target_properties(celosui PROPERTIES CXX_VISIBILITY_PRESET hidden VISIBILITY_INLINES_HIDDEN ON) # nobody can put another function in the place of one of them, so gcc may put them into each other: 7% off a frame
+add_library(miraui STATIC ${miraui_sources} ${font_sources} ${other_sources})
+add_library(miraui::miraui ALIAS miraui)
+target_compile_features(miraui PUBLIC cxx_std_20)
+target_include_directories(miraui PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}) # #include <ui/ui.h>
+target_link_libraries(miraui PRIVATE mira_freetype)
+set_target_properties(miraui PROPERTIES CXX_VISIBILITY_PRESET hidden VISIBILITY_INLINES_HIDDEN ON) # nobody can put another function in the place of one of them, so gcc may put them into each other: 7% off a frame
 if(WIN32)
-    target_link_libraries(celosui PRIVATE dwrite) # ui/resources/system_fonts.cpp
+    target_link_libraries(miraui PRIVATE dwrite) # ui/resources/system_fonts.cpp
 endif()
 
 # ui/pch.h is force-included into our sources (the vcxproj does the same), volk and the font data build without it
-target_precompile_headers(celosui PRIVATE ui/pch.h)
+target_precompile_headers(miraui PRIVATE ui/pch.h)
 set_source_files_properties(${other_sources} ${font_sources} PROPERTIES SKIP_PRECOMPILE_HEADERS ON)
 
-include(cmake/celosui_download.cmake)
-include(cmake/celosui_embed_font.cmake)
+include(cmake/miraui_download.cmake)
+include(cmake/miraui_embed_font.cmake)
 set(cjk_JP_hash dff723ba59d57d136764a04b9b2d03205544f7cd785a711442d6d2d085ac5073)
 set(cjk_KR_hash 69975a0ac8472717870aefeab0a4d52739308d90856b9955313b2ad5e0148d68)
 set(cjk_SC_hash faa6c9df652116dde789d351359f3d7e5d2285a2b2a1f04a2d7244df706d5ea9)
 set(cjk_TC_hash 5bab0cb3c1cf89dde07c4a95a4054b195afbcfe784d69d75c340780712237537)
 set(optional_includes "")
 set(optional_calls "")
-foreach(language IN LISTS CELOSUI_CJK)
+foreach(language IN LISTS MIRAUI_CJK)
     if(NOT cjk_${language}_hash)
-        message(FATAL_ERROR "CELOSUI_CJK has '${language}', it takes JP, KR, SC and TC")
+        message(FATAL_ERROR "MIRAUI_CJK has '${language}', it takes JP, KR, SC and TC")
     endif()
     set(cjk_file ${CMAKE_CURRENT_BINARY_DIR}/_deps/NotoSans${language}-Regular.otf)
-    celosui_download(https://raw.githubusercontent.com/notofonts/noto-cjk/Sans2.004/Sans/SubsetOTF/${language}/NotoSans${language}-Regular.otf
+    miraui_download(https://raw.githubusercontent.com/notofonts/noto-cjk/Sans2.004/Sans/SubsetOTF/${language}/NotoSans${language}-Regular.otf
         ${cjk_file} ${cjk_${language}_hash})
     string(TOLOWER noto_sans_${language} cjk_name)
-    celosui_embed_font(celosui ${cjk_name} ${cjk_file})
-    string(APPEND optional_includes "#include <celosui_fonts/${cjk_name}.h>\n")
+    miraui_embed_font(miraui ${cjk_name} ${cjk_file})
+    string(APPEND optional_includes "#include <miraui_fonts/${cjk_name}.h>\n")
     string(APPEND optional_calls "    resources::fonts::add_fallback(resources::font_data::${cjk_name}, resources::font_data::${cjk_name}_size, cjk_scale);\n")
 endforeach()
-if(CELOSUI_SCRIPTS)
-    target_link_libraries(celosui PRIVATE celos_shaping)
-    target_compile_definitions(celosui PRIVATE CELOSUI_SCRIPTS)
+if(MIRAUI_SCRIPTS)
+    target_link_libraries(miraui PRIVATE mira_shaping)
+    target_compile_definitions(miraui PRIVATE MIRAUI_SCRIPTS)
 endif()
-foreach(script IN LISTS CELOSUI_SCRIPTS)
+foreach(script IN LISTS MIRAUI_SCRIPTS)
     if(script STREQUAL "System")
         continue()
     endif()
     set(script_file ${CMAKE_CURRENT_SOURCE_DIR}/assets/scripts/NotoSans${script}-Regular.ttf)
     if(NOT EXISTS ${script_file})
-        message(FATAL_ERROR "CELOSUI_SCRIPTS has '${script}', it takes the scripts in assets/scripts/ and System")
+        message(FATAL_ERROR "MIRAUI_SCRIPTS has '${script}', it takes the scripts in assets/scripts/ and System")
     endif()
     string(TOLOWER noto_sans_${script} script_name)
-    celosui_embed_font(celosui ${script_name} ${script_file})
-    string(APPEND optional_includes "#include <celosui_fonts/${script_name}.h>\n")
+    miraui_embed_font(miraui ${script_name} ${script_file})
+    string(APPEND optional_includes "#include <miraui_fonts/${script_name}.h>\n")
     string(APPEND optional_calls "    resources::fonts::add_fallback(resources::font_data::${script_name}, resources::font_data::${script_name}_size);\n")
     set(words_file ${CMAKE_CURRENT_SOURCE_DIR}/assets/scripts/${script}.words) # where a line can break when there are no spaces, see ui/resources/words.cpp
     if(EXISTS ${words_file})
         string(TOLOWER words_${script} words_name)
-        celosui_embed_font(celosui ${words_name} ${words_file})
-        string(APPEND optional_includes "#include <celosui_fonts/${words_name}.h>\n")
+        miraui_embed_font(miraui ${words_name} ${words_file})
+        string(APPEND optional_includes "#include <miraui_fonts/${words_name}.h>\n")
         string(APPEND optional_calls "    resources::breaks::add_words(resources::font_data::${words_name}, resources::font_data::${words_name}_size);\n")
     endif()
 endforeach()
-if(CELOSUI_COLOR_EMOJI)
+if(MIRAUI_COLOR_EMOJI)
     set(emoji_file ${CMAKE_CURRENT_BINARY_DIR}/_deps/Twemoji.Mozilla.ttf)
-    celosui_download(https://github.com/mozilla/twemoji-colr/releases/download/v0.7.0/Twemoji.Mozilla.ttf
+    miraui_download(https://github.com/mozilla/twemoji-colr/releases/download/v0.7.0/Twemoji.Mozilla.ttf
         ${emoji_file} 6d90152ee0d29e82fe2a87793af5aa4b7ad13e6538360889e141e81ed299ee8e)
-    celosui_embed_font(celosui twemoji ${emoji_file})
-    string(APPEND optional_includes "#include <celosui_fonts/twemoji.h>\n")
+    miraui_embed_font(miraui twemoji ${emoji_file})
+    string(APPEND optional_includes "#include <miraui_fonts/twemoji.h>\n")
     string(APPEND optional_calls "    resources::fonts::use_emoji(resources::font_data::twemoji, resources::font_data::twemoji_size);\n")
 endif()
 # what initialize::fonts() adds after its own
-file(CONFIGURE OUTPUT ${CMAKE_CURRENT_BINARY_DIR}/celosui_fonts/celosui_fonts/optional.h CONTENT "#pragma once
+file(CONFIGURE OUTPUT ${CMAKE_CURRENT_BINARY_DIR}/miraui_fonts/miraui_fonts/optional.h CONTENT "#pragma once
 ${optional_includes}
 static void add_optional_fonts() {
-    using namespace celosia;
+    using namespace mira;
     [[maybe_unused]] const float cjk_scale = 1.15f; // they're drawn small for their size
 ${optional_calls}}
 ")
-target_include_directories(celosui PRIVATE ${CMAKE_CURRENT_BINARY_DIR}/celosui_fonts)
+target_include_directories(miraui PRIVATE ${CMAKE_CURRENT_BINARY_DIR}/miraui_fonts)
 
-include(cmake/celosui_add_shader.cmake)
+include(cmake/miraui_add_shader.cmake)
 foreach(effect gradient glow noise)
-    celosui_add_shader(celosui ui/shaders/${effect}.hlsl OWN_MAIN DEPENDS ui/shaders/batched.hlsli)
+    miraui_add_shader(miraui ui/shaders/${effect}.hlsl OWN_MAIN DEPENDS ui/shaders/batched.hlsli)
 endforeach()
-celosui_add_shader(celosui ui/shaders/background.hlsl OWN_MAIN)
-celosui_add_shader(celosui ui/shaders/blur.hlsl OWN_MAIN BACKDROP)
+miraui_add_shader(miraui ui/shaders/background.hlsl OWN_MAIN)
+miraui_add_shader(miraui ui/shaders/blur.hlsl OWN_MAIN BACKDROP)
 foreach(pass cover halve soften place drawing) # what the renderers run before a blur, and what draws everything that isn't an effect
     if(pass STREQUAL "cover" OR pass STREQUAL "place")
         set(stage vertex)
     else()
         set(stage pixel)
     endif()
-    celosui_compile_shader(${pass} ui/shaders/${pass}.hlsl ${stage} header array DEPENDS
+    miraui_compile_shader(${pass} ui/shaders/${pass}.hlsl ${stage} header array DEPENDS
         ${CMAKE_CURRENT_SOURCE_DIR}/ui/shaders/effect.hlsli ${CMAKE_CURRENT_SOURCE_DIR}/ui/shaders/batched.hlsli)
-    target_sources(celosui PRIVATE ${header})
+    target_sources(miraui PRIVATE ${header})
 endforeach()
-target_include_directories(celosui PRIVATE ${CMAKE_CURRENT_BINARY_DIR}) # they're included as shaders/<name>_dxbc.h or _spirv.h
-if(CELOSUI_SHADER_RELOAD)
-    target_compile_definitions(celosui PUBLIC $<$<CONFIG:Debug>:CELOSUI_SHADER_RELOAD>)
+target_include_directories(miraui PRIVATE ${CMAKE_CURRENT_BINARY_DIR}) # they're included as shaders/<name>_dxbc.h or _spirv.h
+if(MIRAUI_SHADER_RELOAD)
+    target_compile_definitions(miraui PUBLIC $<$<CONFIG:Debug>:MIRAUI_SHADER_RELOAD>)
 endif()
 
-if(CELOSUI_PLATFORM STREQUAL "win32")
+if(MIRAUI_PLATFORM STREQUAL "win32")
     foreach(pass clear drawing_mask)
-        celosui_compile_shader(${pass} ui/shaders/${pass}.hlsl pixel header array DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/ui/shaders/drawing.hlsl
+        miraui_compile_shader(${pass} ui/shaders/${pass}.hlsl pixel header array DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/ui/shaders/drawing.hlsl
             ${CMAKE_CURRENT_SOURCE_DIR}/ui/shaders/effect.hlsli ${CMAKE_CURRENT_SOURCE_DIR}/ui/shaders/batched.hlsli)
-        target_sources(celosui PRIVATE ${header})
+        target_sources(miraui PRIVATE ${header})
     endforeach()
-    target_compile_definitions(celosui PRIVATE UNICODE _UNICODE) # same character set as the vcxproj
-    target_link_libraries(celosui PRIVATE d3d11 dcomp dwmapi imm32 runtimeobject uiautomationcore)
+    target_compile_definitions(miraui PRIVATE UNICODE _UNICODE) # same character set as the vcxproj
+    target_link_libraries(miraui PRIVATE d3d11 dcomp dwmapi imm32 runtimeobject uiautomationcore)
 else()
-    target_include_directories(celosui PRIVATE ${vulkan_headers_SOURCE_DIR}/include ${volk_SOURCE_DIR})
-    target_link_libraries(celosui PRIVATE glfw ${CMAKE_DL_LIBS})
+    target_include_directories(miraui PRIVATE ${vulkan_headers_SOURCE_DIR}/include ${volk_SOURCE_DIR})
+    target_link_libraries(miraui PRIVATE glfw ${CMAKE_DL_LIBS})
     if(NOT WIN32)
         find_package(X11 REQUIRED) # for blur_x11.cpp, drag_x11.cpp and preview_x11.cpp
-        target_link_libraries(celosui PRIVATE X11::X11 X11::Xext)
+        target_link_libraries(miraui PRIVATE X11::X11 X11::Xext)
     endif()
 endif()
 
 if(MSVC)
-    target_compile_options(celosui PRIVATE /MP)
+    target_compile_options(miraui PRIVATE /MP)
 endif()
 
-include(cmake/celosui_app.cmake)
-add_executable(celosui_icons EXCLUDE_FROM_ALL cmake/app/icons.cpp) # it makes the icons of the apps while they're built
-target_link_libraries(celosui_icons PRIVATE celosui)
+include(cmake/miraui_app.cmake)
+add_executable(miraui_icons EXCLUDE_FROM_ALL cmake/app/icons.cpp) # it makes the icons of the apps while they're built
+target_link_libraries(miraui_icons PRIVATE miraui)
 
-if(CELOSUI_BUILD_TESTS)
+if(MIRAUI_BUILD_TESTS)
     enable_testing()
 endif()
 
-if(CELOSUI_BUILD_EXAMPLES)
+if(MIRAUI_BUILD_EXAMPLES)
     add_subdirectory(examples)
 endif()
 
-if(CELOSUI_BUILD_TESTS)
+if(MIRAUI_BUILD_TESTS)
     add_subdirectory(tests)
     add_subdirectory(benchmark)
 endif()

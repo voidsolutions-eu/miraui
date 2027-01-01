@@ -12,8 +12,8 @@
 // there, so the desktop is asked for them at its portal. it may ask the user, who can give them other keys as well. not every desktop has that,
 // and plasma 5 only opens its settings each time, without giving any away
 
-using namespace celosia;
-using namespace celosia_glfw::dbus;
+using namespace mira;
+using namespace mira_glfw::dbus;
 
 static const char* const portal = "org.freedesktop.portal.Desktop", * const portal_path = "/org/freedesktop/portal/desktop", * const gives_keys = "org.freedesktop.portal.GlobalShortcuts";
 
@@ -46,7 +46,7 @@ static std::string name_of(const t_shortcut& keys) { // empty when the user's ke
             out += name;
     if ((key >= '0' && key <= '9') || (key >= 'A' && key <= 'Z'))
         return out += key >= 'A' ? (char)(key + 0x20) : (char)key;
-    const int glfw = key ? celosia_glfw::key_of(key) : -1, code = glfw != -1 ? glfwGetKeyScancode(glfw) : 0;
+    const int glfw = key ? mira_glfw::key_of(key) : -1, code = glfw != -1 ? glfwGetKeyScancode(glfw) : 0;
     if (code <= 0)
         return {};
     XkbStateRec now = {};
@@ -76,7 +76,7 @@ static void go_on(t_connection& desktop) { // with the mutex, like the next ones
     session.has = session.wanted;
     if (session.has.empty())
         return;
-    session.token = "celosui_keys" + std::to_string(++last_token);
+    session.token = "miraui_keys" + std::to_string(++last_token);
     t_writer values;
     const t_writer::t_array all = values.begin_array(8);
     write_text(values, "handle_token", session.token);
@@ -86,7 +86,7 @@ static void go_on(t_connection& desktop) { // with the mutex, like the next ones
 }
 
 static void ask(t_connection& desktop) {
-    session.token = "celosui_keys" + std::to_string(++last_token);
+    session.token = "miraui_keys" + std::to_string(++last_token);
     t_writer values;
     values.text(session.path);
     const t_writer::t_array all = values.begin_array(8);
@@ -180,7 +180,7 @@ static void take_press(t_reader& in) { // the name is next
             in.skip(type);
     }
     ui::call([id = one->id, token = std::move(token)] {
-        celosia_glfw::x11::user_asked(token);
+        mira_glfw::x11::user_asked(token);
         platform::hotkey_works(id, true);
         platform::hotkey_pressed(id);
     });
@@ -188,7 +188,7 @@ static void take_press(t_reader& in) { // the name is next
 
 static void take(t_message& message) { // on the connection's thread
     const std::lock_guard lock(guard);
-    t_connection* const desktop = celosia_glfw::desktop::connection();
+    t_connection* const desktop = mira_glfw::desktop::connection();
     t_reader in = { .bytes = message.body };
     if (message.type == t_message::gone || !desktop) {
         none_there();
@@ -207,7 +207,7 @@ static void take(t_message& message) { // on the connection's thread
             if (opens) { // the desktop has no such thing
                 start_over();
                 session.missing = true;
-                ui::call(celosia_glfw::hotkeys::again);
+                ui::call(mira_glfw::hotkeys::again);
             }
             session.step = t_session::rests;
         }
@@ -221,7 +221,7 @@ static void take(t_message& message) { // on the connection's thread
             session.missing = false;
         }
         if (!in.text().empty() && session.has.empty()) // otherwise it was started for what's asked for now
-            ui::call(celosia_glfw::hotkeys::again);
+            ui::call(mira_glfw::hotkeys::again);
     }
     else if (session.path.empty())
         return;
@@ -241,14 +241,14 @@ static void end() {
     session = {};
 }
 
-bool celosia_glfw::hotkeys::in_wayland() {
+bool mira_glfw::hotkeys::in_wayland() {
     const char* const other = getenv("WAYLAND_DISPLAY");
     int code, events, errors;
     return (other && *other) || (glfwGetPlatform() == GLFW_PLATFORM_X11 && XQueryExtension(glfwGetX11Display(), "XWAYLAND", &code, &events, &errors));
 }
 
-bool celosia_glfw::hotkeys::by_portal(const std::vector<platform::t_asked_keys>& all) {
-    t_connection* const desktop = in_wayland() ? celosia_glfw::desktop::connection() : nullptr;
+bool mira_glfw::hotkeys::by_portal(const std::vector<platform::t_asked_keys>& all) {
+    t_connection* const desktop = in_wayland() ? mira_glfw::desktop::connection() : nullptr;
     if (!desktop)
         return false;
     std::vector<t_wanted> wanted;
@@ -258,7 +258,7 @@ bool celosia_glfw::hotkeys::by_portal(const std::vector<platform::t_asked_keys>&
     static bool watched = false;
     if (!wanted.empty() && !std::exchange(watched, true)) {
         platform::at_end([] { end(); watched = false; });
-        celosia_glfw::desktop::hear(take);
+        mira_glfw::desktop::hear(take);
         desktop->watch_name(portal);
     }
     const std::lock_guard lock(guard);

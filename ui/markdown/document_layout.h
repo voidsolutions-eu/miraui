@@ -6,7 +6,7 @@
 // where everything in a document goes when it's as wide as there's room: its lines, its tables, and the links and buttons in it.
 // widgets::markdown() draws that and lets it be used. all in whole pixels from the top left, also for what's read from the right
 
-namespace celosia::markdown {
+namespace mira::markdown {
 	struct t_face { // a font at the size it's used in
 		t_typeface* font = nullptr;
 		float size = 0.f;     // the height of a line

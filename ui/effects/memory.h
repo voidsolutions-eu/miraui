@@ -6,7 +6,7 @@
 // whatever the display does, so it moves the same everywhere, and none anymore once nothing changes from one to the next.
 // all of this is only in an app that has such a shader, the first t_fill of one calls effects::remember()
 
-namespace celosia::effects {
+namespace mira::effects {
 	struct t_memory {
 		void* newest = nullptr; // first, the renderers read it through the t_texture: the picture its last step drew. null as long as there's none
 		std::unique_ptr<void, void (*)(void*)> pictures = { nullptr, nullptr }; // both of them, the renderer's
@@ -59,7 +59,7 @@ namespace celosia::effects {
 	int memory_slot(const t_shader& shader); // which one of t_command::textures it is
 }
 
-namespace celosia::platform { // glfw/memory_vulkan.cpp and win32/memory_d3d11.cpp
+namespace mira::platform { // glfw/memory_vulkan.cpp and win32/memory_d3d11.cpp
 	void start_memories();                                             // there will be some
 	bool fit_memory(effects::t_memory& memory, int width, int height); // makes room for a step that's as big. false when there isn't any
 	int memory_changes(effects::t_memory& memory);                     // the last step that was asked did, 0: it didn't, -1: the gpu isn't there yet

@@ -2,8 +2,8 @@
 
 // cards around whatever is in them. it's measured first, what's behind it has to be drawn before it
 
-static void draw_card(const celosia::layout::t_cell& content, const celosia::style::t_tone& border, bool described) {
-    using namespace celosia;
+static void draw_card(const mira::layout::t_cell& content, const mira::style::t_tone& border, bool described) {
+    using namespace mira;
     const style::t_look::t_card& look = style::themes::active.card;
     const float padding = whole(look.padding * style::scale), line = larger(rounded(look.border_size * style::scale), 0.f);
     const t_vec2 pos = whole(core::cursor()), room = core::room(), around(padding, padding);
@@ -27,7 +27,7 @@ static void draw_card(const celosia::layout::t_cell& content, const celosia::sty
         core::last = whole_card;
 }
 
-void celosia::widgets::card(const layout::t_cell& content) {
+void mira::widgets::card(const layout::t_cell& content) {
     const bool described = accessibility::watched; // it has no name, so it's of no use to a screen reader
     if (described)
         accessibility::begin(0, accessibility::e_role::group, nullptr);
@@ -36,7 +36,7 @@ void celosia::widgets::card(const layout::t_cell& content) {
         accessibility::end();
 }
 
-int celosia::widgets::ask(const char* label, const char* const answers[], int count, const layout::t_cell* content) {
+int mira::widgets::ask(const char* label, const char* const answers[], int count, const layout::t_cell* content) {
     const style::t_look::t_ask& look = style::themes::active.ask;
     const t_id id = core::id(label), key = hash("##asked", id);
     struct { int frame = -2; float since = 0.f; } asked;

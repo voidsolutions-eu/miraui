@@ -6,7 +6,7 @@
 // it's closed, and copied as code. those of the theme are changed in the theme, the Look page saves it. what's wrong in one that was
 // saved while the app runs shows here too, see effects/reload.cpp
 
-using namespace celosia;
+using namespace mira;
 namespace themes = style::themes;
 using effects::t_fill, effects::t_shader;
 using style::t_tone, themes::t_theme;
@@ -532,4 +532,4 @@ void t_shaders::draw() {
     ui::animate_in(0.25f); // another one may show by then
 }
 
-std::unique_ptr<tools::t_page> celosia::tools::shaders_page() { return std::make_unique<t_shaders>(); }
+std::unique_ptr<tools::t_page> mira::tools::shaders_page() { return std::make_unique<t_shaders>(); }

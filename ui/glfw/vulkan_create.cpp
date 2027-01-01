@@ -2,11 +2,11 @@
 
 // the vulkan device all windows share and the memory on it, window_vulkan.cpp has what each has of its own
 
-void celosia_glfw::vulkan::check_result(VkResult err) {
+void mira_glfw::vulkan::check_result(VkResult err) {
     if (err == VK_SUCCESS)
         return;
     if (err == VK_ERROR_DEVICE_LOST || err == VK_ERROR_SURFACE_LOST_KHR) { // both are made again
-        celosia::platform::lose_device(err == VK_ERROR_DEVICE_LOST ? "the gpu's driver says so" : "the window can't be drawn to anymore");
+        mira::platform::lose_device(err == VK_ERROR_DEVICE_LOST ? "the gpu's driver says so" : "the window can't be drawn to anymore");
         return;
     }
     std::cerr << "[vulkan] error: VkResult = " << err << std::endl;
@@ -14,7 +14,7 @@ void celosia_glfw::vulkan::check_result(VkResult err) {
         abort();
 }
 
-uint32_t celosia_glfw::vulkan::memory_type(uint32_t type_bits, VkMemoryPropertyFlags properties) {
+uint32_t mira_glfw::vulkan::memory_type(uint32_t type_bits, VkMemoryPropertyFlags properties) {
     VkPhysicalDeviceMemoryProperties memory;
     vkGetPhysicalDeviceMemoryProperties(physical_device, &memory);
     for (uint32_t i = 0; i < memory.memoryTypeCount; i++)
@@ -23,7 +23,7 @@ uint32_t celosia_glfw::vulkan::memory_type(uint32_t type_bits, VkMemoryPropertyF
     return (uint32_t)-1;
 }
 
-VkImageMemoryBarrier celosia_glfw::vulkan::barrier(VkImage image, VkImageLayout from, VkImageLayout to, VkAccessFlags src_access, VkAccessFlags dst_access, uint32_t level, uint32_t level_count) {
+VkImageMemoryBarrier mira_glfw::vulkan::barrier(VkImage image, VkImageLayout from, VkImageLayout to, VkAccessFlags src_access, VkAccessFlags dst_access, uint32_t level, uint32_t level_count) {
     VkImageMemoryBarrier b = {};
     b.sType = VK_STRUCTURE_TYPE_IMAGE_MEMORY_BARRIER;
     b.srcAccessMask = src_access;
@@ -37,7 +37,7 @@ VkImageMemoryBarrier celosia_glfw::vulkan::barrier(VkImage image, VkImageLayout 
     return b;
 }
 
-bool celosia_glfw::vulkan::t_image::create(int width, int height, VkFormat format, VkImageUsageFlags usage, uint32_t levels) {
+bool mira_glfw::vulkan::t_image::create(int width, int height, VkFormat format, VkImageUsageFlags usage, uint32_t levels) {
     VkImageCreateInfo info = {};
     info.sType = VK_STRUCTURE_TYPE_IMAGE_CREATE_INFO;
     info.imageType = VK_IMAGE_TYPE_2D;
@@ -77,14 +77,14 @@ bool celosia_glfw::vulkan::t_image::create(int width, int height, VkFormat forma
     return vkCreateImageView(device, &looks, nullptr, &view) == VK_SUCCESS;
 }
 
-void celosia_glfw::vulkan::t_image::destroy() {
+void mira_glfw::vulkan::t_image::destroy() {
     if (view) vkDestroyImageView(device, view, nullptr);
     if (image) vkDestroyImage(device, image, nullptr);
     if (memory) vkFreeMemory(device, memory, nullptr);
     *this = {};
 }
 
-bool celosia_glfw::vulkan::t_mapped::create(VkDeviceSize bytes, VkBufferUsageFlags usage) {
+bool mira_glfw::vulkan::t_mapped::create(VkDeviceSize bytes, VkBufferUsageFlags usage) {
     VkBufferCreateInfo info = { VK_STRUCTURE_TYPE_BUFFER_CREATE_INFO };
     info.size = bytes;
     info.usage = usage;
@@ -108,12 +108,12 @@ bool celosia_glfw::vulkan::t_mapped::create(VkDeviceSize bytes, VkBufferUsageFla
     return true;
 }
 
-bool celosia_glfw::vulkan::t_mapped::replace(VkDeviceSize bytes, VkBufferUsageFlags usage) {
+bool mira_glfw::vulkan::t_mapped::replace(VkDeviceSize bytes, VkBufferUsageFlags usage) {
     destroy();
     return create(bytes, usage);
 }
 
-void celosia_glfw::vulkan::t_mapped::destroy() {
+void mira_glfw::vulkan::t_mapped::destroy() {
     if (buffer) vkDestroyBuffer(device, buffer, nullptr);
     if (memory) vkFreeMemory(device, memory, nullptr); // unmaps it too
     buffer = VK_NULL_HANDLE;
@@ -146,7 +146,7 @@ static bool create_instance(bool windowed) {
     std::vector<VkExtensionProperties> properties;
     vkEnumerateInstanceExtensionProperties(nullptr, &properties_count, nullptr);
     properties.resize(properties_count);
-    celosia_glfw::vulkan::check_result(vkEnumerateInstanceExtensionProperties(nullptr, &properties_count, properties.data()));
+    mira_glfw::vulkan::check_result(vkEnumerateInstanceExtensionProperties(nullptr, &properties_count, properties.data()));
 
     VkInstanceCreateInfo create_info = {};
     create_info.sType = VK_STRUCTURE_TYPE_INSTANCE_CREATE_INFO;
@@ -170,9 +170,9 @@ static bool create_instance(bool windowed) {
     create_info.enabledExtensionCount = (uint32_t)extensions.size();
     create_info.ppEnabledExtensionNames = extensions.data();
 
-    if (vkCreateInstance(&create_info, nullptr, &celosia_glfw::vulkan::instance) != VK_SUCCESS)
+    if (vkCreateInstance(&create_info, nullptr, &mira_glfw::vulkan::instance) != VK_SUCCESS)
         return false;
-    volkLoadInstance(celosia_glfw::vulkan::instance);
+    volkLoadInstance(mira_glfw::vulkan::instance);
     return true;
 }
 
@@ -196,10 +196,10 @@ static uint32_t draw_queue_family(VkPhysicalDevice gpu, VkSurfaceKHR surface) { 
 // them in a laptop that's the one the screen is connected to: the other one takes more power, and every frame has to be copied
 static bool select_physical_device(VkSurfaceKHR surface) {
     uint32_t gpu_count = 0;
-    vkEnumeratePhysicalDevices(celosia_glfw::vulkan::instance, &gpu_count, nullptr);
+    vkEnumeratePhysicalDevices(mira_glfw::vulkan::instance, &gpu_count, nullptr);
     std::vector<VkPhysicalDevice> gpus;
     gpus.resize(gpu_count);
-    if (gpu_count == 0 || vkEnumeratePhysicalDevices(celosia_glfw::vulkan::instance, &gpu_count, gpus.data()) < 0)
+    if (gpu_count == 0 || vkEnumeratePhysicalDevices(mira_glfw::vulkan::instance, &gpu_count, gpus.data()) < 0)
         return false;
 
     for (VkPhysicalDevice gpu : gpus) {
@@ -210,35 +210,35 @@ static bool select_physical_device(VkSurfaceKHR surface) {
         VkPhysicalDeviceProperties properties;
         vkGetPhysicalDeviceProperties(gpu, &properties);
         const bool software = properties.deviceType == VK_PHYSICAL_DEVICE_TYPE_CPU; // only when there's nothing else
-        if (software && celosia_glfw::vulkan::physical_device != VK_NULL_HANDLE)
+        if (software && mira_glfw::vulkan::physical_device != VK_NULL_HANDLE)
             continue;
-        celosia_glfw::vulkan::physical_device = gpu;
-        celosia_glfw::vulkan::queue_family = family;
-        celosia::platform::gpu_name = properties.deviceName;
+        mira_glfw::vulkan::physical_device = gpu;
+        mira_glfw::vulkan::queue_family = family;
+        mira::platform::gpu_name = properties.deviceName;
         if (!software)
             break;
     }
-    return celosia_glfw::vulkan::physical_device != VK_NULL_HANDLE;
+    return mira_glfw::vulkan::physical_device != VK_NULL_HANDLE;
 }
 
 static bool create_logical_device(bool windowed) {
-    using celosia_glfw::vulkan::has;
+    using mira_glfw::vulkan::has;
     std::vector<const char*> device_extensions;
     if (windowed)
         device_extensions.push_back(VK_KHR_SWAPCHAIN_EXTENSION_NAME);
 
     uint32_t properties_count;
     std::vector<VkExtensionProperties> properties;
-    vkEnumerateDeviceExtensionProperties(celosia_glfw::vulkan::physical_device, nullptr, &properties_count, nullptr);
+    vkEnumerateDeviceExtensionProperties(mira_glfw::vulkan::physical_device, nullptr, &properties_count, nullptr);
     properties.resize(properties_count);
-    vkEnumerateDeviceExtensionProperties(celosia_glfw::vulkan::physical_device, nullptr, &properties_count, properties.data());
+    vkEnumerateDeviceExtensionProperties(mira_glfw::vulkan::physical_device, nullptr, &properties_count, properties.data());
     if (has_extension(properties, "VK_KHR_portability_subset"))
         device_extensions.push_back("VK_KHR_portability_subset");
 
     const float queue_priority[] = { 1.0f };
     VkDeviceQueueCreateInfo queue_info = {};
     queue_info.sType = VK_STRUCTURE_TYPE_DEVICE_QUEUE_CREATE_INFO;
-    queue_info.queueFamilyIndex = celosia_glfw::vulkan::queue_family;
+    queue_info.queueFamilyIndex = mira_glfw::vulkan::queue_family;
     queue_info.queueCount = 1;
     queue_info.pQueuePriorities = queue_priority;
 
@@ -249,9 +249,9 @@ static bool create_logical_device(bool windowed) {
     VkPhysicalDevicePresentWaitFeaturesKHR present_wait = { VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_PRESENT_WAIT_FEATURES_KHR };
     VkPhysicalDevicePresentIdFeaturesKHR present_id = { VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_PRESENT_ID_FEATURES_KHR, &present_wait };
     has = {};
-    if (windowed && celosia::platform::low_latency && vkGetPhysicalDeviceFeatures2KHR && has_extension(properties, VK_KHR_PRESENT_ID_EXTENSION_NAME) && has_extension(properties, VK_KHR_PRESENT_WAIT_EXTENSION_NAME)) {
+    if (windowed && mira::platform::low_latency && vkGetPhysicalDeviceFeatures2KHR && has_extension(properties, VK_KHR_PRESENT_ID_EXTENSION_NAME) && has_extension(properties, VK_KHR_PRESENT_WAIT_EXTENSION_NAME)) {
         VkPhysicalDeviceFeatures2 features = { VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_FEATURES_2, &present_id };
-        vkGetPhysicalDeviceFeatures2KHR(celosia_glfw::vulkan::physical_device, &features);
+        vkGetPhysicalDeviceFeatures2KHR(mira_glfw::vulkan::physical_device, &features);
         has.wait = present_id.presentId && present_wait.presentWait;
     }
     if (has.wait) {
@@ -264,7 +264,7 @@ static bool create_logical_device(bool windowed) {
     VkPhysicalDeviceSwapchainMaintenance1FeaturesEXT maintenance = { VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_SWAPCHAIN_MAINTENANCE_1_FEATURES_EXT };
     if (release && vkGetPhysicalDeviceFeatures2KHR) {
         VkPhysicalDeviceFeatures2 features = { VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_FEATURES_2, &maintenance };
-        vkGetPhysicalDeviceFeatures2KHR(celosia_glfw::vulkan::physical_device, &features);
+        vkGetPhysicalDeviceFeatures2KHR(mira_glfw::vulkan::physical_device, &features);
         has.release = maintenance.swapchainMaintenance1;
     }
     if (has.release) {
@@ -277,14 +277,14 @@ static bool create_logical_device(bool windowed) {
         device_extensions.push_back(VK_KHR_INCREMENTAL_PRESENT_EXTENSION_NAME);
     create_info.enabledExtensionCount = (uint32_t)device_extensions.size();
     create_info.ppEnabledExtensionNames = device_extensions.data();
-    if (vkCreateDevice(celosia_glfw::vulkan::physical_device, &create_info, nullptr, &celosia_glfw::vulkan::device) != VK_SUCCESS)
+    if (vkCreateDevice(mira_glfw::vulkan::physical_device, &create_info, nullptr, &mira_glfw::vulkan::device) != VK_SUCCESS)
         return false;
-    volkLoadDevice(celosia_glfw::vulkan::device);
-    vkGetDeviceQueue(celosia_glfw::vulkan::device, celosia_glfw::vulkan::queue_family, 0, &celosia_glfw::vulkan::queue);
+    volkLoadDevice(mira_glfw::vulkan::device);
+    vkGetDeviceQueue(mira_glfw::vulkan::device, mira_glfw::vulkan::queue_family, 0, &mira_glfw::vulkan::queue);
     return true;
 }
 
-bool celosia_glfw::vulkan::create_surface(GLFWwindow* window) {
+bool mira_glfw::vulkan::create_surface(GLFWwindow* window) {
     if (target.surface)
         return true;
     if (glfwCreateWindowSurface(instance, window, nullptr, &target.surface) == VK_SUCCESS)
@@ -294,7 +294,7 @@ bool celosia_glfw::vulkan::create_surface(GLFWwindow* window) {
     return false;
 }
 
-bool celosia_glfw::vulkan::create_device(GLFWwindow* window) {
+bool mira_glfw::vulkan::create_device(GLFWwindow* window) {
     if (!create_instance(window != nullptr)) {
         std::cerr << "[vulkan] couldn't create an instance" << std::endl;
         return false;
@@ -312,7 +312,7 @@ bool celosia_glfw::vulkan::create_device(GLFWwindow* window) {
     return true;
 }
 
-void celosia_glfw::vulkan::destroy_device() { // whatever create_device() got through, once the windows' frames are gone
+void mira_glfw::vulkan::destroy_device() { // whatever create_device() got through, once the windows' frames are gone
     if (device)
         vkDestroyDevice(device, nullptr);
     if (instance)

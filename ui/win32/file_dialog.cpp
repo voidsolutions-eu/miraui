@@ -7,15 +7,15 @@
 
 // windows' own window to pick files in. it only comes back once it's closed, so it gets a thread of its own and the app goes on
 
-using namespace celosia;
-using celosia_win32::wide;
+using namespace mira;
+using mira_win32::wide;
 
 namespace {
     template<class T> struct t_com { // lets go of it at the end of the scope
         T* object = nullptr;
         t_com() = default;
         t_com(const t_com&) = delete;
-        ~t_com() { celosia_win32::release(object); }
+        ~t_com() { mira_win32::release(object); }
         T* operator->() const { return object; }
     };
 }
@@ -23,7 +23,7 @@ namespace {
 static std::string path_of(IShellItem* item) {
     std::string out;
     if (wchar_t* path = nullptr; SUCCEEDED(item->GetDisplayName(SIGDN_FILESYSPATH, &path))) {
-        out = celosia_win32::narrow(path);
+        out = mira_win32::narrow(path);
         CoTaskMemFree(path);
     }
     return out;
@@ -58,7 +58,7 @@ static bool show(HWND owner, dialog::t_pick& pick) { // false when windows has n
 
     wchar_t program[MAX_PATH] = {};
     GetModuleFileNameW(nullptr, program, MAX_PATH);
-    const std::string which = celosia_win32::narrow(program) + '\n' + pick.name; // windows remembers where it was the last time for each of these
+    const std::string which = mira_win32::narrow(program) + '\n' + pick.name; // windows remembers where it was the last time for each of these
     dialog->SetClientGuid({ hash(which), (WORD)hash(which, 1), (WORD)hash(which, 2), { 0x80, 0x63, 0x65, 0x6C, 0x6F, 0x73, 0x55, 0x49 } });
 
     DWORD how = 0;
@@ -95,7 +95,7 @@ static bool show(HWND owner, dialog::t_pick& pick) { // false when windows has n
     return true;
 }
 
-void celosia::platform::pick_files(const std::shared_ptr<dialog::t_pick>& pick) {
+void mira::platform::pick_files(const std::shared_ptr<dialog::t_pick>& pick) {
     pick->shows = true; // or it says at once that it can't
     std::thread([pick, owner = (HWND)native_window()] {
         const bool com = SUCCEEDED(CoInitializeEx(nullptr, COINIT_APARTMENTTHREADED | COINIT_DISABLE_OLE1DDE));

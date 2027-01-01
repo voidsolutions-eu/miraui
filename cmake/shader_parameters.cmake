@@ -1,8 +1,8 @@
-# run while building by celosui_add_shader(): reads SOURCE's parameter() lines and writes the c++ struct of them (STRUCT) and
+# run while building by miraui_add_shader(): reads SOURCE's parameter() lines and writes the c++ struct of them (STRUCT) and
 # the file that gets compiled (MAIN), which puts the parameters, the shader and the entry point together. DEPFILE is for the
 # build, it lists what SOURCE includes. ui/effects/source.cpp reads them in the same way when one is saved while a debug build
 # runs, the tests compare the two.
-# cUI.vcxproj runs it for all of its SOURCES at once in every build, they go into FOLDER as <name>.h and <name>_main.hlsl
+# miraUI.vcxproj runs it for all of its SOURCES at once in every build, they go into FOLDER as <name>.h and <name>_main.hlsl
 
 cmake_minimum_required(VERSION 3.21)
 if(SOURCES)
@@ -64,7 +64,7 @@ set(uses_outside FALSE)
 set(says_fps FALSE)
 function(describe member type comment)
     string(REGEX REPLACE "^ *// *" "" comment "${comment}")
-    set(table "${table}                { \"${member}\", effects::parameter_${type}, offsetof(${name}, ${member}), CELOSUI_COMMENT(R\"~(${comment})~\") },\n" PARENT_SCOPE)
+    set(table "${table}                { \"${member}\", effects::parameter_${type}, offsetof(${name}, ${member}), MIRAUI_COMMENT(R\"~(${comment})~\") },\n" PARENT_SCOPE)
 endfunction()
 
 # the shader's lines, and those of what it includes
@@ -323,7 +323,7 @@ endif()
 if(slot GREATER 3)
     mistake("${SOURCE}" 1 "a shader can have two pictures, behind(), before() and memory() are one each")
 endif()
-set(main "// generated from ${file_name} by celosui_add_shader()\n${defines}#include \"effect.hlsli\"\n${pictures}#include \"${file_name}\"\n#include \"effect_main.hlsli\"\n")
+set(main "// generated from ${file_name} by miraui_add_shader()\n${defines}#include \"effect.hlsli\"\n${pictures}#include \"${file_name}\"\n#include \"effect_main.hlsli\"\n")
 file(CONFIGURE OUTPUT "${MAIN}" CONTENT "${main}" @ONLY) # and the struct below are only written when they're different
 if(DEPFILE)
     file(TOUCH "${MAIN}") # what the build goes by
@@ -334,11 +334,11 @@ endif()
 list(TRANSFORM files REPLACE "^.+$" "R\"~(\\0)~\"")
 list(JOIN files ", " files)
 
-file(CONFIGURE OUTPUT "${STRUCT}" CONTENT [=[// generated from @file_name@ by celosui_add_shader()
+file(CONFIGURE OUTPUT "${STRUCT}" CONTENT [=[// generated from @file_name@ by miraui_add_shader()
 #pragma once
 #include <ui/ui.h>
 
-namespace celosia::shaders {
+namespace mira::shaders {
     struct @name@ { // draw it with effects::draw() or put it in one of style::fills
 @members@
         static const effects::t_shader shader;

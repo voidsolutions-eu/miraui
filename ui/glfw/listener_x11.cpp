@@ -8,7 +8,7 @@
 #include <poll.h>
 #include <unistd.h>
 
-using celosia_glfw::x11::t_listener;
+using mira_glfw::x11::t_listener;
 
 // the other program's window is gone when it crashed. xlib ends this one as well then, unless there's somebody who says that it's fine
 static std::mutex& guard = *new std::mutex; // a thread may still be there when the app ends
@@ -26,7 +26,7 @@ static int on_error(Display* display, XErrorEvent* error) {
     return others ? others(display, error) : 0;
 }
 
-void celosia_glfw::x11::forgive(Display* display, bool now) {
+void mira_glfw::x11::forgive(Display* display, bool now) {
     static const bool listens = (others = XSetErrorHandler(on_error), true);
     (void)listens;
     const std::lock_guard lock(guard);
@@ -36,7 +36,7 @@ void celosia_glfw::x11::forgive(Display* display, bool now) {
         own.erase(display);
 }
 
-int celosia_glfw::x11::forgiven(Display* display) {
+int mira_glfw::x11::forgiven(Display* display) {
     XSync(display, False); // they come in later
     const std::lock_guard lock(guard);
     const auto it = own.find(display);

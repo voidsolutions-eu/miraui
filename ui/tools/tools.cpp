@@ -3,7 +3,7 @@
 // the window of tools::open(). it's one of the app's like any other, but its look is its own: what's changed in the app's
 // theme with it doesn't change the tools
 
-using namespace celosia;
+using namespace mira;
 
 static const struct { const char* name; std::unique_ptr<tools::t_page> (*make)(); } all_pages[] = { { "Widgets", tools::widgets_page }, { "Look", tools::look_page }, { "Shaders", tools::shaders_page }, { "Costs", tools::costs_page } };
 
@@ -86,7 +86,7 @@ void t_session::draw() {
     window::end();
 }
 
-void celosia::tools::open() {
+void mira::tools::open() {
     std::shared_ptr<t_session> session = current.lock();
     const std::string about(windows::name());
     if (about == title)
@@ -100,16 +100,16 @@ void celosia::tools::open() {
     windows::open(title, { 460.f, 640.f }, [session] { session->draw(); }, { .resizable = true, .min_size = { 360.f, 300.f }, .apart = true, .own_look = true });
 }
 
-void celosia::tools::close() { windows::close(title); }
-bool celosia::tools::is_open() { return windows::is_open(title); }
+void mira::tools::close() { windows::close(title); }
+bool mira::tools::is_open() { return windows::is_open(title); }
 
-void celosia::tools::point() {
+void mira::tools::point() {
     open();
     if (const std::shared_ptr<t_session> session = current.lock())
         session->point();
 }
 
-void celosia::tools::follow_key() {
+void mira::tools::follow_key() {
     if (!key || !input::key_pressed(key, false))
         return;
     if (input::key_down(keys::shift))
@@ -120,17 +120,17 @@ void celosia::tools::follow_key() {
 
 // drawing
 
-style::t_tone celosia::tools::faint() { return style::t_tone(style::tones::text).alpha(0.6f); }
+style::t_tone mira::tools::faint() { return style::t_tone(style::tones::text).alpha(0.6f); }
 
-void celosia::tools::space(float height) { core::layout(t_vec2(0.f, whole(height * style::scale))); }
+void mira::tools::space(float height) { core::layout(t_vec2(0.f, whole(height * style::scale))); }
 
-t_vec2 celosia::tools::text(t_vec2 pos, const std::string& text, const style::t_tone& color, float align) {
+t_vec2 mira::tools::text(t_vec2 pos, const std::string& text, const style::t_tone& color, float align) {
     const t_vec2 size = render::text::size(text.c_str());
     render::text::draw(core::drawlist(), t_vec2(whole(pos.x - size.x * align), pos.y), color, text.c_str());
     return size;
 }
 
-void celosia::tools::explain(const char* text, const style::t_tone& color) {
+void mira::tools::explain(const char* text, const style::t_tone& color) {
     const t_vec2 pos = core::cursor();
     const float width = larger(core::room().x, core::font_size() * 4.f);
     const t_vec2 size = whole(core::font()->measure(text, nullptr, 0.f, width) + t_vec2(0.99f, 0.99f));
@@ -142,7 +142,7 @@ void celosia::tools::explain(const char* text, const style::t_tone& color) {
         core::drawlist()->text(pos, color, text, nullptr, { .wrap_width = width });
 }
 
-void celosia::tools::heading(const char* text, float above) {
+void mira::tools::heading(const char* text, float above) {
     if (above > 0.f && core::cursor().y > core::surface()->cursor_start.y)
         space(above);
     const t_vec2 pos = core::cursor();
@@ -155,14 +155,14 @@ void celosia::tools::heading(const char* text, float above) {
         render::text::draw(core::drawlist(), pos, style::t_tone(style::tones::text), text, nullptr, font);
 }
 
-const char* celosia::tools::kind_of(accessibility::e_role role) {
+const char* mira::tools::kind_of(accessibility::e_role role) {
     static const char* const kinds[] = { "the window", "a group", "a text", "an image", "a button", "a checkbox", "a toggle", "a slider", "a number", "a text box", "a progress bar",
         "a combo", "a color", "a list", "an option", "a row", "choices", "a choice", "tabs", "a tab", "a menu", "a menu item", "a dialog", "a message", "a heading", "a link", "a table", "a column", "a row of a table", "a cell" };
     static_assert(count(kinds) == (int)accessibility::e_role::cell + 1);
     return kinds[(int)role];
 }
 
-std::string celosia::tools::number(double value, int digits) {
+std::string mira::tools::number(double value, int digits) {
     char text[64];
     snprintf(text, sizeof(text), "%.*f", digits, value);
     return text;

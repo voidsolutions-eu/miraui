@@ -7,7 +7,7 @@
 // dragging things from one widget to another: drags() and takes(), what's next to the mouse meanwhile, and lists whose rows the user
 // puts in another order
 
-using namespace celosia;
+using namespace mira;
 using testing::check;
 
 static bool from_the_right = false;

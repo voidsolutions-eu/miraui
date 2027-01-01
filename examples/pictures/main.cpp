@@ -1,17 +1,17 @@
 #include "viewer.h"
 #include <ui/ui.h>
 
-// celos_pictures ~/Pictures
+// mira_pictures ~/Pictures
 
-using namespace celosia;
+using namespace mira;
 
 int main() {
 	if (platform::runs_already()) // that one shows the picture
 		return 0;
-	variables::title = { "celos", "Pictures" };
+	variables::title = { "mira", "Pictures" };
 	platform::resizable = true;
 	platform::topmost = false;
 	style::titlebar::buttons = true;
 	windows::keep_places(); // it's where it was the last time
-	return ui::run("CelosUI pictures", viewer);
+	return ui::run("MiraUI pictures", viewer);
 }

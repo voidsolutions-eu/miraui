@@ -4,11 +4,11 @@
 enum class e_button { minimize, maximize, close };
 
 static void icon(t_drawlist* drawlist, e_button button, t_vec2 center, t_rgba color) {
-	const celosia::style::themes::t_icons& icons = celosia::style::themes::active.icons;
-	const bool normal = celosia::platform::window_state() == celosia::platform::window_normal;
-	if (celosia::render::icon(drawlist, button == e_button::minimize ? icons.minimize : button == e_button::close ? icons.close : normal ? icons.maximize : icons.restore, center, celosia::core::font_size(), color))
+	const mira::style::themes::t_icons& icons = mira::style::themes::active.icons;
+	const bool normal = mira::platform::window_state() == mira::platform::window_normal;
+	if (mira::render::icon(drawlist, button == e_button::minimize ? icons.minimize : button == e_button::close ? icons.close : normal ? icons.maximize : icons.restore, center, mira::core::font_size(), color))
 		return;
-	const float half = rounded(5.f * celosia::style::scale), thickness = larger(1.f, rounded(celosia::style::scale));
+	const float half = rounded(5.f * mira::style::scale), thickness = larger(1.f, rounded(mira::style::scale));
 	const t_vec2 middle(whole(center.x) + 0.5f, whole(center.y) + 0.5f), corner(half, half);
 	if (button == e_button::minimize)
 		drawlist->line(middle - t_vec2(half, 0.f), middle + t_vec2(half, 0.f), color, thickness);
@@ -16,7 +16,7 @@ static void icon(t_drawlist* drawlist, e_button button, t_vec2 center, t_rgba co
 		drawlist->line(middle - corner, middle + corner, color, thickness);
 		drawlist->line(middle + t_vec2(half, -half), middle + t_vec2(-half, half), color, thickness);
 	}
-	else if (celosia::platform::window_state() == celosia::platform::window_normal)
+	else if (mira::platform::window_state() == mira::platform::window_normal)
 		drawlist->rect(middle - corner, middle + corner, color, 0.f, thickness);
 	else { // two, one behind the other
 		const float shift = rounded(half * 0.4f);
@@ -28,7 +28,7 @@ static void icon(t_drawlist* drawlist, e_button button, t_vec2 center, t_rgba co
 }
 
 static void buttons() {
-	using namespace celosia;
+	using namespace mira;
 	const style::t_look::t_titlebar& look = style::themes::active.titlebar;
 	const float size = whole(style::titlebar::button_size), gap = whole((style::titlebar::height - size) * 0.5f);
 	t_vec2 pos(ui::size.x - gap - size, gap);
@@ -61,7 +61,7 @@ static void buttons() {
 	}
 }
 
-void celosia::render::titlebar() {
+void mira::render::titlebar() {
 	t_drawlist* drawlist_window = core::drawlist();
 	const style::t_look::t_titlebar& look = style::themes::active.titlebar;
 	render::panel(drawlist_window, t_vec2(0, 0), t_vec2(ui::size.x, style::titlebar::height), look.fill, style::window::rounding());

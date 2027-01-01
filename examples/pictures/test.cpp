@@ -4,13 +4,13 @@
 
 #include <filesystem>
 
-using namespace celosia;
+using namespace mira;
 using testing::check;
 
 int main() {
 	if (!testing::start())
 		return 1;
-	const std::filesystem::path folder = std::filesystem::temp_directory_path() / "celosui_some_pictures";
+	const std::filesystem::path folder = std::filesystem::temp_directory_path() / "miraui_some_pictures";
 	std::filesystem::create_directories(folder);
 	for (int i = 1; i <= 3; i++)
 		resources::images::save(utf8_of(folder / ("picture " + std::to_string(i) + ".png")), std::vector<unsigned char>(40 * i * 30 * 4, (unsigned char)(i * 80)), 40 * i, 30);

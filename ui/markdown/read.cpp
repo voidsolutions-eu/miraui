@@ -8,7 +8,7 @@
 // lines go to. the next line first shows which of those go on, then if something new begins, the rest of it is text. this is
 // how the rules explain it, with their numbers for the kinds of html
 
-using namespace celosia::markdown;
+using namespace mira::markdown;
 using t_open = t_document::t_open;
 using t_line = t_document::t_line;
 using t_leaf = t_document::t_leaf;

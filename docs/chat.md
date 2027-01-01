@@ -17,7 +17,7 @@ It's read by the rules of [CommonMark](https://spec.commonmark.org), with GitHub
 * **Its look** is in the theme, `mine.markdown` has the colors and sizes and `mine.fonts` a `bold`, an `italic`, a `bold_italic` and a `code`. An app with a font of its own replaces `"bold"`, `"italic"` and `"bold_italic"` along with `"default"`. If they aren't there, they're made out of the text's font.
 * **Screen readers** are told what's a heading, a link, a task or a table.
 
-It works in a `widgets::list()`, a thousand answers cost what the two that show do. `examples/markdown/` (`build/celos_markdown README.md`) shows a file, follows it while it's edited and goes to the ones it links to. `markdown::t_document` (`ui/markdown/markdown.h`) only reads a text, to show it in another way.
+It works in a `widgets::list()`, a thousand answers cost what the two that show do. `examples/markdown/` (`build/mira_markdown README.md`) shows a file, follows it while it's edited and goes to the ones it links to. `markdown::t_document` (`ui/markdown/markdown.h`) only reads a text, to show it in another way.
 
 ## Code and what changed
 ```cpp
@@ -56,4 +56,4 @@ switch (widgets::ask("Change main.cpp?", { "Allow", "Always allow", "Deny" }, [&
 * **The box for the next one** is a `text_area()` that gets taller with its text, with a list of commands over it, see [Text boxes](widgets.md#text-boxes).
 * **Files** that are dropped, pasted or picked go along with a message, see [Files from other programs](system.md#files-from-other-programs).
 
-`examples/chat/` (`build/celos_chat`) is a whole one to start from. The other side of it is made up, so it needs no network: `conversation.cpp` says what comes back, and is what to replace. When an answer comes in on another thread, `ui::wake()` shows what's new of it.
+`examples/chat/` (`build/mira_chat`) is a whole one to start from. The other side of it is made up, so it needs no network: `conversation.cpp` says what comes back, and is what to replace. When an answer comes in on another thread, `ui::wake()` shows what's new of it.

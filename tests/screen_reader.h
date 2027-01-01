@@ -132,16 +132,16 @@ public:
             all += " " + std::to_string(in.number<int32_t>());
         return all;
     }
-    celosia::t_rect place(const std::string& path) { // on the screen
+    mira::t_rect place(const std::string& path) { // on the screen
         const std::string out = ask(path, family + "Component", "GetExtents", "u", number((uint32_t)0));
         t_reader in = { .bytes = out };
         in.align(8);
         int at[4];
         for (int& value : at)
             value = in.number<int32_t>();
-        return celosia::t_rect((float)at[0], (float)at[1], (float)(at[0] + at[2]), (float)(at[1] + at[3]));
+        return mira::t_rect((float)at[0], (float)at[1], (float)(at[0] + at[2]), (float)(at[1] + at[3]));
     }
-    std::string at(celosia::t_vec2 pos) { // what's there on the screen
+    std::string at(mira::t_vec2 pos) { // what's there on the screen
         t_writer values = number((int32_t)pos.x);
         values.number((int32_t)pos.y);
         values.number((uint32_t)0);

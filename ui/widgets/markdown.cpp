@@ -5,7 +5,7 @@
 // (markdown/document_layout.cpp) and shows it (markdown/view.cpp). all of that is kept, so a frame in which nothing changed only
 // draws, and a text that got longer goes on where it was
 
-using namespace celosia;
+using namespace mira;
 
 static std::string slug(std::string_view heading) { // what github calls it in a link
     std::string out;
@@ -34,7 +34,7 @@ static void go_to(std::string_view heading, const markdown::t_document& document
     }
 }
 
-std::string_view celosia::widgets::markdown(const char* label, std::string_view text, const t_markdown_options& options) {
+std::string_view mira::widgets::markdown(const char* label, std::string_view text, const t_markdown_options& options) {
     const t_id id = core::id(label);
     markdown::t_view& view = markdown::view(id, markdown::e_shows::text);
     const int block = view.document.read(text, options.growing);
@@ -74,4 +74,4 @@ std::string_view celosia::widgets::markdown(const char* label, std::string_view 
     return clicked;
 }
 
-std::string celosia::widgets::selected_text() { return markdown::selected_text(); }
+std::string mira::widgets::selected_text() { return markdown::selected_text(); }

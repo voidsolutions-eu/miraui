@@ -1,12 +1,12 @@
 #include "atspi.h"
 
 #ifdef _WIN32 // it's linux' own
-void celosia_glfw::atspi::follow(int) {}
-void celosia_glfw::atspi::describe(GLFWwindow*) {}
-void celosia_glfw::atspi::typed_at(GLFWwindow*, const t_rect*) {}
-void celosia_glfw::atspi::announce(GLFWwindow*, const char*, bool) {}
-void celosia_glfw::atspi::close_window(GLFWwindow*) {}
-void celosia_glfw::atspi::close() {}
+void mira_glfw::atspi::follow(int) {}
+void mira_glfw::atspi::describe(GLFWwindow*) {}
+void mira_glfw::atspi::typed_at(GLFWwindow*, const t_rect*) {}
+void mira_glfw::atspi::announce(GLFWwindow*, const char*, bool) {}
+void mira_glfw::atspi::close_window(GLFWwindow*) {}
+void mira_glfw::atspi::close() {}
 #else
 #include "dbus.h"
 #include "desktop.h"
@@ -30,8 +30,8 @@ void celosia_glfw::atspi::close() {}
 // thread, which also compares the frames and tells what changed, so the ui never waits for a reader.
 // there's no connection until the user turned screen readers on, and nothing is described until one asks or listens
 
-using namespace celosia;
-using namespace celosia_glfw::dbus;
+using namespace mira;
+using namespace mira_glfw::dbus;
 using accessibility::e_role;
 using accessibility::t_node;
 using accessibility::t_tree;
@@ -439,7 +439,7 @@ static const t_known_question questions[] = { // the app has no node
             q.answer(name);
             q.answer(value);
         };
-        attribute("toolkit", "CelosUI");
+        attribute("toolkit", "MiraUI");
         if (q.node && q.node->role == e_role::toggle)
             attribute("xml-roles", "switch");
         if (q.node && q.node->role == e_role::heading)
@@ -452,7 +452,7 @@ static const t_known_question questions[] = { // the app has no node
         q.out.end_array(all);
     } },
 
-    { "Application", "ToolkitName", nullptr, "s", [](t_question& q) { q.answer("CelosUI"); } },
+    { "Application", "ToolkitName", nullptr, "s", [](t_question& q) { q.answer("MiraUI"); } },
     { "Application", "ToolkitVersion", nullptr, "s", [](t_question& q) { q.answer("1.0"); } },
     { "Application", "Version", nullptr, "s", [](t_question& q) { q.answer("1.0"); } },
     { "Application", "AtspiVersion", nullptr, "s", [](t_question& q) { q.answer("2.1"); } },
@@ -1119,7 +1119,7 @@ static void leave() { // the readers
     registry.clear();
 }
 
-void celosia_glfw::atspi::follow(int windows) {
+void mira_glfw::atspi::follow(int windows) {
     if (windows != app_windows) {
         const std::lock_guard lock(accessibility::tree_mutex);
         app_windows = windows;
@@ -1140,7 +1140,7 @@ static t_window* window_of(GLFWwindow* handle) { // null while it isn't describe
     return at == open_windows.end() ? nullptr : &*at;
 }
 
-void celosia_glfw::atspi::describe(GLFWwindow* handle) {
+void mira_glfw::atspi::describe(GLFWwindow* handle) {
     {
         const std::lock_guard lock(accessibility::tree_mutex);
         if (!wanted)
@@ -1158,7 +1158,7 @@ void celosia_glfw::atspi::describe(GLFWwindow* handle) {
     readers.poke();
 }
 
-void celosia_glfw::atspi::typed_at(GLFWwindow* handle, const t_rect* cursor) {
+void mira_glfw::atspi::typed_at(GLFWwindow* handle, const t_rect* cursor) {
     if (!accessibility::active)
         return;
     const std::lock_guard lock(accessibility::tree_mutex);
@@ -1166,7 +1166,7 @@ void celosia_glfw::atspi::typed_at(GLFWwindow* handle, const t_rect* cursor) {
         window->cursor = cursor ? *cursor : t_rect();
 }
 
-void celosia_glfw::atspi::announce(GLFWwindow* handle, const char* text, bool now) {
+void mira_glfw::atspi::announce(GLFWwindow* handle, const char* text, bool now) {
     int number = 0;
     {
         const std::lock_guard lock(accessibility::tree_mutex);
@@ -1177,7 +1177,7 @@ void celosia_glfw::atspi::announce(GLFWwindow* handle, const char* text, bool no
         tell_text(path_of(number, window_id), "Object", "Announcement", "", now ? 2 : 1, 0, text); // rude or polite
 }
 
-void celosia_glfw::atspi::close_window(GLFWwindow* handle) {
+void mira_glfw::atspi::close_window(GLFWwindow* handle) {
     {
         const std::lock_guard lock(accessibility::tree_mutex);
         std::erase_if(open_windows, [handle](const t_window& window) { return window.handle == handle; });
@@ -1185,5 +1185,5 @@ void celosia_glfw::atspi::close_window(GLFWwindow* handle) {
     readers.poke();
 }
 
-void celosia_glfw::atspi::close() { leave(); }
+void mira_glfw::atspi::close() { leave(); }
 #endif

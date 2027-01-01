@@ -12,7 +12,7 @@ static struct {
 } tip;
 static double shown_last = -1.0; // when one was on screen, going from item to item the next comes at once
 
-void celosia::widgets::tooltip(const char* text) {
+void mira::widgets::tooltip(const char* text) {
     accessibility::help(text);
     const core::t_last& item = core::last;
     const bool keyboard = item.id != 0 && core::focused(item.id);
@@ -40,7 +40,7 @@ void celosia::widgets::tooltip(const char* text) {
 }
 
 static void draw_tooltip() {
-    using namespace celosia;
+    using namespace mira;
     if (tip.frame != core::frame() || !tip.ready)
         return;
     shown_last = ui::time;
@@ -56,11 +56,11 @@ static void draw_tooltip() {
     core::end_surface();
 }
 
-namespace celosia::widgets { void draw_toasts(); }
+namespace mira::widgets { void draw_toasts(); }
 
-void celosia::widgets::draw_over() {
+void mira::widgets::draw_over() {
     draw_toasts();
     draw_tooltip();
 }
 
-static const celosia::ui::t_kept kept(tip, shown_last);
+static const mira::ui::t_kept kept(tip, shown_last);

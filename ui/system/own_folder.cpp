@@ -11,7 +11,7 @@
 
 // where an app's own files are, on each system where its users look for them
 
-using namespace celosia;
+using namespace mira;
 namespace fs = std::filesystem;
 
 #ifdef _WIN32
@@ -23,9 +23,9 @@ static fs::path place_for(platform::e_folder what) {
     return out;
 }
 
-std::string celosia::home_folder() {
+std::string mira::home_folder() {
     const wchar_t* const path = _wgetenv(L"USERPROFILE");
-    return path && *path ? celosia_win32::narrow(path) : "C:\\";
+    return path && *path ? mira_win32::narrow(path) : "C:\\";
 }
 #else
 static fs::path place_for(platform::e_folder what) {
@@ -34,13 +34,13 @@ static fs::path place_for(platform::e_folder what) {
     return path && *path == '/' ? fs::path(path) : path_of(home_folder()) / places[what].at_home;
 }
 
-std::string celosia::home_folder() {
+std::string mira::home_folder() {
     const char* const path = getenv("HOME");
     return path && *path ? path : "/";
 }
 #endif
 
-std::string celosia::platform::folder_for(e_folder what) {
+std::string mira::platform::folder_for(e_folder what) {
     const bool own = portable_folder.empty();
 #ifdef _WIN32
     const bool several = true; // of these have the same place
@@ -51,14 +51,14 @@ std::string celosia::platform::folder_for(e_folder what) {
     return tidy(what == for_cache && several ? out / "cache" : out);
 }
 
-bool celosia::make_folder(const std::string& path) {
+bool mira::make_folder(const std::string& path) {
     std::error_code error;
     if (fs::create_directories(path_of(path), error))
         fs::permissions(path_of(path), fs::perms::owner_all, error);
     return fs::is_directory(path_of(path), error);
 }
 
-std::string celosia::platform::own_folder(e_folder what) {
+std::string mira::platform::own_folder(e_folder what) {
     std::string out = folder_for(what);
     make_folder(out);
     return out;

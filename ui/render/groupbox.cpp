@@ -1,24 +1,24 @@
 #include "../ui.h"
 
-static const t_id active_spacing = celosia::animations::key("groupbox_active_spacing");
-static const t_id text_color_key = celosia::animations::key("Groupbox Text Color");
+static const t_id active_spacing = mira::animations::key("groupbox_active_spacing");
+static const t_id text_color_key = mira::animations::key("Groupbox Text Color");
 
 // where the groupbox at groupbox::index goes in groupbox::room, moved down by the tab switch animation:
 // fullscreen takes all of it, two share the height, four make a 2x2 grid filled row by row
-static void rect(celosia::render::groupbox::e_group_layout layout, t_vec2* offset, t_vec2* offset_max, t_vec2* offset_size) {
-	using celosia::render::groupbox::e_group_layout;
-	const t_vec2 padding = celosia::style::frame::size_padding;
-	const t_rect& room = celosia::render::groupbox::room;
+static void rect(mira::render::groupbox::e_group_layout layout, t_vec2* offset, t_vec2* offset_max, t_vec2* offset_size) {
+	using mira::render::groupbox::e_group_layout;
+	const t_vec2 padding = mira::style::frame::size_padding;
+	const t_rect& room = mira::render::groupbox::room;
 	const int columns = layout == e_group_layout::four ? 2 : 1;
 	const int rows = layout == e_group_layout::fullscreen ? 1 : 2;
-	const int cell = celosia::render::groupbox::index % (columns * rows);
+	const int cell = mira::render::groupbox::index % (columns * rows);
 	const float left = room.min.x + padding.x;
 	const float width = (room.max.x - padding.x - left) / columns;
 	const float height = (room.height() / rows) - padding.y;
 
 	*offset = {
 		left + width * (cell % columns),
-		room.min.y + celosia::animations::get(active_spacing) + padding.y + (height * (cell / columns))
+		room.min.y + mira::animations::get(active_spacing) + padding.y + (height * (cell / columns))
 	};
 	*offset_max = {
 		offset->x + width - (cell % columns < columns - 1 ? padding.x : 0.f), // a gap between columns, the last one ends at the window's padding
@@ -31,21 +31,21 @@ static void rect(celosia::render::groupbox::e_group_layout layout, t_vec2* offse
 	};
 }
 
-void celosia::render::groupbox::area(const t_rect& new_room) {
+void mira::render::groupbox::area(const t_rect& new_room) {
 	room = new_room;
 	index = 0;
 }
 
-float celosia::render::groupbox::title_height(const char* description) { // fits the title and description with padding around them, never below style::groupbox::height
+float mira::render::groupbox::title_height(const char* description) { // fits the title and description with padding around them, never below style::groupbox::height
 	float text = render::text::size("a", nullptr, style::themes::active.fonts.text.get()).y;
 	if (description && *description)
 		text += render::text::size("a", nullptr, style::themes::active.fonts.small_text.get()).y;
 	return larger(style::groupbox::height, text + style::groupbox::padding * 2.f);
 }
 
-static bool has_title(const char* title, const char* description) { return celosia::render::text::label_end(title) != title || (description && *description); }
+static bool has_title(const char* title, const char* description) { return mira::render::text::label_end(title) != title || (description && *description); }
 
-void celosia::render::groupbox::body(t_drawlist* drawlist, const t_vec2 offset, const t_vec2 offset_max, const char* title, const char* description) {
+void mira::render::groupbox::body(t_drawlist* drawlist, const t_vec2 offset, const t_vec2 offset_max, const char* title, const char* description) {
 	const style::t_look::t_groupbox& look = style::themes::active.groupbox;
 	const auto border = [&] { drawlist->rect(offset, offset_max, look.border, (float)style::general::rounding, larger(1.f, rounded(look.border_size * style::scale))); };
 	if (!has_title(title, description)) { // only the panel
@@ -61,7 +61,7 @@ void celosia::render::groupbox::body(t_drawlist* drawlist, const t_vec2 offset, 
 
 	switch (style::groupbox::title_style) {
 	case style::groupbox::minimal:
-		celosia::widgets::add_rect_filled_half_rounded(drawlist, offset, t_vec2(offset_max.x, offset.y + height), look.title_minimal, (float)style::general::rounding);
+		mira::widgets::add_rect_filled_half_rounded(drawlist, offset, t_vec2(offset_max.x, offset.y + height), look.title_minimal, (float)style::general::rounding);
 		effects::gradient(drawlist, t_vec2(offset.x, offset.y + height - 2.f * style::scale), t_vec2(offset_max.x, offset.y + height), a, b); // underline
 		break;
 	case style::groupbox::full:
@@ -94,7 +94,7 @@ void celosia::render::groupbox::body(t_drawlist* drawlist, const t_vec2 offset, 
 		render::text::draw(drawlist, t_vec2(text_x, center_y - title_text_height / 2), text_color, title, render::text::label_end(title), font_default);
 }
 
-void celosia::render::groupbox::begin(const char* title, const char* description, e_group_layout layout) {
+void mira::render::groupbox::begin(const char* title, const char* description, e_group_layout layout) {
 	t_drawlist* drawlist_window = core::drawlist();
 	t_vec2 offset, offset_max, offset_size;
 	rect(layout, &offset, &offset_max, &offset_size);
@@ -112,7 +112,7 @@ void celosia::render::groupbox::begin(const char* title, const char* description
 	tab_content.children.push_back(core::drawlist());
 }
 
-void celosia::render::groupbox::end() {
+void mira::render::groupbox::end() {
 	index += 1;
 	scroll_area::end();
 	accessibility::end();

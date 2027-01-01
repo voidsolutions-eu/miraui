@@ -4,11 +4,11 @@
 #include <cstddef>
 #include <type_traits>
 
-// the types everything in celosia is made of: positions, colors, rectangles and ids. Dear ImGui's names for them (ImVec2, ImVec4,
+// the types everything in mira is made of: positions, colors, rectangles and ids. Dear ImGui's names for them (ImVec2, ImVec4,
 // ImColor, ImRect, ImGuiID, ImU32, ImTextureID, ImDrawList, ImFont) are the same types and their members go by the old names too, see
 // old_names.h
 
-namespace celosia {
+namespace mira {
 	using t_id = unsigned int;    // of an item or a surface, see core::id()
 	using t_rgba = unsigned int;  // a color packed into 8 bits each, red first
 	using t_texture = void*;      // from platform::create_texture()

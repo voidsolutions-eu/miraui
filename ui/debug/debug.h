@@ -3,9 +3,9 @@
 
 // debug builds check for mistakes and log them. every compiler defines NDEBUG for release builds, only visual studio has _DEBUG
 #ifndef NDEBUG
-#define CELOSUI_DEBUG
+#define MIRAUI_DEBUG
 #endif
 
-namespace celosia::debug {
+namespace mira::debug {
 	void log(std::string str);
 }

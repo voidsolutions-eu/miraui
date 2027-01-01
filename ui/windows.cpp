@@ -9,7 +9,7 @@
 // when there's a reason to: something came in for it, something in it moves, or now and then to see if the app has something
 // new to show. so a window that moves costs nothing for the others, and none waits for the display another one is on
 
-using namespace celosia;
+using namespace mira;
 
 namespace {
     struct t_window;
@@ -80,7 +80,7 @@ static t_window* find(std::string_view name) {
     return nullptr;
 }
 
-void celosia::windows::open(std::string_view title, t_vec2 size, std::function<void()> draw, const t_options& options) {
+void mira::windows::open(std::string_view title, t_vec2 size, std::function<void()> draw, const t_options& options) {
     if (t_window* const window = find(title)) {
         window->draw_next = std::move(draw); // it may be the one that's being drawn
         window->to_front = true;
@@ -94,28 +94,28 @@ void celosia::windows::open(std::string_view title, t_vec2 size, std::function<v
     window.draw = std::move(draw);
 }
 
-void celosia::windows::close(std::string_view title) {
+void mira::windows::close(std::string_view title) {
     if (t_window* const window = find(title))
         window->closes = true;
 }
 
-bool celosia::windows::is_open(std::string_view title) {
+bool mira::windows::is_open(std::string_view title) {
     const t_window* const window = find(title);
     return window && !window->closes;
 }
 
-bool celosia::windows::is_first() { return !current; }
-std::string_view celosia::windows::name() { return current ? std::string_view(current->name) : std::string_view(); }
-bool celosia::windows::stays_above() { return current && !current->options.apart; }
+bool mira::windows::is_first() { return !current; }
+std::string_view mira::windows::name() { return current ? std::string_view(current->name) : std::string_view(); }
+bool mira::windows::stays_above() { return current && !current->options.apart; }
 
-t_by_name<windows::t_place>& celosia::windows::places() { return closed_at; }
+t_by_name<windows::t_place>& mira::windows::places() { return closed_at; }
 
 static bool on_a_screen(t_vec2 pos, t_vec2 size) { // so that it can be moved. the one it was on may be gone
     const t_vec2 top = pos + t_vec2(size.x * 0.5f, style::titlebar::height * 0.5f);
     return platform::screen_at(top).all.contains(top);
 }
 
-bool celosia::windows::put_back(std::string_view name, bool resizable, t_vec2* pos, t_vec2* size) {
+bool mira::windows::put_back(std::string_view name, bool resizable, t_vec2* pos, t_vec2* size) {
     const auto it = closed_at.find(name);
     if (it == closed_at.end())
         return false;
@@ -127,7 +127,7 @@ bool celosia::windows::put_back(std::string_view name, bool resizable, t_vec2* p
     return resizable && place.maximized;
 }
 
-void celosia::windows::note_place() {
+void mira::windows::note_place() {
     if (!platform::on_screen() || platform::hidden() || platform::display_size().x <= 0.f) // or minimized
         return;
     t_place& place = closed_at[name()];
@@ -251,7 +251,7 @@ static bool build(t_window& window, bool draw = true) { // true when nothing mov
     return still;
 }
 
-bool celosia::windows::step(bool draw) {
+bool mira::windows::step(bool draw) {
     change_list();
     bool still = true;
     for (size_t i = 0; i < list.size(); i++) // one that's opened in here has to wait for the next time
@@ -261,7 +261,7 @@ bool celosia::windows::step(bool draw) {
     return still;
 }
 
-ui::t_state* celosia::windows::state(std::string_view title) {
+ui::t_state* mira::windows::state(std::string_view title) {
     t_window* const window = find(title);
     return window && window->made ? window : nullptr;
 }
@@ -275,7 +275,7 @@ template<class F> static void with_what_stays_above(const F& f) { // the one tha
         }
 }
 
-void celosia::platform::hide() {
+void mira::platform::hide() {
     std::optional<ui::meanwhile> in;
     if (windows::stays_above())
         in.emplace(nullptr);
@@ -288,7 +288,7 @@ void celosia::platform::hide() {
     });
 }
 
-void celosia::platform::show() {
+void mira::platform::show() {
     if (!hidden())
         return focus();
     std::optional<ui::meanwhile> in;
@@ -303,13 +303,13 @@ void celosia::platform::show() {
     });
 }
 
-bool celosia::platform::hidden() { return away; }
+bool mira::platform::hidden() { return away; }
 
-bool celosia::platform::stays() { return close_state.stays; }
-void celosia::platform::close() { close_state.closes = true; }
-bool celosia::platform::closed() { return close_state.closes; }
+bool mira::platform::stays() { return close_state.stays; }
+void mira::platform::close() { close_state.closes = true; }
+bool mira::platform::closed() { return close_state.closes; }
 
-void celosia::platform::ask_to_close() {
+void mira::platform::ask_to_close() {
     if (close_state.stays) {
         close_state.wanted = true;
         windows::happened();
@@ -325,7 +325,7 @@ static void look_for_stay() { // after a frame
         close_state.stays = false;
 }
 
-bool celosia::platform::stay_open(bool stays) {
+bool mira::platform::stay_open(bool stays) {
     if (core::trial)
         return false;
     ui::after_frames(look_for_stay);
@@ -338,22 +338,22 @@ bool celosia::platform::stay_open(bool stays) {
 
 static std::vector<void (*)()> parts;
 
-void celosia::platform::at_end(void (*f)()) {
+void mira::platform::at_end(void (*f)()) {
     if (std::find(parts.begin(), parts.end(), f) == parts.end())
         parts.push_back(f);
 }
 
-void celosia::platform::end_parts() {
+void mira::platform::end_parts() {
     for (void (*const f)() : std::exchange(parts, {}))
         f();
 }
 
-void celosia::windows::start() {
+void mira::windows::start() {
     close_state = {};
     away = false;
 }
 
-void celosia::windows::destroy() {
+void mira::windows::destroy() {
     for (t_window* window : everywhere)
         if (std::exchange(window->made, false)) {
             const ui::meanwhile in(window);
@@ -364,7 +364,7 @@ void celosia::windows::destroy() {
     calls.clear();
 }
 
-void celosia::windows::each(const std::function<void()>& f) {
+void mira::windows::each(const std::function<void()>& f) {
     {
         const ui::meanwhile in(nullptr);
         f();
@@ -376,14 +376,14 @@ void celosia::windows::each(const std::function<void()>& f) {
         }
 }
 
-void celosia::windows::happened() { (current ? current->turn : first).came = true; }
+void mira::windows::happened() { (current ? current->turn : first).came = true; }
 
-void celosia::ui::wake() {
+void mira::ui::wake() {
     woken = true;
     platform::wake();
 }
 
-void celosia::ui::call(std::function<void()> f) {
+void mira::ui::call(std::function<void()> f) {
     {
         const std::lock_guard lock(calling);
         calls.push_back(std::move(f));
@@ -391,7 +391,7 @@ void celosia::ui::call(std::function<void()> f) {
     wake();
 }
 
-void celosia::windows::make_calls() {
+void mira::windows::make_calls() {
     std::vector<std::function<void()>> now;
     {
         const std::lock_guard lock(calling);
@@ -431,7 +431,7 @@ static void wait_for_display() {
     });
 }
 
-bool celosia::platform::poll() {
+bool mira::platform::poll() {
     if (!on_screen()) {
         windows::make_calls();
         windows::step();

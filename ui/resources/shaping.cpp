@@ -3,8 +3,8 @@
 #include "shaping.h"
 #include <algorithm>
 
-using namespace celosia::resources;
-using namespace celosia::resources::shaping;
+using namespace mira::resources;
+using namespace mira::resources::shaping;
 
 float t_layout::place(const t_line& line, int i) const {
     float end = line.back ? 0.f : line.width;
@@ -49,7 +49,7 @@ bool shaping::goes_left(std::string_view paragraph, bool without_letters) {
     return without_letters;
 }
 
-#ifndef CELOSUI_SCRIPTS
+#ifndef MIRAUI_SCRIPTS
 
 static int direction_of(unsigned int c) { // about, text from right to left isn't drawn right without it either
     const auto in = [c](unsigned int first, unsigned int last) { return c >= first && c <= last; };

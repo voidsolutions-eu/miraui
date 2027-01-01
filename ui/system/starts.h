@@ -4,7 +4,7 @@
 #include <vector>
 
 // platform::runs_already(), the part that's another one on each system: the app that runs has a name that the next one finds it by
-namespace celosia::starts {
+namespace mira::starts {
 	std::vector<std::string> arguments(); // what this program was started with, without its own name
 
 	// says to the program by that name what's what(), true once it has it. false when there's none, this one goes by the name from then on:

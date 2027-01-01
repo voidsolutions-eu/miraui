@@ -4,7 +4,7 @@
 #include <cstdlib>
 #include <utility>
 
-using namespace celosia_glfw::dbus;
+using namespace mira_glfw::dbus;
 
 static size_t alignment_of(char type) {
     switch (type) {
@@ -30,8 +30,8 @@ void t_writer::text(std::string_view value) { // what isn't valid utf-8 is repla
     size_t taken = 0;
     for (size_t at = 0; at < value.size(); ) {
         unsigned int c = (unsigned char)value[at];
-        const int length = c > 0 && c < 0x80 ? 1 : celosia::read_character(&c, value.data() + at, value.data() + value.size());
-        if (c == 0 || c == celosia::no_character) {
+        const int length = c > 0 && c < 0x80 ? 1 : mira::read_character(&c, value.data() + at, value.data() + value.size());
+        if (c == 0 || c == mira::no_character) {
             bytes.append(value.substr(taken, at - taken)) += "\xEF\xBF\xBD";
             taken = at + length;
         }
@@ -129,7 +129,7 @@ enum e_field : uint8_t { field_path = 1, field_interface, field_member, field_er
 static const uint16_t endianness = 1;
 static const char byte_order = *(const char*)&endianness ? 'l' : 'B';
 
-std::string celosia_glfw::dbus::pack(const t_message& message) {
+std::string mira_glfw::dbus::pack(const t_message& message) {
     t_writer out;
     const bool wants_answer = message.type == t_message::call && message.wants_answer;
     out.bytes = { byte_order, (char)message.type, (char)((wants_answer ? 0 : 1) | (message.starts ? 0 : 2)), 1 };
@@ -165,7 +165,7 @@ std::string celosia_glfw::dbus::pack(const t_message& message) {
     return out.bytes + message.body;
 }
 
-size_t celosia_glfw::dbus::unpack(std::string_view bytes, t_message& message) {
+size_t mira_glfw::dbus::unpack(std::string_view bytes, t_message& message) {
     constexpr uint32_t longest = 1 << 26; // of d-bus' own
     if (bytes.size() < 16)
         return 0;
@@ -209,7 +209,7 @@ size_t celosia_glfw::dbus::unpack(std::string_view bytes, t_message& message) {
     return header + body;
 }
 
-t_message celosia_glfw::dbus::call_to(const std::string& destination, const std::string& path, const std::string& interface, const std::string& member, const std::string& signature, const t_writer& values) {
+t_message mira_glfw::dbus::call_to(const std::string& destination, const std::string& path, const std::string& interface, const std::string& member, const std::string& signature, const t_writer& values) {
     t_message out;
     out.destination = destination;
     out.path = path;
@@ -220,7 +220,7 @@ t_message celosia_glfw::dbus::call_to(const std::string& destination, const std:
     return out;
 }
 
-t_message celosia_glfw::dbus::answer_to(const t_message& call, const char* wrong) {
+t_message mira_glfw::dbus::answer_to(const t_message& call, const char* wrong) {
     t_message out;
     out.type = wrong ? t_message::error : t_message::answer;
     out.answers = call.serial;
@@ -235,14 +235,14 @@ t_message celosia_glfw::dbus::answer_to(const t_message& call, const char* wrong
     return out;
 }
 
-int celosia_glfw::dbus::bytes_of(std::string_view text, int letters) {
+int mira_glfw::dbus::bytes_of(std::string_view text, int letters) {
     int at = 0;
     for (; letters > 0 && at < (int)text.size(); letters--)
         for (at++; at < (int)text.size() && (text[at] & 0xC0) == 0x80; at++);
     return at;
 }
 
-int celosia_glfw::dbus::letters_of(std::string_view text, int bytes) {
+int mira_glfw::dbus::letters_of(std::string_view text, int bytes) {
     return (int)std::count_if(text.begin(), text.begin() + std::clamp(bytes, 0, (int)text.size()), [](char c) { return (c & 0xC0) != 0x80; });
 }
 
@@ -260,8 +260,8 @@ bool t_connection::open(const std::string&, std::function<void(t_message&)>, std
 uint32_t t_connection::send(t_message) { return 0; }
 void t_connection::poke() {}
 void t_connection::close() {}
-bool celosia_glfw::dbus::runs(const std::string&) { return false; }
-std::string celosia_glfw::dbus::session_address() { return ""; }
+bool mira_glfw::dbus::runs(const std::string&) { return false; }
+std::string mira_glfw::dbus::session_address() { return ""; }
 #else
 #include <cerrno>
 #include <cstddef>
@@ -271,7 +271,7 @@ std::string celosia_glfw::dbus::session_address() { return ""; }
 #include <sys/un.h>
 #include <unistd.h>
 
-std::string celosia_glfw::dbus::session_address() {
+std::string mira_glfw::dbus::session_address() {
     if (const char* const address = getenv("DBUS_SESSION_BUS_ADDRESS"); address && *address)
         return address;
     const char* const folder = getenv("XDG_RUNTIME_DIR");
@@ -319,7 +319,7 @@ static int connected_to(const std::string& addresses) { // unix:path=/run/user/1
     return -1;
 }
 
-bool celosia_glfw::dbus::runs(const std::string& addresses) {
+bool mira_glfw::dbus::runs(const std::string& addresses) {
     const int socket = connected_to(addresses);
     if (socket >= 0)
         ::close(socket);

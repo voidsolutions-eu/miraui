@@ -6,7 +6,7 @@
 
 // variables::keep(). after every frame the values are compared to what they were, that's all it costs while nothing changes
 
-using namespace celosia;
+using namespace mira;
 
 namespace {
     struct t_named {
@@ -94,12 +94,12 @@ static void begin() {
     });
 }
 
-bool celosia::variables::is_kept(std::string_view name, const void* value) {
+bool mira::variables::is_kept(std::string_view name, const void* value) {
     const auto it = find(name);
     return it != all.end() && it->value->at == value;
 }
 
-void celosia::variables::keep(std::string_view name, std::unique_ptr<t_saved> value) {
+void mira::variables::keep(std::string_view name, std::unique_ptr<t_saved> value) {
     begin();
     std::erase_if(all, [name](const t_named& one) { return one.name == name; }); // it's somewhere else now
     if (const std::string* const text = saved::find(saved::settings, name); text && !value->read(*text))
@@ -107,7 +107,7 @@ void celosia::variables::keep(std::string_view name, std::unique_ptr<t_saved> va
     all.push_back({ std::string(name), std::move(value) });
 }
 
-void celosia::variables::keep_config() {
+void mira::variables::keep_config() {
     if (!maps.empty())
         return;
     begin();
@@ -118,7 +118,7 @@ void celosia::variables::keep_config() {
     maps.push_back(std::make_unique<t_config<std::string>>("strings.", config::strings));
 }
 
-void celosia::variables::reset(std::string_view name) {
+void mira::variables::reset(std::string_view name) {
     for (const t_named& one : all)
         if (name.empty() || one.name == name)
             one.value->reset();
@@ -127,18 +127,18 @@ void celosia::variables::reset(std::string_view name) {
             map->reset();
 }
 
-void celosia::variables::forget(std::string_view name) {
+void mira::variables::forget(std::string_view name) {
     if (const auto it = find(name); it != all.end()) {
         look_at(*it);
         all.erase(it);
     }
 }
 
-void celosia::variables::save() {
+void mira::variables::save() {
     look();
     saved::write_now();
 }
 
-std::string celosia::variables::settings_file() { return saved::path(saved::settings); }
+std::string mira::variables::settings_file() { return saved::path(saved::settings); }
 
 static const ui::t_kept kept(ui::of_app, all, maps);

@@ -8,14 +8,14 @@
 // the state behind core.h. the layout follows the rules ImGui's had (where a line ends, how text on a line lines up,
 // what gets rounded to whole pixels) so items land where they did
 
-using celosia::core::t_surface;
+using mira::core::t_surface;
 
 static t_draw_frame& shared = t_drawlist::frame; // what every draw list needs to know
 static t_draw_data data;
 static std::unordered_map<t_id, std::unique_ptr<t_surface>> surfaces;
 struct t_seen { // a surface while a frame is built that nobody sees
 	t_surface* surface;
-	celosia::core::t_surface_place place;
+	mira::core::t_surface_place place;
 	t_drawlist drawlist; // the one that shows. in between it's the last one that didn't, for its memory
 };
 static std::vector<t_seen> seen;
@@ -91,7 +91,7 @@ static std::array<bool, 256> keys_taken{}; // focus_key() took them this frame, 
 static t_id paging = 0;          // the surface that page down and the like sent on, the keyboard goes to what's going to be at paged_to
 static t_vec2 paged_to;             // in the window, once it's there
 
-#ifdef CELOSUI_DEBUG
+#ifdef MIRAUI_DEBUG
 static std::unordered_set<t_id> ids_added;                // this frame's items
 static std::unordered_map<t_id, std::string> id_labels;   // what ids were made from, to name them in the log
 static std::unordered_set<t_id> ids_logged;
@@ -105,34 +105,34 @@ static bool shows_in(const t_rect& rect, const t_surface* s) { return shared.tur
 static t_vec2 window_to_ui(t_vec2 pos) { // the pixel right of there is the one left of it then, so it can't be right on the edge
 	return from_right && pos.x != -FLT_MAX ? t_vec2(std::nextafter(width - pos.x, -FLT_MAX), pos.y) : pos;
 }
-static t_vec2 mouse_in_ui() { return window_to_ui(celosia::input::mouse_in_window()); }
+static t_vec2 mouse_in_ui() { return window_to_ui(mira::input::mouse_in_window()); }
 
-bool celosia::core::mirrored() { return from_right && !shared.turned; }
-int celosia::core::arrow(int key) { return !mirrored() ? key : key == keys::left ? keys::right : key == keys::right ? keys::left : key; }
-t_vec2 celosia::core::in_window(t_vec2 pos) {
+bool mira::core::mirrored() { return from_right && !shared.turned; }
+int mira::core::arrow(int key) { return !mirrored() ? key : key == keys::left ? keys::right : key == keys::right ? keys::left : key; }
+t_vec2 mira::core::in_window(t_vec2 pos) {
 	if (!from_right || pos.x == -FLT_MAX) // that's nowhere
 		return pos;
 	return t_vec2(shared.turned ? pos.x + width - shared.turned_about : width - pos.x, pos.y);
 }
-t_rect celosia::core::in_window(const t_rect& rect) { return from_right ? flipped(in_ui(rect), width) : rect; }
-t_vec2 celosia::core::from_window(t_vec2 pos) {
+t_rect mira::core::in_window(const t_rect& rect) { return from_right ? flipped(in_ui(rect), width) : rect; }
+t_vec2 mira::core::from_window(t_vec2 pos) {
 	return shared.turned && pos.x != -FLT_MAX ? t_vec2(pos.x - width + shared.turned_about, pos.y) : window_to_ui(pos);
 }
-t_rect celosia::core::from_window(const t_rect& rect) { return from_right ? in_ui(flipped(rect, width)) : rect; }
-t_rect celosia::core::clip_in_window(const t_surface* s) { return from_right ? flipped(clip_in_ui(s), width) : s->clip; }
-t_rect celosia::core::window_rect() { return in_ui(t_rect(t_vec2(0.f, 0.f), ui::display_size)); }
+t_rect mira::core::from_window(const t_rect& rect) { return from_right ? in_ui(flipped(rect, width)) : rect; }
+t_rect mira::core::clip_in_window(const t_surface* s) { return from_right ? flipped(clip_in_ui(s), width) : s->clip; }
+t_rect mira::core::window_rect() { return in_ui(t_rect(t_vec2(0.f, 0.f), ui::display_size)); }
 
-celosia::core::from_left::from_left() {
+mira::core::from_left::from_left() {
 	if (mirrored())
 		begin(cursor().x, cursor().x + room().x);
 }
 
-celosia::core::from_left::from_left(float left, float right) {
+mira::core::from_left::from_left(float left, float right) {
 	if (mirrored())
 		begin(left, right);
 }
 
-void celosia::core::from_left::begin(float left, float right) {
+void mira::core::from_left::begin(float left, float right) {
 	drawlist = core::drawlist();
 	vertices = drawlist->vertices.size();
 	constants = (int)effects::constants.size();
@@ -148,7 +148,7 @@ static void flip(t_drawlist* drawlist, int from, float about) { // the vertices 
 		drawlist->vertices[i].pos.x = about - drawlist->vertices[i].pos.x;
 }
 
-celosia::core::from_left::~from_left() { // it was drawn as it should look, mirrored it comes out of the frame's mirroring like that
+mira::core::from_left::~from_left() { // it was drawn as it should look, mirrored it comes out of the frame's mirroring like that
 	if (!drawlist)
 		return;
 	flip(drawlist, vertices, shared.turned_about);
@@ -165,7 +165,7 @@ static void mirror() { // the finished frame
 		for (t_draw& command : list->draws) // cut off at the same pixels as from the left, which one that's in the middle of a pixel leaves out
 			command.clip = t_rect(width - floorf(command.clip.max.x * scale) / scale, command.clip.min.y, width - floorf(command.clip.min.x * scale) / scale, command.clip.max.y);
 	}
-	celosia::effects::mirror(0, 0, width);
+	mira::effects::mirror(0, 0, width);
 }
 
 static t_surface* surface_under(t_vec2 mouse) { // the deepest surface under the mouse, popups blocking the window
@@ -176,7 +176,7 @@ static t_surface* surface_under(t_vec2 mouse) { // the deepest surface under the
 	if (root) {}
 	else if (!popups.empty()) { // only a popup can be hovered then, clicking anywhere else closes them
 		for (int i = (int)popups.size() - 1; i >= 0 && !root; i--) {
-			t_surface* popup = celosia::core::find(popups[i].id);
+			t_surface* popup = mira::core::find(popups[i].id);
 			if (popup && popup->shown && popup->frame == frame_count - 1 && popup->hover_rect.contains(mouse))
 				root = popup;
 		}
@@ -199,7 +199,7 @@ static t_surface* surface_under(t_vec2 mouse) { // the deepest surface under the
 }
 
 static t_id under_wheel(float notches) { // the innermost surface under the mouse that can scroll that way, the window doesn't. when none can the innermost that could the other way
-	using namespace celosia;
+	using namespace mira;
 	constexpr double pause = 0.5; // seconds
 	const t_vec2 mouse = input::pointing.on ? window_to_ui(input::pointing.pos) : mouse_in_ui(), moved = mouse - scrolled.mouse;
 	const bool by_itself = input::wheel_goes_on(), goes_on = by_itself || (ui::time < scrolled.until && larger(fabsf(moved.x), fabsf(moved.y)) <= 8.f * style::scale);
@@ -215,7 +215,7 @@ static t_id under_wheel(float notches) { // the innermost surface under the mous
 	return target;
 }
 
-void celosia::core::new_frame() {
+void mira::core::new_frame() {
 	frame_count++;
 	if (!trials && !trial && !seen.empty())
 		std::vector<t_seen>().swap(seen);
@@ -240,7 +240,7 @@ void celosia::core::new_frame() {
 	if (const float notches = input::wheel(); notches != 0.f)
 		wheel_target = under_wheel(notches);
 
-#ifdef CELOSUI_DEBUG
+#ifdef MIRAUI_DEBUG
 	ids_added.clear();
 #endif
 	taken.clear();
@@ -299,7 +299,7 @@ static int nearest(int from, int arrow) { // the closest item that way, by the g
 		const float centers = fabsf(c.x) + fabsf(c.y);
 		if (d.x == 0.f && d.y == 0.f)
 			d = c;
-		const int way = fabsf(d.x) > fabsf(d.y) ? (d.x > 0.f ? celosia::keys::right : celosia::keys::left) : (d.y > 0.f ? celosia::keys::down : celosia::keys::up);
+		const int way = fabsf(d.x) > fabsf(d.y) ? (d.x > 0.f ? mira::keys::right : mira::keys::left) : (d.y > 0.f ? mira::keys::down : mira::keys::up);
 		if (way != arrow || (d.x == 0.f && d.y == 0.f))
 			continue;
 		if (gap < best_gap || (gap == best_gap && centers < best_centers)) {
@@ -312,7 +312,7 @@ static int nearest(int from, int arrow) { // the closest item that way, by the g
 }
 
 static void scroll_into_view(t_surface* s, t_rect rect) { // with a little room around it. then what it's in, in what that's in
-	const float room = celosia::style::general::spacing.y + 3.f * celosia::style::scale;
+	const float room = mira::style::general::spacing.y + 3.f * mira::style::scale;
 	for (; s && s->kind != t_surface::window; s = s->parent) {
 		const t_rect& view = s->parent ? s->inner : s->clip;
 		const double before = s->scroll_target;
@@ -322,7 +322,7 @@ static void scroll_into_view(t_surface* s, t_rect rect) { // with a little room 
 		else if (rect.max.y + room > view.max.y)
 			s->scroll_target = smaller(before + rect.max.y + room - view.max.y, larger(s->scroll_max, before)); // a list may have sent it further already, it grew
 		if (s->scroll_target != before)
-			celosia::ui::animate();
+			mira::ui::animate();
 		rect.move(t_vec2(0.f, (float)(before - s->scroll_target)));
 	}
 }
@@ -334,7 +334,7 @@ static bool is_in(const t_surface* s, const t_surface* what) {
 }
 
 static t_surface* to_page(const t_focusable* current) { // what page down and the like scroll: what the keyboard is in, the mouse is over, or the largest one that does. null when there's none
-	t_surface* const popup = popups.empty() ? nullptr : celosia::core::find(popups.back().id);
+	t_surface* const popup = popups.empty() ? nullptr : mira::core::find(popups.back().id);
 	if (!popup && !popups.empty()) // it only just opened
 		return nullptr;
 	const auto scrolls = [&](const t_surface* s) { return s->kind != t_surface::window && s->scroll_max > 0.0 && s->shown && s->frame == frame_count && (!popup || is_in(s, popup)); };
@@ -350,7 +350,7 @@ static t_surface* to_page(const t_focusable* current) { // what page down and th
 }
 
 static void page(t_surface* s, const t_focusable* current, int key) { // current: the one the keyboard is on, it goes along when that's in there
-	using namespace celosia;
+	using namespace mira;
 	const float height = s->inner.height();
 	const double before = s->scroll_target;
 	const bool all = key == keys::home || key == keys::end, down = key == keys::page_down || key == keys::end;
@@ -370,7 +370,7 @@ static void page(t_surface* s, const t_focusable* current, int key) { // current
 }
 
 static int paged() { // the item that's at paged_to once the surface is there, -1 when that isn't known yet or there's none
-	const t_surface* s = celosia::core::find(paging);
+	const t_surface* s = mira::core::find(paging);
 	if (!s || s->frame != frame_count) {
 		paging = 0;
 		return -1;
@@ -396,7 +396,7 @@ static int paged() { // the item that's at paged_to once the surface is there, -
 }
 
 static void navigate() {
-	using namespace celosia;
+	using namespace mira;
 	activate_id = 0;
 	int current = focus_id ? find_focusable(focus_id) : -1;
 	if (current < 0) // its item is gone
@@ -482,7 +482,7 @@ static t_id ring_on = 0;
 static float ring_alpha = 0.f;
 
 static void draw_ring() { // around the item the keyboard is on, sliding from the last one, fading in and out
-	using namespace celosia;
+	using namespace mira;
 	const int i = focus_id ? find_focusable(focus_id) : -1;
 	const bool show = core::keyboard_nav && focus_visible && i >= 0 && !core::typing(); // a text box shows it by itself
 	const style::scoped who(core::costs::because, "the ring around what the keyboard is on");
@@ -522,7 +522,7 @@ static void add_to_draw_data(t_surface* s) {
 }
 
 static void forget() { // what isn't there anymore, the items of a tab that isn't open for example
-	using namespace celosia;
+	using namespace mira;
 	const auto gone = [](const auto& one) { return ui::time - one.last_used > animations::forget_after; };
 	animations::values.erase_if(gone);
 	for (const auto& entry : surfaces) // they keep where they're scrolled to, their draw lists let go of their memory
@@ -532,12 +532,12 @@ static void forget() { // what isn't there anymore, the items of a tab that isn'
 	core::forget_oldest(values, 10000, [](const t_kept_bytes& value) { return value.last_used; });
 }
 
-void celosia::core::once_a_second(void (*f)()) {
+void mira::core::once_a_second(void (*f)()) {
 	if (std::find(looks.begin(), looks.end(), f) == looks.end())
 		looks.push_back(f);
 }
 
-void celosia::core::end_frame() {
+void mira::core::end_frame() {
 	widgets::draw_over();
 	if (widgets::drag::ends && !trial)
 		widgets::drag::ends();
@@ -615,14 +615,14 @@ void celosia::core::end_frame() {
 // how far what eases got and what's drawn. it has the number of the one that comes next
 static auto all_but_surfaces() {
 	return std::tie(frame_count, data, roots, roots_last, values, active_id, active_alive, active_frame, active_flags, active_glides, active_from, hovered_id, text_clicked, hovered, wheel_target, scrolled, popups, focusables, focus_id, focus_from, focus_level, focus_visible, focus_default,
-		focus_default_level, focus_next, activate_id, pressed_id, pressed_by_key, edit_id, edit_cursor, edit_cursor_set, last_place, take_next, taken, keys_taken, paging, paged_to, celosia::animations::values);
+		focus_default_level, focus_next, activate_id, pressed_id, pressed_by_key, edit_id, edit_cursor, edit_cursor_set, last_place, take_next, taken, keys_taken, paging, paged_to, mira::animations::values);
 }
 template<class... T> static std::tuple<T...> copy(const std::tuple<T&...>& of) { return of; }
 static decltype(copy(all_but_surfaces())) before_trial;
 
-namespace celosia::core { void begin_trial(); void end_trial(); }
+namespace mira::core { void begin_trial(); void end_trial(); }
 
-void celosia::core::begin_trial() {
+void mira::core::begin_trial() {
 	trial = true;
 	seen.resize(surfaces.size());
 	auto it = seen.begin();
@@ -635,7 +635,7 @@ void celosia::core::begin_trial() {
 	before_trial = copy(all_but_surfaces());
 }
 
-void celosia::core::end_trial() {
+void mira::core::end_trial() {
 	trial = false;
 	if (surfaces.size() != seen.size()) // the ones that weren't there before
 		std::erase_if(surfaces, [](const auto& entry) { return std::none_of(seen.begin(), seen.end(), [&entry](const t_seen& before) { return before.surface == entry.second.get(); }); });
@@ -646,20 +646,20 @@ void celosia::core::end_trial() {
 	all_but_surfaces() = std::move(before_trial);
 }
 
-t_draw_data* celosia::core::draw_data() { return &data; }
-int celosia::core::frame() { return frame_count; }
+t_draw_data* mira::core::draw_data() { return &data; }
+int mira::core::frame() { return frame_count; }
 
 static t_id seed() { return stack.empty() ? 0 : stack.back()->id_stack.back(); }
 static t_id named(t_id id, [[maybe_unused]] const char* label) {
-#ifdef CELOSUI_DEBUG
+#ifdef MIRAUI_DEBUG
 	if (!id_labels.contains(id))
 		id_labels[id] = label;
 #endif
 	return id;
 }
-t_id celosia::core::id(const char* label) { return named(hash(label, seed()), label); }
-t_id celosia::core::id(int n) { return hash_of(n, seed()); }
-celosia::core::t_label celosia::core::label(const char* label) {
+t_id mira::core::id(const char* label) { return named(hash(label, seed()), label); }
+t_id mira::core::id(int n) { return hash_of(n, seed()); }
+mira::core::t_label mira::core::label(const char* label) {
 	const t_typeface* const font = core::font();
 	float width = 0.f; // the letters of a font are whole pixels wide, so this is the same as measured
 	uint32_t signs = 0;
@@ -674,15 +674,15 @@ celosia::core::t_label celosia::core::label(const char* label) {
 		return { id, render::text::size(label, c), c };
 	return { id, t_vec2(width, font->size), c };
 }
-void celosia::core::push_id(const char* label) { stack.back()->id_stack.push_back(id(label)); }
-void celosia::core::push_id(int n) { stack.back()->id_stack.push_back(id(n)); }
-void celosia::core::pop_id() { stack.back()->id_stack.pop_back(); }
+void mira::core::push_id(const char* label) { stack.back()->id_stack.push_back(id(label)); }
+void mira::core::push_id(int n) { stack.back()->id_stack.push_back(id(n)); }
+void mira::core::pop_id() { stack.back()->id_stack.pop_back(); }
 
-int celosia::core::push_place(int n) {
+int mira::core::push_place(int n) {
 	push_id(n);
 	return std::exchange(stack.back()->place_at, (int)stack.back()->id_stack.size() - 1);
 }
-void celosia::core::pop_place(int before) {
+void mira::core::pop_place(int before) {
 	pop_id();
 	stack.back()->place_at = before;
 }
@@ -692,11 +692,11 @@ static t_id lasting_seed() {
 	const t_surface* s = stack.back();
 	return in_a_place(s) ? s->id_stack[s->place_at - 1] : s->id_stack.back();
 }
-t_id celosia::core::lasting_id(const char* label, bool anywhere) { return named(hash(label, anywhere ? 0 : lasting_seed()), label); }
-t_id celosia::core::lasting_id(int n, bool anywhere) { return hash_of(n, anywhere ? 0 : lasting_seed()); }
+t_id mira::core::lasting_id(const char* label, bool anywhere) { return named(hash(label, anywhere ? 0 : lasting_seed()), label); }
+t_id mira::core::lasting_id(int n, bool anywhere) { return hash_of(n, anywhere ? 0 : lasting_seed()); }
 
-void celosia::core::repeated_id([[maybe_unused]] t_id id) {
-#ifdef CELOSUI_DEBUG
+void mira::core::repeated_id([[maybe_unused]] t_id id) {
+#ifdef MIRAUI_DEBUG
 	if (!ids_logged.insert(id).second)
 		return;
 	const auto label = id_labels.find(id);
@@ -704,28 +704,28 @@ void celosia::core::repeated_id([[maybe_unused]] t_id id) {
 #endif
 }
 
-void celosia::core::there_once([[maybe_unused]] t_id id) {
-#ifdef CELOSUI_DEBUG
+void mira::core::there_once([[maybe_unused]] t_id id) {
+#ifdef MIRAUI_DEBUG
 	if (!ids_added.insert(id).second)
 		repeated_id(id);
 #endif
 }
 
-int celosia::core::repeated_ids() {
-#ifdef CELOSUI_DEBUG
+int mira::core::repeated_ids() {
+#ifdef MIRAUI_DEBUG
 	return (int)ids_logged.size();
 #else
 	return 0;
 #endif
 }
 
-t_typeface* celosia::core::font() { return default_font ? default_font : style::themes::active.fonts.text.get(); }
-float celosia::core::font_size() { return larger(1.f, font()->size); }
-float celosia::core::frame_height() { return font_size() + style::frame::size_padding.y * 2.f; }
+t_typeface* mira::core::font() { return default_font ? default_font : style::themes::active.fonts.text.get(); }
+float mira::core::font_size() { return larger(1.f, font()->size); }
+float mira::core::frame_height() { return font_size() + style::frame::size_padding.y * 2.f; }
 
-t_surface* celosia::core::surface() { return stack.empty() ? nullptr : stack.back(); }
+t_surface* mira::core::surface() { return stack.empty() ? nullptr : stack.back(); }
 
-t_surface* celosia::core::find(t_id id) {
+t_surface* mira::core::find(t_id id) {
 	const auto it = surfaces.find(id);
 	return it != surfaces.end() ? it->second.get() : nullptr;
 }
@@ -734,20 +734,20 @@ static t_surface* being_filled() { // what widgets ask for first
 	assert(!stack.empty() && "a widget needs a window around it: window::begin(), or give ui::run() window::page<draw> in place of draw");
 	return stack.back();
 }
-t_drawlist* celosia::core::drawlist() { return &being_filled()->drawlist; }
-t_vec2 celosia::core::cursor() { return being_filled()->cursor; }
+t_drawlist* mira::core::drawlist() { return &being_filled()->drawlist; }
+t_vec2 mira::core::cursor() { return being_filled()->cursor; }
 
-void celosia::core::set_cursor(t_vec2 local) { set_cursor(local.x, local.y); }
-void celosia::core::set_cursor(float x, double y) {
+void mira::core::set_cursor(t_vec2 local) { set_cursor(local.x, local.y); }
+void mira::core::set_cursor(float x, double y) {
 	t_surface* s = stack.back();
 	s->cursor = t_vec2(s->pos.x + x, (float)(s->pos.y - s->scroll + y));
 }
 
-double celosia::core::content_top(const t_surface* s) {
+double mira::core::content_top(const t_surface* s) {
 	return s->scroll < 4000000.0 ? s->cursor_start.y : s->pos.y + s->padding.y - s->scroll; // up to there a float can say it
 }
 
-void celosia::core::same_line(float spacing) {
+void mira::core::same_line(float spacing) {
 	t_surface* s = stack.back();
 	s->cursor = t_vec2(s->cursor_line_end.x + (spacing < 0.f ? style::general::spacing.x : spacing), s->cursor_line_end.y);
 	s->line_height = s->line_height_last;
@@ -758,30 +758,30 @@ void celosia::core::same_line(float spacing) {
 static t_vec2 region_max(const t_surface* s) { // the bottom right of where content goes, scrolled along with it
 	if (s->in_cell)
 		return s->cell.max;
-	return s->glide + t_vec2(s->pos.x + s->size.x - s->padding.x - (s->scrollbar ? celosia::style::scrollbar::width : 0.f), (float)(s->pos.y - s->scroll + s->size.y - s->padding.y));
+	return s->glide + t_vec2(s->pos.x + s->size.x - s->padding.x - (s->scrollbar ? mira::style::scrollbar::width : 0.f), (float)(s->pos.y - s->scroll + s->size.y - s->padding.y));
 }
 
-t_vec2 celosia::core::available() { return region_max(being_filled()) - stack.back()->cursor; }
-t_vec2 celosia::core::room() {
+t_vec2 mira::core::available() { return region_max(being_filled()) - stack.back()->cursor; }
+t_vec2 mira::core::room() {
 	const t_surface* s = being_filled();
 	const float margin = s->in_cell ? 0.f : larger(s->margin - (s->scrollbar ? style::scrollbar::width : 0.f), 0.f);
 	return larger(available() - t_vec2(margin, 0.f), t_vec2(0.f, 0.f));
 }
-float celosia::core::item_width() { return item_width(0.f); }
-float celosia::core::item_width(float label) {
+float mira::core::item_width() { return item_width(0.f); }
+float mira::core::item_width(float label) {
 	const t_surface* s = stack.back();
 	if (s->in_cell && s->cell_fills)
 		return whole(larger(s->cell.width() - (label > 0.f ? style::general::inner_spacing.x + label : 0.f), 4.f));
 	return whole(s->item_width);
 }
-float celosia::core::fill_width(float width) {
+float mira::core::fill_width(float width) {
 	const t_surface* s = stack.back();
 	return s->in_cell && s->cell_fills ? larger(s->cell.width(), 4.f) : width;
 }
-float celosia::core::line_end() { return stack.back()->work.max.x; }
-float celosia::core::text_offset() { return stack.back()->line_text_offset; }
+float mira::core::line_end() { return stack.back()->work.max.x; }
+float mira::core::text_offset() { return stack.back()->line_text_offset; }
 
-t_vec2 celosia::core::item_size(t_vec2 size, float default_w, float default_h) {
+t_vec2 mira::core::item_size(t_vec2 size, float default_w, float default_h) {
 	const t_surface* s = stack.back();
 	const t_vec2 max = region_max(s);
 	size.x = size.x == 0.f ? default_w : size.x < 0.f ? larger(4.f, max.x - s->cursor.x + size.x) : size.x;
@@ -789,7 +789,7 @@ t_vec2 celosia::core::item_size(t_vec2 size, float default_w, float default_h) {
 	return size;
 }
 
-void celosia::core::layout(const t_vec2& size, float text_baseline) {
+void mira::core::layout(const t_vec2& size, float text_baseline) {
 	t_surface* s = stack.back();
 	const float spacing = style::general::spacing.y;
 	// an item whose text sits higher than the line's so far grows down by the difference, the text lines up
@@ -807,12 +807,12 @@ void celosia::core::layout(const t_vec2& size, float text_baseline) {
 	s->same_line = false;
 }
 
-void celosia::core::layout(const t_rect& bb, float text_baseline) { layout(bb.size(), text_baseline); }
+void mira::core::layout(const t_rect& bb, float text_baseline) { layout(bb.size(), text_baseline); }
 
 // one surface for each measure() inside another, and for the scroll areas begun in one
 static std::vector<std::unique_ptr<t_surface>> scratch;
 static int scratch_used = 0, measures = 0;
-static std::vector<celosia::core::t_last> last_before; // of each measure
+static std::vector<mira::core::t_last> last_before; // of each measure
 
 static void nothing_glides(t_surface* s) {
 	s->glide = t_vec2();
@@ -826,7 +826,7 @@ static t_surface* push_scratch() {
 	if (scratch_used == (int)scratch.size())
 		scratch.push_back(std::make_unique<t_surface>());
 	t_surface* s = scratch[scratch_used++].get();
-	s->drawlist.begin(celosia::resources::fonts::atlas.texture); // for what draws without asking whether it shows
+	s->drawlist.begin(mira::resources::fonts::atlas.texture); // for what draws without asking whether it shows
 	s->drawlist.push_clip(t_vec2(0.f, 0.f), t_vec2(0.f, 0.f));
 	s->clip = s->hover_rect = t_rect();
 	s->children.clear();
@@ -838,7 +838,7 @@ static t_surface* push_scratch() {
 	return s;
 }
 
-void celosia::core::begin_measure() {
+void mira::core::begin_measure() {
 	const t_surface* from = stack.back();
 	t_surface* s = push_scratch();
 	measures++;
@@ -860,7 +860,7 @@ void celosia::core::begin_measure() {
 	s->same_line = false;
 }
 
-t_vec2 celosia::core::end_measure() {
+t_vec2 mira::core::end_measure() {
 	const t_surface* s = stack.back();
 	const t_vec2 size = s->cursor_max - s->cursor_start;
 	stack.pop_back();
@@ -871,9 +871,9 @@ t_vec2 celosia::core::end_measure() {
 	return size;
 }
 
-bool celosia::core::measuring() { return measures > 0; }
+bool mira::core::measuring() { return measures > 0; }
 
-celosia::core::t_cell_before celosia::core::begin_cell(const t_rect& cell, bool fills) {
+mira::core::t_cell_before mira::core::begin_cell(const t_rect& cell, bool fills) {
 	t_surface* s = stack.back();
 	const t_cell_before before = { s->cursor, s->cursor_max, s->cursor_line_end, s->line_height, s->line_height_last, s->line_text_offset, s->line_text_offset_last, s->same_line, s->in_cell, s->cell_fills, s->cell, s->work };
 	s->in_cell = true;
@@ -887,7 +887,7 @@ celosia::core::t_cell_before celosia::core::begin_cell(const t_rect& cell, bool 
 	return before;
 }
 
-t_vec2 celosia::core::end_cell(const t_cell_before& before) {
+t_vec2 mira::core::end_cell(const t_cell_before& before) {
 	t_surface* s = stack.back();
 	const t_vec2 size = s->cursor_max - s->cell.min;
 	s->cursor = before.cursor, s->cursor_max = before.cursor_max, s->cursor_line_end = before.cursor_line_end;
@@ -898,7 +898,7 @@ t_vec2 celosia::core::end_cell(const t_cell_before& before) {
 	return size;
 }
 
-bool celosia::core::add(const t_rect& bb, t_id id, int flags) {
+bool mira::core::add(const t_rect& bb, t_id id, int flags) {
 	if (measuring())
 		return false;
 	const bool takes_focus = id != 0 && !disabled && !(flags & item_no_focus);
@@ -912,7 +912,7 @@ bool celosia::core::add(const t_rect& bb, t_id id, int flags) {
 	last.vertices = s->drawlist.vertices.size();
 	last.indices = s->drawlist.indices.size();
 	last.areas = (int)s->children.size();
-#ifdef CELOSUI_DEBUG
+#ifdef MIRAUI_DEBUG
 	if (id != 0 && !ids_added.insert(id).second)
 		repeated_id(id);
 #endif
@@ -929,7 +929,7 @@ bool celosia::core::add(const t_rect& bb, t_id id, int flags) {
 	return shows_in(bb, s) || (id != 0 && (id == active_id || id == activate_id || id == reached));
 }
 
-bool celosia::core::hoverable(const t_rect& bb, t_id id) {
+bool mira::core::hoverable(const t_rect& bb, t_id id) {
 	if (measuring())
 		return false;
 	t_surface* s = stack.back();
@@ -946,7 +946,7 @@ bool celosia::core::hoverable(const t_rect& bb, t_id id) {
 	return true;
 }
 
-void celosia::core::scroll_at_edge() {
+void mira::core::scroll_at_edge() {
 	const float room = 2.f * font_size(), speed = 30.f * font_size() * animations::delta_time; // right at the edge, or past it
 	const t_vec2 mouse = mouse_in_ui(), inside = clamp(mouse, t_vec2(1.f, 1.f), ui::display_size - t_vec2(1.f, 1.f));
 	for (t_surface* s = mouse.x != -FLT_MAX ? surface_under(inside) : nullptr; s; s = s->parent) {
@@ -961,7 +961,7 @@ void celosia::core::scroll_at_edge() {
 	}
 }
 
-float celosia::core::wheel_to_side(const t_rect& bb, t_id id) {
+float mira::core::wheel_to_side(const t_rect& bb, t_id id) {
 	const float notches = input::wheel_to_side();
 	if (notches == 0.f || measuring())
 		return 0.f;
@@ -972,7 +972,7 @@ float celosia::core::wheel_to_side(const t_rect& bb, t_id id) {
 	return notches;
 }
 
-bool celosia::core::over_last(bool whatever_is_held) {
+bool mira::core::over_last(bool whatever_is_held) {
 	if (measuring() || stack.back()->covered || !last.surface || (last.surface != hovered && (!last.on_it || last.on_it != hovered)))
 		return false;
 	t_rect visible = in_ui(last.rect);
@@ -980,9 +980,9 @@ bool celosia::core::over_last(bool whatever_is_held) {
 	return visible.contains(mouse_in_ui()) && (whatever_is_held || active_id == 0 || (last.id != 0 && active_id == last.id));
 }
 
-bool celosia::core::asks_for_menu() { return input::mouse_clicked(input::right) && (text_clicked == 0 || text_clicked == last.id) && over_last(); }
+bool mira::core::asks_for_menu() { return input::mouse_clicked(input::right) && (text_clicked == 0 || text_clicked == last.id) && over_last(); }
 
-bool celosia::core::button(const t_rect& bb, t_id id, bool* out_hovered, bool* out_held, int flags) {
+bool mira::core::button(const t_rect& bb, t_id id, bool* out_hovered, bool* out_held, int flags) {
 	if (disabled || measuring()) {
 		if (active_id == id && !measuring()) // it was disabled while held
 			active_id = 0;
@@ -1031,11 +1031,11 @@ bool celosia::core::button(const t_rect& bb, t_id id, bool* out_hovered, bool* o
 	return pressed;
 }
 
-bool celosia::core::focused(t_id id) { return keyboard_nav && focus_visible && focus_id == id && !disabled && !measuring(); }
+bool mira::core::focused(t_id id) { return keyboard_nav && focus_visible && focus_id == id && !disabled && !measuring(); }
 
-bool celosia::core::has_keyboard(t_id id) { return keyboard_nav && id != 0 && focus_id == id && focus_level == (int)popups.size() && !disabled && !measuring(); }
+bool mira::core::has_keyboard(t_id id) { return keyboard_nav && id != 0 && focus_id == id && focus_level == (int)popups.size() && !disabled && !measuring(); }
 
-bool celosia::core::focus_key(t_id id, int key, bool ring) {
+bool mira::core::focus_key(t_id id, int key, bool ring) {
 	key = arrow(key);
 	if (!(ring ? focused(id) : has_keyboard(id)) || !input::focused() || !input::key_pressed(key))
 		return false;
@@ -1043,7 +1043,7 @@ bool celosia::core::focus_key(t_id id, int key, bool ring) {
 	return true;
 }
 
-bool celosia::core::step_value(t_id id, float* v, float from, float to, float step, bool upright) {
+bool mira::core::step_value(t_id id, float* v, float from, float to, float step, bool upright) {
 	const float ten = step * 10.f, by = input::key_down(keys::shift) ? ten : step;
 	float value = *v;
 	if (focus_key(id, upright ? keys::up : keys::right))
@@ -1063,7 +1063,7 @@ bool celosia::core::step_value(t_id id, float* v, float from, float to, float st
 	return std::exchange(*v, value) != value;
 }
 
-void celosia::core::edit(t_id id) {
+void mira::core::edit(t_id id) {
 	if (id == edit_id)
 		return;
 	input::end_composition(); // what it was putting together was for the last one
@@ -1074,63 +1074,63 @@ void celosia::core::edit(t_id id) {
 	}
 }
 
-bool celosia::core::editing(t_id id) { return id != 0 && edited() == id && !disabled && !measuring(); }
-t_id celosia::core::edited() { return edit_id == focus_id && focus_level == (int)popups.size() ? edit_id : 0; }
-bool celosia::core::typing() { return edited() != 0; }
+bool mira::core::editing(t_id id) { return id != 0 && edited() == id && !disabled && !measuring(); }
+t_id mira::core::edited() { return edit_id == focus_id && focus_level == (int)popups.size() ? edit_id : 0; }
+bool mira::core::typing() { return edited() != 0; }
 
-void celosia::core::take_keys() { take_next = true; }
-const std::vector<int>& celosia::core::taken_keys() { return taken; }
+void mira::core::take_keys() { take_next = true; }
+const std::vector<int>& mira::core::taken_keys() { return taken; }
 
-void celosia::core::text_cursor(const t_rect& rect) {
+void mira::core::text_cursor(const t_rect& rect) {
 	edit_cursor = in_window(rect);
 	edit_cursor_set = true;
 }
 
-void celosia::core::press(t_id id) { activate_id = id; }
-void celosia::core::focus(t_id id) { focus_next = id; }
-void celosia::core::show(t_id surface, const t_rect& rect) {
+void mira::core::press(t_id id) { activate_id = id; }
+void mira::core::focus(t_id id) { focus_next = id; }
+void mira::core::show(t_id surface, const t_rect& rect) {
 	if (t_surface* s = find(surface)) {
 		scroll_into_view(s, rect);
 		s->sent = true;
 	}
 }
-t_id celosia::core::keyboard_item() { return focus_level == (int)popups.size() && find_focusable(focus_id) >= 0 ? focus_id : 0; }
-bool celosia::core::keyboard_shows() { return keyboard_nav && focus_visible && focus_id != 0 && focus_level == (int)popups.size(); }
+t_id mira::core::keyboard_item() { return focus_level == (int)popups.size() && find_focusable(focus_id) >= 0 ? focus_id : 0; }
+bool mira::core::keyboard_shows() { return keyboard_nav && focus_visible && focus_id != 0 && focus_level == (int)popups.size(); }
 
-bool celosia::core::key_taken(int key) { return keys_taken[arrow(key) & 0xFF]; }
+bool mira::core::key_taken(int key) { return keys_taken[arrow(key) & 0xFF]; }
 
-int celosia::core::item_count() { return (int)focusables.size(); }
-t_id celosia::core::item_at(int index) { return focusables[index].id; }
-int celosia::core::keyboard_from() { return focus_from; }
-bool celosia::core::keyboard_goes(t_id surface, float* y) {
+int mira::core::item_count() { return (int)focusables.size(); }
+t_id mira::core::item_at(int index) { return focusables[index].id; }
+int mira::core::keyboard_from() { return focus_from; }
+bool mira::core::keyboard_goes(t_id surface, float* y) {
 	const t_surface* s = paging == surface ? find(paging) : nullptr;
 	if (s)
 		*y = (float)(paged_to.y + s->scroll_target - s->scroll);
 	return s != nullptr;
 }
 
-bool celosia::core::keyboard_in(int from) {
+bool mira::core::keyboard_in(int from) {
 	for (int i = from; focus_id != 0 && i < (int)focusables.size(); i++)
 		if (focusables[i].id == focus_id)
 			return true;
 	return false;
 }
 
-void celosia::core::default_focus(t_id id) {
+void mira::core::default_focus(t_id id) {
 	if (measuring())
 		return;
 	focus_default = id;
 	focus_default_level = popup_depth;
 }
 
-t_id celosia::core::active() { return active_id == void_id ? 0 : active_id; }
-bool celosia::core::activated(t_id id) { return active_id == id && active_frame == frame_count; }
-bool celosia::core::only_pressed() { return active() == 0 || !(active_flags & (item_text | item_moves)); }
-void celosia::core::keeps_mouse() { active_flags |= item_moves; }
-void celosia::core::let_go() { active_id = void_id; }
-void celosia::core::keep_bytes(t_id id, uint64_t bytes) { values[id] = { bytes, ui::time }; }
+t_id mira::core::active() { return active_id == void_id ? 0 : active_id; }
+bool mira::core::activated(t_id id) { return active_id == id && active_frame == frame_count; }
+bool mira::core::only_pressed() { return active() == 0 || !(active_flags & (item_text | item_moves)); }
+void mira::core::keeps_mouse() { active_flags |= item_moves; }
+void mira::core::let_go() { active_id = void_id; }
+void mira::core::keep_bytes(t_id id, uint64_t bytes) { values[id] = { bytes, ui::time }; }
 
-bool celosia::core::kept_bytes(t_id id, uint64_t* bytes) {
+bool mira::core::kept_bytes(t_id id, uint64_t* bytes) {
 	const auto it = values.find(id);
 	if (it == values.end())
 		return false;
@@ -1138,9 +1138,9 @@ bool celosia::core::kept_bytes(t_id id, uint64_t* bytes) {
 	*bytes = it->second.bytes;
 	return true;
 }
-void celosia::core::hover(t_id id) { hovered_id = id; }
+void mira::core::hover(t_id id) { hovered_id = id; }
 
-t_surface* celosia::core::begin_surface(t_id id, t_surface::e_kind kind, t_vec2 pos, t_vec2 size, t_vec2 padding, double content) {
+t_surface* mira::core::begin_surface(t_id id, t_surface::e_kind kind, t_vec2 pos, t_vec2 size, t_vec2 padding, double content) {
 	if (measuring()) { // what's in a scroll area doesn't change how much room it takes
 		t_surface* s = push_scratch();
 		s->kind = kind;
@@ -1252,7 +1252,7 @@ t_surface* celosia::core::begin_surface(t_id id, t_surface::e_kind kind, t_vec2 
 	return s;
 }
 
-void celosia::core::end_surface() {
+void mira::core::end_surface() {
 	t_surface* s = stack.back();
 	if (measuring()) {
 		stack.pop_back();
@@ -1281,7 +1281,7 @@ void celosia::core::end_surface() {
 	last = s->before;
 }
 
-void celosia::core::open_popup(t_id id, bool keyboard, bool modal) {
+void mira::core::open_popup(t_id id, bool keyboard, bool modal) {
 	if (measuring())
 		return;
 	if ((int)popups.size() > popup_depth && popups[popup_depth].id == id)
@@ -1294,8 +1294,8 @@ void celosia::core::open_popup(t_id id, bool keyboard, bool modal) {
 	popups.push_back({ id, frame_count, -1, opener, keyboard || (pressed_id && pressed_by_key), modal, edit_id != 0 && edit_id == opener });
 }
 
-bool celosia::core::popup_open(t_id id) { return !measuring() && (int)popups.size() > popup_depth && popups[popup_depth].id == id; }
-void celosia::core::close_popups(int level) {
+bool mira::core::popup_open(t_id id) { return !measuring() && (int)popups.size() > popup_depth && popups[popup_depth].id == id; }
+void mira::core::close_popups(int level) {
 	level = larger(level, 0);
 	if (level >= (int)popups.size())
 		return;
@@ -1308,24 +1308,24 @@ void celosia::core::close_popups(int level) {
 	if (closes.typing && closes.opener == focus_id)
 		edit(focus_id);
 }
-void celosia::core::close_popup() { close_popups(popup_depth - 1); }
-int celosia::core::modal_level() {
+void mira::core::close_popup() { close_popups(popup_depth - 1); }
+int mira::core::modal_level() {
 	for (int i = (int)popups.size(); i > 0; i--)
 		if (popups[i - 1].modal)
 			return i;
 	return 0;
 }
-int celosia::core::popup_count() { return (int)popups.size(); }
-bool celosia::core::pressed_by_keyboard() { return pressed_id != 0 && pressed_by_key; }
-int celosia::core::popup_level() { return popup_depth; }
-t_id celosia::core::popup_opener() { return (int)popups.size() > popup_depth ? popups[popup_depth].opener : 0; }
+int mira::core::popup_count() { return (int)popups.size(); }
+bool mira::core::pressed_by_keyboard() { return pressed_id != 0 && pressed_by_key; }
+int mira::core::popup_level() { return popup_depth; }
+t_id mira::core::popup_opener() { return (int)popups.size() > popup_depth ? popups[popup_depth].opener : 0; }
 
-void celosia::core::begin_popup() {
+void mira::core::begin_popup() {
 	popups[popup_depth].begin_frame = frame_count;
 	popup_depth++;
 }
 
-void celosia::core::end_popup() { popup_depth--; }
+void mira::core::end_popup() { popup_depth--; }
 
-static const celosia::ui::t_kept surfaces_kept(data, surfaces, stack, roots, roots_last, frame_count, default_font, values, looked, from_right, width, active_id, active_alive, active_frame, active_flags, active_glides, active_from, hovered_id, text_clicked, hovered, wheel_target, scrolled, scrolled_to_side, popups, popup_depth, scratch, scratch_used, measures, last_before, celosia::core::over, celosia::core::trials);
-static const celosia::ui::t_kept keyboard_kept(focusables, focus_id, focus_from, focus_level, focus_visible, focus_default, focus_default_level, focus_next, activate_id, pressed_id, pressed_by_key, edit_id, edit_cursor, edit_cursor_set, last_place, take_next, taken, keys_taken, paging, paged_to, ring, ring_goal, ring_on, ring_alpha);
+static const mira::ui::t_kept surfaces_kept(data, surfaces, stack, roots, roots_last, frame_count, default_font, values, looked, from_right, width, active_id, active_alive, active_frame, active_flags, active_glides, active_from, hovered_id, text_clicked, hovered, wheel_target, scrolled, scrolled_to_side, popups, popup_depth, scratch, scratch_used, measures, last_before, mira::core::over, mira::core::trials);
+static const mira::ui::t_kept keyboard_kept(focusables, focus_id, focus_from, focus_level, focus_visible, focus_default, focus_default_level, focus_next, activate_id, pressed_id, pressed_by_key, edit_id, edit_cursor, edit_cursor_set, last_place, take_next, taken, keys_taken, paging, paged_to, ring, ring_goal, ring_on, ring_alpha);

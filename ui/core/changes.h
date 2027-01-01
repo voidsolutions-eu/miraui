@@ -4,7 +4,7 @@
 
 // what's different from the frame before, so that only those parts of the window are drawn again. an app builds every frame as a
 // whole and doesn't have to say what's new, see changes.cpp
-namespace celosia::core::changes {
+namespace mira::core::changes {
 	inline bool only = true; // draw only what changed. off, a frame is always drawn as a whole, it looks the same
 
 	struct t_region { // a few rectangles, in framebuffer pixels

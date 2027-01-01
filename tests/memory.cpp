@@ -12,7 +12,7 @@
 // shaders that remember what they returned a moment ago: how often that is, when they come to rest, and that it stays with what it
 // belongs to while that's resized, moved, hidden and drawn somewhere else
 
-using namespace celosia;
+using namespace mira;
 using testing::check;
 
 static bool from_the_right = false;

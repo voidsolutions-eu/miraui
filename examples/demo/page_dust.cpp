@@ -3,7 +3,7 @@
 
 #include <algorithm>
 
-using namespace celosia;
+using namespace mira;
 
 // specks of ink that form whatever is typed, or the sigil that's on the press. each of them is moved here and drawn again in
 // every frame, by one thread and with a handful of draw calls
@@ -17,7 +17,7 @@ static constexpr int most = 100000;
 
 static struct {
 	std::vector<t_speck> all;
-	std::string text = "CELOSIA", formed;
+	std::string text = "MIRA", formed;
 	int shape = letters, formed_shape = -1;
 	uint32_t formed_seed = 0;
 	float many = 30000.f;

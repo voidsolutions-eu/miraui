@@ -19,7 +19,7 @@
 // the app that runs waits at a socket that has its name, and the next one says there what it was started with. such a name isn't a file, so
 // it's gone along with the app however that ended
 
-using namespace celosia;
+using namespace mira;
 
 static constexpr uint32_t largest = 1 << 24; // more than a program can be started with
 static std::thread& waiting = *new std::thread; // it goes on when the app ends without platform::destroy()
@@ -110,7 +110,7 @@ static void stop() {
         waiting.join();
 }
 
-bool celosia::starts::tell(const std::string& name, const std::function<std::string()>& what) {
+bool mira::starts::tell(const std::string& name, const std::function<std::string()>& what) {
     socklen_t size;
     const sockaddr_un address = address_of(name, &size);
     for (int i = 0; i < 3; i++) { // the other one may end right now, or begin
@@ -138,7 +138,7 @@ bool celosia::starts::tell(const std::string& name, const std::function<std::str
     return false;
 }
 
-std::vector<std::string> celosia::starts::arguments() {
+std::vector<std::string> mira::starts::arguments() {
     std::ifstream file("/proc/self/cmdline", std::ios::binary);
     const std::string all{ std::istreambuf_iterator<char>(file), {} };
     std::vector<std::string> out;
@@ -162,7 +162,7 @@ static unsigned long time_now() { // the x server's, 0 without one
     return event.xproperty.time;
 }
 
-std::string celosia::starts::from_the_user() {
+std::string mira::starts::from_the_user() {
     const unsigned long now = time_now();
     for (const char* const name : { "DESKTOP_STARTUP_ID", "XDG_ACTIVATION_TOKEN" }) {
         const char* const token = getenv(name);
@@ -173,5 +173,5 @@ std::string celosia::starts::from_the_user() {
     return "_TIME" + std::to_string(now); // by hand, which was just now
 }
 
-void celosia::starts::to_front(const std::string& from_the_user) { celosia_glfw::x11::user_asked(from_the_user); }
+void mira::starts::to_front(const std::string& from_the_user) { mira_glfw::x11::user_asked(from_the_user); }
 #endif

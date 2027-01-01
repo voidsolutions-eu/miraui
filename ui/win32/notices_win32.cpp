@@ -22,8 +22,8 @@
 // icon. that's done here, on a thread of its own because the first one takes a while. where it fails there's the older kind, which
 // belongs to an icon next to the clock and has no buttons
 
-using namespace celosia;
-using celosia_win32::wide;
+using namespace mira;
+using mira_win32::wide;
 
 namespace winrt_parts { // of windows.ui.notifications.h, which not every compiler has. what isn't used is only there for its place
     struct IToastNotification : IInspectable {
@@ -111,7 +111,7 @@ namespace {
         t_com() = default;
         t_com(t_com&& from) noexcept : object(std::exchange(from.object, nullptr)) {}
         t_com& operator=(t_com&& from) noexcept { std::swap(object, from.object); return *this; }
-        ~t_com() { celosia_win32::release(object); }
+        ~t_com() { mira_win32::release(object); }
         T* operator->() const { return object; }
         explicit operator bool() const { return object; }
         template<class U> t_com<U> as() const { // null when it isn't one
@@ -182,7 +182,7 @@ static void write_app_down(const platform::t_icon& icon) { // with a name and an
     wchar_t* folder = nullptr;
     if (icon.rgba.empty() || FAILED(SHGetKnownFolderPath(FOLDERID_LocalAppData, KF_FLAG_CREATE, nullptr, &folder)))
         return;
-    const std::string file = celosia_win32::narrow(folder) + "\\" + platform::id_of_app() + "\\icon.png";
+    const std::string file = mira_win32::narrow(folder) + "\\" + platform::id_of_app() + "\\icon.png";
     CoTaskMemFree(folder);
     std::error_code error;
     std::filesystem::create_directories(path_of(file).parent_path(), error);
@@ -256,7 +256,7 @@ static bool show_newer_kind(const std::shared_ptr<platform::t_shown>& shown) { /
         shown->over = true;
         return true;
     }
-    const t_text document_name(L"Windows.Data.Xml.Dom.XmlDocument"), notice_name(L"Windows.UI.Notifications.ToastNotification"), xml(as_xml(*shown)), tag(tag_of(shown->name)), group(L"celosui");
+    const t_text document_name(L"Windows.Data.Xml.Dom.XmlDocument"), notice_name(L"Windows.UI.Notifications.ToastNotification"), xml(as_xml(*shown)), tag(tag_of(shown->name)), group(L"miraui");
     t_com<IInspectable> document;
     t_com<IUnknown> content;
     t_com<IToastNotificationFactory> factory;
@@ -305,7 +305,7 @@ static bool show_newer_kind(const std::shared_ptr<platform::t_shown>& shown) { /
 static void hide_newer_kind(const std::string& name) {
     t_com<IToastNotificationManagerStatics2> manager;
     t_com<IToastNotificationHistory> history;
-    const t_text manager_name(L"Windows.UI.Notifications.ToastNotificationManager"), tag(tag_of(name)), group(L"celosui"), app(app_id());
+    const t_text manager_name(L"Windows.UI.Notifications.ToastNotificationManager"), tag(tag_of(name)), group(L"miraui"), app(app_id());
     for (const t_known& one : known)
         if (one.shown->name == name)
             notifier->Hide(one.notice.object);
@@ -402,12 +402,12 @@ static void show_older_kind(const std::shared_ptr<platform::t_shown>& shown) {
         return;
     platform::at_end(end);
     if (!listener)
-        listener = celosia_win32::window::create_hidden(heard);
+        listener = mira_win32::window::create_hidden(heard);
     NOTIFYICONDATAW data = about(shown->name);
     take_away(data.uID);
     const platform::t_notice& notice = shown->notice;
     const auto put = [](const std::string& text, wchar_t* to, size_t size) { wide(text).copy(to, size - 1); };
-    const HICON little = celosia_win32::as_icon(shown->icon, GetSystemMetrics(SM_CXSMICON)), large = celosia_win32::as_icon(shown->icon, GetSystemMetrics(SM_CXICON));
+    const HICON little = mira_win32::as_icon(shown->icon, GetSystemMetrics(SM_CXSMICON)), large = mira_win32::as_icon(shown->icon, GetSystemMetrics(SM_CXICON));
     data.uFlags = NIF_MESSAGE | NIF_ICON | NIF_TIP | NIF_SHOWTIP | NIF_INFO;
     data.uCallbackMessage = on_older_kind;
     data.hIcon = little ? little : LoadIconW(nullptr, IDI_APPLICATION);
@@ -435,11 +435,11 @@ static void remove_older_kind() {
         DestroyWindow(std::exchange(listener, nullptr));
 }
 
-void celosia::platform::show_notice(const std::shared_ptr<t_shown>& shown) {
+void mira::platform::show_notice(const std::shared_ptr<t_shown>& shown) {
     if (!icon.rgba.empty())
         shown->icon = icon.sized(256);
-    else if (const HICON own = celosia_win32::own_icon(48)) {
-        shown->icon = celosia_win32::picture_of(own);
+    else if (const HICON own = mira_win32::own_icon(48)) {
+        shown->icon = mira_win32::picture_of(own);
         DestroyIcon(own);
     }
     ask([shown] {
@@ -448,7 +448,7 @@ void celosia::platform::show_notice(const std::shared_ptr<t_shown>& shown) {
     });
 }
 
-void celosia::platform::hide_notice(std::string_view name) {
+void mira::platform::hide_notice(std::string_view name) {
     take_away(about(name).uID);
     ask([name = std::string(name)] { hide_newer_kind(name); });
 }

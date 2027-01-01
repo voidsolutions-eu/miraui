@@ -3,7 +3,7 @@
 // ui::transition(). the window as it was is kept, what's built from then on is the new look. the shader is drawn over all of it,
 // at the end of every frame, until its progress is there
 
-using namespace celosia;
+using namespace mira;
 
 static effects::t_fill shader;
 static t_rect area;            // in the window, empty for all of it
@@ -50,7 +50,7 @@ static void go_on() {
     platform::free_kept_frame();
 }
 
-void celosia::ui::transition(const effects::t_fill& with, float takes, const t_rect& where) {
+void mira::ui::transition(const effects::t_fill& with, float takes, const t_rect& where) {
     if (core::trial || !with || takes <= 0.f || accessibility::less_motion)
         return;
     if (!find_progress(*with.shader)) {

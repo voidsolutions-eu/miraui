@@ -12,7 +12,7 @@
 // a real window that's scrolled with a touchpad. xorg has a driver for tests, whose devices do what they're told over a socket, and
 // touchpad.sh starts a server with one of them. how far something scrolls with what comes in is in scrolling.cpp
 
-using namespace celosia;
+using namespace mira;
 
 static int broken = 0;
 
@@ -165,7 +165,7 @@ int main(int argc, char** argv) {
         point(300.f, 300.f);
     };
 
-    if (!platform::create("CelosUI touchpad checks", t_vec2(100.f, 100.f), t_vec2(500.f, 400.f)))
+    if (!platform::create("MiraUI touchpad checks", t_vec2(100.f, 100.f), t_vec2(500.f, 400.f)))
         return 1;
     initialize::fonts();
     run(0.5f);

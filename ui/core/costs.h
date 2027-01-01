@@ -3,7 +3,7 @@
 #include "changes.h"
 
 // what the last frames took and what they were for, see tools::open(). nothing of it is counted until something asks for it
-namespace celosia::core::costs {
+namespace mira::core::costs {
 	struct t_frame {
 		double at = 0.0;           // when it was, in seconds
 		float build = 0.f;         // ms, like the others: the app's own code and the widgets

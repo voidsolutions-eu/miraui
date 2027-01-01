@@ -1,6 +1,6 @@
 #include "press.h"
 
-using namespace celosia;
+using namespace mira;
 
 // the look: what the window is printed with, and the colors, sizes and ink for going further, all of it only as far as
 // style::limits lets it

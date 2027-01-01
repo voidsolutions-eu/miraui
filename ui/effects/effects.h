@@ -2,8 +2,8 @@
 
 // shaders. each one is a draw list callback that swaps in its shader, so it lands in order between the draw list's own draws.
 // one of your own is a .hlsl file and a line of cmake, see docs/shaders.md
-namespace celosia::effects {
-	enum e_uses { // what a shader reads, celosui_add_shader() finds out
+namespace mira::effects {
+	enum e_uses { // what a shader reads, miraui_add_shader() finds out
 		uses_time = 1,     // it moves by itself
 		uses_mouse = 2,
 		uses_image = 4,    // pictures given to it
@@ -21,7 +21,7 @@ namespace celosia::effects {
 	};
 
 	enum e_parameter { parameter_float, parameter_float2, parameter_float4, parameter_int, parameter_bool, parameter_color, parameter_pixels, parameter_image };
-	struct t_parameter { // a member of the struct celosui_add_shader() makes of a shader
+	struct t_parameter { // a member of the struct miraui_add_shader() makes of a shader
 		const char* name;
 		e_parameter type;
 		size_t at; // in the struct
@@ -29,10 +29,10 @@ namespace celosia::effects {
 		size_t size() const;
 		bool same(const void* a, const void* b) const; // two of its values, by where they are
 	};
-#ifdef CELOSUI_SHADER_RELOAD
-#define CELOSUI_COMMENT(text) text
+#ifdef MIRAUI_SHADER_RELOAD
+#define MIRAUI_COMMENT(text) text
 #else
-#define CELOSUI_COMMENT(text) ""
+#define MIRAUI_COMMENT(text) ""
 #endif
 
 	// a shader compiled into the binary, it registers itself before main() runs. the renderers make theirs from the list
@@ -74,7 +74,7 @@ namespace celosia::effects {
 		t_vec4 get() const { return from ? from().value : value; }
 	};
 
-	// for the structs celosui_add_shader() makes, they put their parameters into the shader's constants with these
+	// for the structs miraui_add_shader() makes, they put their parameters into the shader's constants with these
 	inline void put(float* out, float value) { *out = value; }
 	inline void put(float* out, int value) { memcpy(out, &value, sizeof(value)); }
 	inline void put(float* out, bool value) { put(out, value ? 1 : 0); }
@@ -85,15 +85,15 @@ namespace celosia::effects {
 
 	inline constexpr int max_textures = 2; // a shader's pictures, what's behind it and what was before together, vulkan doesn't promise room for more
 
-#ifdef CELOSUI_SHADER_RELOAD
-#define CELOSUI_FROM const char* file = __builtin_FILE(), int line = __builtin_LINE() // the line of code that calls it
+#ifdef MIRAUI_SHADER_RELOAD
+#define MIRAUI_FROM const char* file = __builtin_FILE(), int line = __builtin_LINE() // the line of code that calls it
 #else
-#define CELOSUI_FROM const char* file = nullptr, int line = 0 // a release build doesn't say what the app's files are called
+#define MIRAUI_FROM const char* file = nullptr, int line = 0 // a release build doesn't say what the app's files are called
 #endif
 
 	void remember(); // the app has a shader with a memory, what's needed for that is only in those. see memory.cpp
 
-	// a shader with its parameters, any of the structs in celosia::shaders turns into one. an empty one draws nothing
+	// a shader with its parameters, any of the structs in mira::shaders turns into one. an empty one draws nothing
 	struct t_fill {
 		static constexpr int max_floats = 256;  // of constants, for all of a shader's
 		static constexpr size_t max_look = 512; // bytes, of the struct
@@ -114,12 +114,12 @@ namespace celosia::effects {
 		alignas(8) unsigned char look[max_look]; // the struct
 
 		t_fill() {}
-		t_fill(const t_shader& shader, CELOSUI_FROM) { // with its default parameters
+		t_fill(const t_shader& shader, MIRAUI_FROM) { // with its default parameters
 			if (shader.make)
 				*this = shader.make(), this->file = file, this->line = line;
 		}
 		template<class T> requires std::is_same_v<decltype(T::shader), const t_shader>
-		t_fill(const T& from, CELOSUI_FROM) : shader(&T::shader), floats(T::floats), file(file), line(line), write([](const t_fill& fill, float* out) { ((const T*)fill.look)->write(out); }) {
+		t_fill(const T& from, MIRAUI_FROM) : shader(&T::shader), floats(T::floats), file(file), line(line), write([](const t_fill& fill, float* out) { ((const T*)fill.look)->write(out); }) {
 			static_assert(std::is_trivially_copyable_v<T> && sizeof(T) <= max_look && T::floats <= max_floats, "the shader has too many parameters");
 			memcpy(look, &from, sizeof(T));
 			if constexpr (T::images > 0) from.put_images(image);
@@ -135,7 +135,7 @@ namespace celosia::effects {
 		explicit operator bool() const { return shader != nullptr; }
 		bool has_edge() const; // it draws around its shape, a widget leaves out its own border and glow then
 	};
-#undef CELOSUI_FROM
+#undef MIRAUI_FROM
 
 	// a shader that was changed while the app runs may have other parameters than the program was built with
 	const t_fill& converted(const t_fill& fill); // the same with the ones its file has now, up to the next call
@@ -254,7 +254,7 @@ namespace celosia::effects {
 	void new_frame(); // forgets last frame's effects, called by ui::begin()
 	void mirror(int constants_from, int batched_from, float about); // where those from there on are, x becomes about - x. for a ui from the right
 	int backdrop_levels(int width, int height); // how many the backdrop has, each half as big as the one before it
-	void reload_changed(); // compiles the shaders whose file was saved again and swaps them in, new_frame() calls it in debug builds (CELOSUI_SHADER_RELOAD)
+	void reload_changed(); // compiles the shaders whose file was saved again and swaps them in, new_frame() calls it in debug builds (MIRAUI_SHADER_RELOAD)
 
 	struct t_mistake { // in one that was saved, up to when it's right again. the window has the last version that worked, and a toast that says so
 		const t_shader* shader;
@@ -270,7 +270,7 @@ namespace celosia::effects {
 // shaders in place of the colors the widgets fill themselves with. empty, the default, keeps the color.
 //   style::fills::button = shaders::aurora{};                         every button. a theme can have them too, see themes::t_fills
 //   style::scoped look(style::fills::button, shaders::aurora{});      those up to the end of the scope
-namespace celosia::style::fills {
+namespace mira::style::fills {
 	inline effects::t_fill window;   // render::background()
 	inline effects::t_fill panel;    // the groupboxes, the titlebar and render::panel()
 	inline effects::t_fill popup;

@@ -8,7 +8,7 @@
 struct t_toast {
     int number;
     std::string text;
-    celosia::widgets::e_toast kind;
+    mira::widgets::e_toast kind;
     float left;       // seconds it still stays, the mouse on it stops that
     std::string about;
     float in = 0.f;   // 0 to 1, how far it slid in
@@ -29,7 +29,7 @@ static void add(std::vector<t_toast>& to, t_toast&& toast) {
     to.push_back(std::move(toast));
 }
 
-void celosia::widgets::toast(const char* text, e_toast kind, float seconds, const char* about) {
+void mira::widgets::toast(const char* text, e_toast kind, float seconds, const char* about) {
     {
         const std::lock_guard lock(adding);
         static int count = 0;
@@ -38,9 +38,9 @@ void celosia::widgets::toast(const char* text, e_toast kind, float seconds, cons
     ui::wake();
 }
 
-namespace celosia::widgets { void draw_toasts(); }
+namespace mira::widgets { void draw_toasts(); }
 
-void celosia::widgets::draw_toasts() {
+void mira::widgets::draw_toasts() {
     if (windows::is_first()) {
         const std::lock_guard lock(adding);
         for (t_toast& toast : from_threads)
@@ -97,4 +97,4 @@ void celosia::widgets::draw_toasts() {
         std::erase_if(toasts, [](const t_toast& toast) { return toast.left <= 0.f && toast.in < 0.01f; });
 }
 
-static const celosia::ui::t_kept kept(toasts);
+static const mira::ui::t_kept kept(toasts);

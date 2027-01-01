@@ -1,6 +1,6 @@
 #include "press.h"
 
-using namespace celosia;
+using namespace mira;
 
 // the tabs, the sigil that's on the press, the way to everything else, and what the last frames took
 

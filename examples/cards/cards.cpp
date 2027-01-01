@@ -7,7 +7,7 @@
 // colors on cards that are looked for, sorted, dragged to another place and laid out in another way. that they go there instead of just
 // being somewhere else is layout::glides() around each of them, nothing here knows where they were
 
-using namespace celosia;
+using namespace mira;
 
 struct t_card {
 	std::string name;

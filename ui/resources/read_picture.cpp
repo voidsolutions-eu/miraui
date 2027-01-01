@@ -25,8 +25,8 @@
 #define STB_IMAGE_IMPLEMENTATION
 #include "../../external/stb/stb_image.h"
 
-using namespace celosia;
-using namespace celosia::reading;
+using namespace mira;
+using namespace mira::reading;
 
 static constexpr size_t longest_file = size_t(1) << 30, most_pixels = size_t(1) << 27, most_in_parts = size_t(1) << 28; // a small file can claim to be a huge picture
 static constexpr size_t large = size_t(1) << 25; // pixels, only one like that at a time
@@ -75,7 +75,7 @@ static int turned(const unsigned char* file, size_t size) { // looks through a j
     return 1;
 }
 
-t_head celosia::reading::head(const unsigned char* file, size_t size) {
+t_head mira::reading::head(const unsigned char* file, size_t size) {
     t_head out;
     int width = 0, height = 0;
     if (size > longest_file || !stbi_info_from_memory(file, (int)size, &width, &height, nullptr) || width <= 0 || height <= 0)
@@ -104,14 +104,14 @@ static std::vector<unsigned char> beginning(const std::string& path, size_t most
     return out;
 }
 
-std::vector<unsigned char> celosia::reading::bytes(const std::string& path) {
+std::vector<unsigned char> mira::reading::bytes(const std::string& path) {
     std::vector<unsigned char> out = beginning(path, longest_file + 1);
     if (out.size() > longest_file)
         out.clear();
     return out;
 }
 
-t_head celosia::reading::head(const std::string& path) {
+t_head mira::reading::head(const std::string& path) {
     constexpr size_t enough = size_t(128) << 10;
     const std::vector<unsigned char> file = beginning(path, enough);
     const t_head out = head(file.data(), file.size());
@@ -438,7 +438,7 @@ static void turn(std::vector<unsigned char>& rgba, int width, int height, int tu
     rgba = std::move(out);
 }
 
-t_pixels celosia::reading::pixels(const unsigned char* file, size_t size, const t_head& expected, int width, int height) {
+t_pixels mira::reading::pixels(const unsigned char* file, size_t size, const t_head& expected, int width, int height) {
     count++;
     t_pixels out;
     out.head = head(file, size);

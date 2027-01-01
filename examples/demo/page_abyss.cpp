@@ -1,6 +1,6 @@
 #include "press.h"
 
-using namespace celosia;
+using namespace mira;
 
 // every sigil has rings in it, and in every ring is another sigil that has rings in it. it falls through them without an end,
 // and the camera is always measured in the one it's in, so it never runs out of digits. they're grown when they come into view

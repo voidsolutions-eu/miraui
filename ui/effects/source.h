@@ -4,8 +4,8 @@
 
 // what a shader's files say while the app runs, read in the same way as cmake/shader_parameters.cmake does for the build. debug
 // builds only, see reload.cpp
-#ifdef CELOSUI_SHADER_RELOAD
-namespace celosia::effects {
+#ifdef MIRAUI_SHADER_RELOAD
+namespace mira::effects {
 	struct t_source {
 		std::vector<std::string> files;      // the shader's own first, then what it includes
 		std::vector<t_parameter> parameters; // one that's in the c++ struct is where the struct has it in t_fill::look, the others come after that

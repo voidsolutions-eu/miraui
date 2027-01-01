@@ -3,8 +3,8 @@
 
 // what a document looks like: its lines with what's under and behind them, block by block. where they are is in t_layout
 
-using namespace celosia;
-using namespace celosia::markdown;
+using namespace mira;
+using namespace mira::markdown;
 
 namespace {
     bool is_in(const t_document& document, int place, int in) {
@@ -358,7 +358,7 @@ namespace {
     };
 }
 
-void celosia::markdown::draw(t_view& view, int first, int last, const t_drawing& drawing) {
+void mira::markdown::draw(t_view& view, int first, int last, const t_drawing& drawing) {
     t_drawer drawer(view, drawing);
     for (int b = first; b < last; b++) {
         for (const auto& [block, node] : view.nodes)
@@ -369,7 +369,7 @@ void celosia::markdown::draw(t_view& view, int first, int last, const t_drawing&
     accessibility::drawing();
 }
 
-void celosia::markdown::draw_copy(t_drawlist* drawlist, const t_rect& rect, bool hovered, bool held, bool copied, float shows) {
+void mira::markdown::draw_copy(t_drawlist* drawlist, const t_rect& rect, bool hovered, bool held, bool copied, float shows) {
     const style::t_look::t_icon_button& look = style::themes::active.icon_button;
     const style::scoped faded(style::opacity, style::opacity * shows);
     const float scale = style::scale, size = rounded(rect.width() * 0.5f), thickness = larger(1.f, 1.2f * scale), rounding = 2.f * scale;

@@ -16,16 +16,16 @@ static VkCommandPool pool = VK_NULL_HANDLE;
 static VkCommandBuffer first = VK_NULL_HANDLE; // see before_frame(), null when nothing was recorded since the last frame
 static std::vector<VkCommandBuffer> spare;     // the gpu is done with these
 
-void celosia_glfw::vulkan::later(std::function<void()> free) { unused.push_back({ sent + 1, std::move(free) }); }
+void mira_glfw::vulkan::later(std::function<void()> free) { unused.push_back({ sent + 1, std::move(free) }); }
 
-void celosia_glfw::vulkan::done(uint64_t number) {
+void mira_glfw::vulkan::done(uint64_t number) {
     size_t count = 0;
     while (count < unused.size() && unused[count].number <= number)
         unused[count++].free();
     unused.erase(unused.begin(), unused.begin() + count);
 }
 
-VkCommandBuffer celosia_glfw::vulkan::before_frame() {
+VkCommandBuffer mira_glfw::vulkan::before_frame() {
     if (first)
         return first;
     if (!pool) {
@@ -57,7 +57,7 @@ VkCommandBuffer celosia_glfw::vulkan::before_frame() {
     return first;
 }
 
-uint64_t celosia_glfw::vulkan::send(VkCommandBuffer frame, VkSemaphore image, VkSemaphore drawn, VkFence fence) {
+uint64_t mira_glfw::vulkan::send(VkCommandBuffer frame, VkSemaphore image, VkSemaphore drawn, VkFence fence) {
     VkCommandBuffer commands[2];
     uint32_t count = 0;
     if (first) {
@@ -82,12 +82,12 @@ uint64_t celosia_glfw::vulkan::send(VkCommandBuffer frame, VkSemaphore image, Vk
     return ++sent;
 }
 
-void celosia_glfw::vulkan::send_uploads() {
+void mira_glfw::vulkan::send_uploads() {
     if (first)
         send(VK_NULL_HANDLE, VK_NULL_HANDLE, VK_NULL_HANDLE, VK_NULL_HANDLE);
 }
 
-void celosia_glfw::vulkan::finish() {
+void mira_glfw::vulkan::finish() {
     send_uploads();
     if (unused.empty())
         return;
@@ -95,7 +95,7 @@ void celosia_glfw::vulkan::finish() {
     done(sent + 1);
 }
 
-void celosia_glfw::vulkan::destroy_queue() {
+void mira_glfw::vulkan::destroy_queue() {
     done(sent + 1);
     if (pool)
         vkDestroyCommandPool(device, pool, nullptr); // the command buffers with it

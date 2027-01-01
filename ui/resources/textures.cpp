@@ -13,25 +13,25 @@ struct t_held {
     int bytes = 4;          // of a pixel
     std::vector<unsigned char> pixels; // when it's kept
     std::function<std::vector<unsigned char>()> make; // where they come from otherwise, if it's there
-    std::unique_ptr<celosia::t_loading<std::vector<unsigned char>>> loading; // while make() is at it
+    std::unique_ptr<mira::t_loading<std::vector<unsigned char>>> loading; // while make() is at it
 };
 static std::unordered_map<const void*, std::unique_ptr<t_held>> list;
 static std::vector<std::unique_ptr<t_held>> destroyed; // the frame that's being built may show them
 static std::vector<t_held*> waiting;                   // of both, for their pixels
 static uint64_t versions = 0;
 
-static t_held* held(celosia::t_texture texture) {
+static t_held* held(mira::t_texture texture) {
     const auto it = list.find(texture);
     return it != list.end() ? it->second.get() : nullptr;
 }
 
-uint64_t celosia::platform::texture_version(t_texture texture) {
+uint64_t mira::platform::texture_version(t_texture texture) {
     const t_held* const t = held(texture);
     return t ? t->version : 0;
 }
 
-static celosia::t_texture make(const unsigned char* from, int width, int height, int bytes, bool keep) {
-    using namespace celosia::platform;
+static mira::t_texture make(const unsigned char* from, int width, int height, int bytes, bool keep) {
+    using namespace mira::platform;
     if (!from || width <= 0 || height <= 0)
         return nullptr;
     void* const native = device_lost ? nullptr : make_texture(from, width, height, bytes);
@@ -45,16 +45,16 @@ static celosia::t_texture make(const unsigned char* from, int width, int height,
     t->bytes = bytes;
     if (keep)
         t->pixels.assign(from, from + (size_t)width * height * bytes);
-    const celosia::t_texture texture = t.get();
+    const mira::t_texture texture = t.get();
     list[texture] = std::move(t);
     return texture;
 }
 
-celosia::t_texture celosia::platform::create_texture(const unsigned char* rgba, int width, int height, bool keep) { return make(rgba, width, height, 4, keep); }
+mira::t_texture mira::platform::create_texture(const unsigned char* rgba, int width, int height, bool keep) { return make(rgba, width, height, 4, keep); }
 
-celosia::t_texture celosia::platform::create_mask(const unsigned char* alpha, int width, int height, bool keep) { return make(alpha, width, height, 1, keep); }
+mira::t_texture mira::platform::create_mask(const unsigned char* alpha, int width, int height, bool keep) { return make(alpha, width, height, 1, keep); }
 
-bool celosia::platform::remake_texture(t_texture texture, const unsigned char* pixels, int bytes) {
+bool mira::platform::remake_texture(t_texture texture, const unsigned char* pixels, int bytes) {
     t_held* const t = held(texture);
     void* const made = t && !device_lost ? make_texture(pixels, t->width, t->height, bytes) : nullptr;
     if (!made)
@@ -71,12 +71,12 @@ bool celosia::platform::remake_texture(t_texture texture, const unsigned char* p
 static void load(t_held& t) {
     if (t.loading) // it is already
         return;
-    t.loading = std::make_unique<celosia::t_loading<std::vector<unsigned char>>>(t.make);
+    t.loading = std::make_unique<mira::t_loading<std::vector<unsigned char>>>(t.make);
     waiting.push_back(&t);
 }
 
 static void loaded(t_held& t) { // waits for its pixels when they aren't there yet
-    using namespace celosia;
+    using namespace mira;
     std::vector<unsigned char> pixels = std::move(t.loading->get());
     t.loading.reset();
     std::erase(waiting, &t);
@@ -92,7 +92,7 @@ static void loaded(t_held& t) { // waits for its pixels when they aren't there y
         platform::lose_device("there's no memory left");
 }
 
-celosia::t_texture celosia::platform::create_texture(int width, int height, std::function<std::vector<unsigned char>()> make) {
+mira::t_texture mira::platform::create_texture(int width, int height, std::function<std::vector<unsigned char>()> make) {
     if (!make || width <= 0 || height <= 0)
         return nullptr;
     auto t = std::make_unique<t_held>();
@@ -106,9 +106,9 @@ celosia::t_texture celosia::platform::create_texture(int width, int height, std:
     return texture;
 }
 
-bool celosia::platform::textures_loading() { return !waiting.empty(); }
+bool mira::platform::textures_loading() { return !waiting.empty(); }
 
-void celosia::platform::finish_textures(const t_draw_data* shown) {
+void mira::platform::finish_textures(const t_draw_data* shown) {
     if (waiting.empty() || device_lost)
         return;
     const auto finish = [](const auto& it) {
@@ -125,7 +125,7 @@ void celosia::platform::finish_textures(const t_draw_data* shown) {
     finish(std::find_if(waiting.begin(), waiting.end(), [](const t_held* t) { return t->loading->ready(); }));
 }
 
-bool celosia::platform::update_texture(t_texture texture, const unsigned char* rgba, int image_width, int x, int y, int width, int height, bool shows) {
+bool mira::platform::update_texture(t_texture texture, const unsigned char* rgba, int image_width, int x, int y, int width, int height, bool shows) {
     t_held* const t = held(texture);
     if (!t || x < 0 || y < 0 || width <= 0 || height <= 0 || x + width > t->width || y + height > t->height)
         return false;
@@ -138,14 +138,14 @@ bool celosia::platform::update_texture(t_texture texture, const unsigned char* r
     return t->native && !device_lost && change_texture(t->native, rgba, image_width, x, y, width, height);
 }
 
-void celosia::platform::destroy_texture(t_texture texture) {
+void mira::platform::destroy_texture(t_texture texture) {
     if (const auto it = list.find(texture); it != list.end()) {
         destroyed.push_back(std::move(it->second));
         list.erase(it);
     }
 }
 
-void celosia::platform::free_destroyed_textures() {
+void mira::platform::free_destroyed_textures() {
     for (const auto& t : destroyed) {
         if (t->loading)
             std::erase(waiting, t.get());
@@ -155,14 +155,14 @@ void celosia::platform::free_destroyed_textures() {
     destroyed.clear();
 }
 
-void celosia::platform::destroy_textures() {
+void mira::platform::destroy_textures() {
     while (!list.empty())
         destroy_texture((t_texture)list.begin()->first);
     free_destroyed_textures();
     loading::end();
 }
 
-void celosia::platform::lose_device(const char* why) {
+void mira::platform::lose_device(const char* why) {
     if (device_lost)
         return;
     std::cerr << "[device] lost: " << why << std::endl;
@@ -171,7 +171,7 @@ void celosia::platform::lose_device(const char* why) {
 }
 
 static bool make_again() {
-    using namespace celosia;
+    using namespace mira;
     platform::device_lost = false; // or making the textures would wait for it
     if (!platform::renew_device())
         return false;
@@ -192,7 +192,7 @@ static bool make_again() {
     return !platform::device_lost;
 }
 
-void celosia::platform::recover_device() {
+void mira::platform::recover_device() {
     if (!device_lost || ui::display_size.x <= 0.f || ui::display_size.y <= 0.f) // minimized, there's nothing to draw into
         return;
     const auto start = std::chrono::steady_clock::now();

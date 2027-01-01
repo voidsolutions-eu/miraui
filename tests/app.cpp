@@ -5,10 +5,10 @@
 #include <windows.h>
 #endif
 
-using namespace celosia;
+using namespace mira;
 using testing::check;
 
-// an app that's made with celosui_app(), see CMakeLists.txt: what the library knows of it before main() begins, and what's in the .exe.
+// an app that's made with miraui_app(), see CMakeLists.txt: what the library knows of it before main() begins, and what's in the .exe.
 // where it goes on linux is in installed.cmake
 
 static std::string look() { // everything that a theme changes
@@ -91,7 +91,7 @@ static void program() {
 #endif
 
 int main() {
-    check(platform::app_name == "\"M\xC3\xB6we\" & \\Co, 100%" && platform::app_id == "com.example.celosui-checks" && platform::app_version == "1.2.3-beta", "the app knows what it's called");
+    check(platform::app_name == "\"M\xC3\xB6we\" & \\Co, 100%" && platform::app_id == "com.example.miraui-checks" && platform::app_version == "1.2.3-beta", "the app knows what it's called");
     const std::string before = look();
     initialize::context();
     check(before == look() && before.find("dark") != std::string::npos, "the themes are there before main()");

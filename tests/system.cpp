@@ -12,7 +12,7 @@
 // what an app gets from the system besides a window: files to open. it's there off-screen as well, but nothing comes from
 // outside, the test is the user and the other programs. how the systems themselves do it is in window.cpp
 
-using namespace celosia;
+using namespace mira;
 using testing::check;
 
 static bool from_the_right = false;
@@ -41,7 +41,7 @@ static std::string text_of(const std::filesystem::path& path) {
 struct t_folder { // that's gone after the test
     std::string path;
     t_folder() {
-        const std::filesystem::path at = std::filesystem::temp_directory_path() / ("celosui_files_" + std::to_string(std::chrono::steady_clock::now().time_since_epoch().count()));
+        const std::filesystem::path at = std::filesystem::temp_directory_path() / ("miraui_files_" + std::to_string(std::chrono::steady_clock::now().time_since_epoch().count()));
         std::filesystem::create_directories(at);
         path = text_of(at);
     }
@@ -136,7 +136,7 @@ static void picking() {
     check(took() == t_paths { one }, "however long it takes");
 }
 
-// celosui's own window for that, where the system has none
+// miraui's own window for that, where the system has none
 
 static void own_window() {
     t_folder folder;
@@ -182,7 +182,7 @@ static void own_window() {
     app.use([] { dialog::miss(*dialog::pick_of("files")); }); // like a desktop without a portal
     app.settle();
     testing::t_app& window = app.window("Pick##files");
-    check(app.is_open("Pick##files") && rows(window) == "notes, Photos, photo 1.jpg, Photo 2.png, photo 10.PNG", "where the system has none there's one of celosui's own, with what fits in it");
+    check(app.is_open("Pick##files") && rows(window) == "notes, Photos, photo 1.jpg, Photo 2.png, photo 10.PNG", "where the system has none there's one of miraui's own, with what fits in it");
     check(window.disabled("Open"), "nothing is picked in it yet");
     app.click("Open");
     window.click("photo 1.jpg");
@@ -399,7 +399,7 @@ static void given_files() {
     check(app.drag_over("Message", { { note } }) && app.picture() != before && took().empty(), "what's dragged over a widget that takes files shows that it can go there");
     const std::vector<unsigned char> over = app.picture();
     check(!app.drag_over("Plain", { { note } }) && app.picture() != before && app.picture() != over, "over another widget it only shows where it can");
-    app.use([] { celosia::given::drag_ends(); });
+    app.use([] { mira::given::drag_ends(); });
     app.settle();
     check(app.picture() == before && took().empty(), "nothing is left of it when it's gone");
     check(app.drop("Message", { { note, cat } }) && took() == "message: note \xC3\xBC.txt, message: cat.PNG" && app.picture() == before && message.empty(), "dropped on it they arrive");
@@ -463,10 +463,10 @@ static void given_files() {
     check(came.empty() && plain == note, "but not from a text box");
     more = false;
 
-    const auto slow = std::make_shared<celosia::given::t_contents>();
+    const auto slow = std::make_shared<mira::given::t_contents>();
     app.use([&, at = app.find("Message")->shown.center()] {
-        celosia::given::drag(at, { .names = { "a.jpg", "b.pdf", "c.jpg" } });
-        celosia::given::drop(slow);
+        mira::given::drag(at, { .names = { "a.jpg", "b.pdf", "c.jpg" } });
+        mira::given::drop(slow);
     });
     app.settle();
     const bool waits = came.empty();
@@ -475,8 +475,8 @@ static void given_files() {
     app.settle();
     check(waits && took() == "message: a.jpg (new), message: b.pdf (new)", "those that take a while come when they're there, and one that never does isn't there");
     app.use([&, at = app.find("Pictures")->shown.center()] {
-        celosia::given::drag(at, { .names = { "b.pdf", "c.jpg" } });
-        celosia::given::drop(slow);
+        mira::given::drag(at, { .names = { "b.pdf", "c.jpg" } });
+        mira::given::drop(slow);
     });
     slow->files = { { 4 }, picture };
     app.settle();
@@ -484,8 +484,8 @@ static void given_files() {
     more = true;
     app.settle();
     app.use([&, at = app.find("Plain")->shown.center()] {
-        celosia::given::drag(at, { .names = { "a.txt" } });
-        celosia::given::drop(slow);
+        mira::given::drag(at, { .names = { "a.txt" } });
+        mira::given::drop(slow);
     });
     more = false;
     app.settle();
@@ -1016,7 +1016,7 @@ static void started() { // again, while the app runs
     check(files.size() == 2 && times == 2, "it knows about that also when it's nothing");
 
     // through the system, this program is both of them
-    const std::string name = "celosui-checks-" + std::to_string(std::chrono::steady_clock::now().time_since_epoch().count());
+    const std::string name = "miraui-checks-" + std::to_string(std::chrono::steady_clock::now().time_since_epoch().count());
     const auto says = [](std::string what) { return [what = std::move(what)] { return what; }; };
     check(!starts::tell(name, says("nobody hears this")), "the first one is alone");
     std::string all(1, '\0');

@@ -4,8 +4,8 @@
 // attachments(): files in a row, and one under the other when there are many. a picture is a small one of itself, everything else has
 // its name, and its kind in capitals
 
-using namespace celosia;
-using celosia::widgets::t_file;
+using namespace mira;
+using mira::widgets::t_file;
 
 static std::string_view name_of(const t_file& file) {
     return !file.name.empty() ? std::string_view(file.name) : std::string_view(file.path).substr(file.path.find_last_of("/\\") + 1);
@@ -56,7 +56,7 @@ static bool page(const t_file& file, t_id id, const t_rect& rect, std::string_vi
     return pressed;
 }
 
-celosia::widgets::e_attachment celosia::widgets::attachment(const t_file& file, const t_attachment_options& options) {
+mira::widgets::e_attachment mira::widgets::attachment(const t_file& file, const t_attachment_options& options) {
     const style::t_look::t_attachment& look = style::themes::active.attachment;
     const std::string_view name = name_of(file);
     const std::string kind = kind_of(file, name);
@@ -169,9 +169,9 @@ static int show(const char* label, const std::vector<t_file>& files, bool remova
     return clicked;
 }
 
-int celosia::widgets::attachments(const char* label, const std::vector<t_file>& files) { return show(label, files, false, nullptr); }
+int mira::widgets::attachments(const char* label, const std::vector<t_file>& files) { return show(label, files, false, nullptr); }
 
-int celosia::widgets::attachments(const char* label, std::vector<t_file>* files) {
+int mira::widgets::attachments(const char* label, std::vector<t_file>* files) {
     int removed = -1;
     const int clicked = show(label, *files, true, &removed);
     if (removed < 0)

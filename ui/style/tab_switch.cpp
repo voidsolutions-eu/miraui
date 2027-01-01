@@ -12,7 +12,7 @@ static std::string tab_old;
 static float progress = 0.f; // 0 shows the tab, 1 has it covered and moved down all the way
 static bool fading_out = false;
 
-void celosia::animations::functions::tab_switch() {
+void mira::animations::functions::tab_switch() {
 	static const t_id spacing = animations::key("groupbox_active_spacing");
 
 	if (tab_old.empty()) // the first tab is shown at once
@@ -59,4 +59,4 @@ void celosia::animations::functions::tab_switch() {
 	}
 }
 
-static const celosia::ui::t_kept kept(tab_old, progress, fading_out);
+static const mira::ui::t_kept kept(tab_old, progress, fading_out);

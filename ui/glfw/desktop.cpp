@@ -1,12 +1,12 @@
 #include "desktop.h"
 
 #ifdef _WIN32 // windows says all of it by itself
-void celosia_glfw::desktop::ask() {}
-const celosia::platform::t_preferences& celosia_glfw::desktop::preferences() { static const celosia::platform::t_preferences none; return none; }
-bool celosia_glfw::desktop::readers_moved(std::string*) { return false; }
-void celosia_glfw::desktop::close() {}
-celosia_glfw::dbus::t_connection* celosia_glfw::desktop::connection() { return nullptr; }
-void celosia_glfw::desktop::hear(void (*)(dbus::t_message&)) {}
+void mira_glfw::desktop::ask() {}
+const mira::platform::t_preferences& mira_glfw::desktop::preferences() { static const mira::platform::t_preferences none; return none; }
+bool mira_glfw::desktop::readers_moved(std::string*) { return false; }
+void mira_glfw::desktop::close() {}
+mira_glfw::dbus::t_connection* mira_glfw::desktop::connection() { return nullptr; }
+void mira_glfw::desktop::hear(void (*)(dbus::t_message&)) {}
 #else
 #include <algorithm>
 #include <cstdlib>
@@ -14,8 +14,8 @@ void celosia_glfw::desktop::hear(void (*)(dbus::t_message&)) {}
 // programs ask for what the user set up over the user's d-bus, and hear there when it changes. nothing waits for the answers:
 // without somebody who knows, everything stays as it is
 
-using namespace celosia;
-using namespace celosia_glfw::dbus;
+using namespace mira;
+using namespace mira_glfw::dbus;
 
 static const char* const portal = "org.freedesktop.portal.Desktop", * const portal_path = "/org/freedesktop/portal/desktop";
 static const char* const switches = "org.a11y.Bus", * const switches_path = "/org/a11y/bus", * const status = "org.a11y.Status"; // whether there's a screen reader
@@ -186,7 +186,7 @@ static int rest() {
     return -1;
 }
 
-void celosia_glfw::desktop::ask() {
+void mira_glfw::desktop::ask() {
     const char* const given = getenv("AT_SPI_BUS_ADDRESS"); // a sandbox says it like that
     direct = given && *given;
     if (direct)
@@ -197,21 +197,21 @@ void celosia_glfw::desktop::ask() {
         reached = false;
 }
 
-t_connection* celosia_glfw::desktop::connection() { return reached ? &session : nullptr; }
+t_connection* mira_glfw::desktop::connection() { return reached ? &session : nullptr; }
 
-void celosia_glfw::desktop::hear(void (*take)(t_message&)) {
+void mira_glfw::desktop::hear(void (*take)(t_message&)) {
     const std::lock_guard lock(hearing);
     if (std::find(others.begin(), others.end(), take) == others.end())
         others.push_back(take);
 }
 
-const platform::t_preferences& celosia_glfw::desktop::preferences() {
+const platform::t_preferences& mira_glfw::desktop::preferences() {
     static platform::t_preferences now;
     const std::lock_guard lock(guard);
     return now = chosen;
 }
 
-bool celosia_glfw::desktop::readers_moved(std::string* to) {
+bool mira_glfw::desktop::readers_moved(std::string* to) {
     if (!moved.exchange(false))
         return false;
     const std::lock_guard lock(guard);
@@ -219,7 +219,7 @@ bool celosia_glfw::desktop::readers_moved(std::string* to) {
     return true;
 }
 
-void celosia_glfw::desktop::close() {
+void mira_glfw::desktop::close() {
     session.close();
     reached = false;
     status_asked = address_asked = settings_asked = named = 0;

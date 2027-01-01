@@ -1,7 +1,7 @@
 #include "own.h"
 #include <ui/testing/testing.h>
 
-using namespace celosia;
+using namespace mira;
 using testing::check;
 
 int main(int argc, char** argv) {

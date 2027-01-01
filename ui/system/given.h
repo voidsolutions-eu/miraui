@@ -8,7 +8,7 @@
 
 // files from other programs, dropped on the window or in the clipboard. widgets::takes_files() is what an app has of it. that's the
 // only one to ask the platform for any, so an app without it doesn't have the rest either
-namespace celosia::given {
+namespace mira::given {
 	struct t_offer { // what the other program says that there is
 		std::vector<std::string> paths; // utf-8
 		std::vector<std::string> names; // of files that aren't there yet, when there are no paths. for a picture that has none it's "picture.png"

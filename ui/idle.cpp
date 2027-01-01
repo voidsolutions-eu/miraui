@@ -13,24 +13,24 @@ static float change_in = FLT_MAX, change_in_next = FLT_MAX; // animate_in(), of 
 static int same_frames = 0;      // in a row
 static bool presented = true;    // the last frame was shown, which waited for the display
 static bool waits = false;       // it's idle, or minimized
-static celosia::ui::e_cursor cursor_shown = celosia::ui::cursor_arrow;
+static mira::ui::e_cursor cursor_shown = mira::ui::cursor_arrow;
 static std::string titled;       // variables::title, of the last frame
 static constexpr int settled = 3; // popups and scroll areas are sized by the frame before, so a change can take a few to show
 static std::chrono::steady_clock::time_point built;
 
-void celosia::ui::animate() {
+void mira::ui::animate() {
     easing = true;
     if (core::costs::counting)
         core::costs::add_cause(0.f);
 }
-void celosia::ui::animate_in(float seconds) {
+void mira::ui::animate_in(float seconds) {
     change_in_next = smaller(change_in_next, seconds);
     if (core::costs::counting)
         core::costs::add_cause(seconds);
 }
-void celosia::ui::redraw() { must_show = true; same_frames = 0; }
+void mira::ui::redraw() { must_show = true; same_frames = 0; }
 
-void celosia::ui::follow_title() {
+void mira::ui::follow_title() {
     const auto& [name, accent] = variables::title;
     if (titled.size() == name.size() + accent.size() && titled.starts_with(name) && titled.ends_with(accent))
         return;
@@ -42,12 +42,12 @@ void celosia::ui::follow_title() {
 
 static std::vector<void (*)()> parts;
 
-void celosia::ui::after_frames(void (*f)()) {
+void mira::ui::after_frames(void (*f)()) {
     if (std::find(parts.begin(), parts.end(), f) == parts.end())
         parts.push_back(f);
 }
 
-void celosia::ui::show(bool draw) {
+void mira::ui::show(bool draw) {
     for (void (*const f)() : parts)
         f();
     if (cursor != cursor_shown)
@@ -78,26 +78,26 @@ void celosia::ui::show(bool draw) {
     waits = wait_time() > 0.f;
 }
 
-bool celosia::ui::idle() { return same_frames >= settled; }
+bool mira::ui::idle() { return same_frames >= settled; }
 
-float celosia::ui::wait_time() {
+float mira::ui::wait_time() {
     const float longest = 3600.f; // what the system's waits can take for sure
     if (display_size.x <= 0.f || display_size.y <= 0.f) // minimized, whatever still moves
         return clamp(idle_interval, 0.1f, longest);
     return idle() && !platform::textures_loading() ? clamp(smaller(idle_interval, change_in), 0.001f, longest) : 0.f;
 }
 
-float celosia::ui::due_in(float frame_time, bool came) {
+float mira::ui::due_in(float frame_time, bool came) {
     const float since = std::chrono::duration<float>(std::chrono::steady_clock::now() - built).count();
     const float wait = came || input::pending() ? 0.f : wait_time();
     // the mouse moving over nothing sends events far more often than the display shows frames, one that wasn't drawn doesn't wait for it
     return larger(larger(wait, presented || must_show ? 0.f : frame_time) - since, 0.f);
 }
 
-float celosia::ui::step_after(float seconds) { // what an animation that starts now steps by, the time spent waiting isn't part of it
+float mira::ui::step_after(float seconds) { // what an animation that starts now steps by, the time spent waiting isn't part of it
     if (!waits)
         return seconds;
     return smaller(seconds, animations::delta_time > 0.f ? animations::delta_time : 1.f / 60.f);
 }
 
-static const celosia::ui::t_kept kept(must_show, easing, change_in, change_in_next, same_frames, presented, waits, built, cursor_shown, titled);
+static const mira::ui::t_kept kept(must_show, easing, change_in, change_in_next, same_frames, presented, waits, built, cursor_shown, titled);

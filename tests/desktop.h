@@ -186,7 +186,7 @@ private:
         if (!shows && !panel && !manager && !picks)
             return t_screen_reader::hear(from, message);
         if (shows ? !has_notices : panel ? !has_panel : manager ? !has_file_manager : !has_portal) {
-            tell(from, celosia_glfw::dbus::answer_to(message, picks ? "UnknownMethod" : "ServiceUnknown"));
+            tell(from, mira_glfw::dbus::answer_to(message, picks ? "UnknownMethod" : "ServiceUnknown"));
             return;
         }
         in = { .bytes = message.body };
@@ -243,7 +243,7 @@ private:
             return answer(from, message, "", {});
         }
         if (!has_keys) {
-            tell(from, celosia_glfw::dbus::answer_to(message, "UnknownMethod"));
+            tell(from, mira_glfw::dbus::answer_to(message, "UnknownMethod"));
             return;
         }
         t_reader in = { .bytes = message.body };

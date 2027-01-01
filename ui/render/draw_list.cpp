@@ -7,12 +7,12 @@
 // how arcs are divided, lines are joined and edges are faded comes from dear imgui (MIT, omar cornut), so shapes are on the same
 // pixels as they were with it
 
-using namespace celosia;
+using namespace mira;
 
 static constexpr t_rgba opaque = 0xFF000000u; // the alpha
 static bool invisible(t_rgba color) { return (color & opaque) == 0; }
 
-void celosia::reset_drawing(const t_drawlist*, const t_draw*) { std::abort(); }
+void mira::reset_drawing(const t_drawlist*, const t_draw*) { std::abort(); }
 
 // circles
 
@@ -144,7 +144,7 @@ void t_drawlist::fill_path(t_rgba color) {
 // lines and filled shapes
 
 static float one_over_root(float value) {
-#ifdef CELOSUI_SSE
+#ifdef MIRAUI_SSE
 	return _mm_cvtss_f32(_mm_rsqrt_ss(_mm_set_ss(value)));
 #else
 	return 1.f / sqrtf(value);

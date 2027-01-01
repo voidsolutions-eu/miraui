@@ -4,7 +4,7 @@
 // d3d11 side of effects::t_memory: two textures with four 16 bit floats for each pixel, a format every device can draw into, blend
 // and read smoothly. a step that's asked if it changed anything begins with what was there, and the pixels it draws are counted
 
-using namespace celosia_win32;
+using namespace mira_win32;
 
 namespace {
     struct t_picture {
@@ -74,7 +74,7 @@ static void destroy() {
     all.clear();
 }
 
-bool celosia::platform::fit_memory(effects::t_memory& memory, int width, int height) {
+bool mira::platform::fit_memory(effects::t_memory& memory, int width, int height) {
     if (!memory.pictures) {
         t_pictures* const made = new t_pictures;
         all.insert(made);
@@ -92,7 +92,7 @@ bool celosia::platform::fit_memory(effects::t_memory& memory, int width, int hei
     return p.both[1 - p.newest].fit(width, height);
 }
 
-int celosia::platform::memory_changes(effects::t_memory& memory) {
+int mira::platform::memory_changes(effects::t_memory& memory) {
     const t_pictures* const p = (const t_pictures*)memory.pictures.get();
     UINT64 drawn = 0;
     if (!p || !p->counter)
@@ -101,8 +101,8 @@ int celosia::platform::memory_changes(effects::t_memory& memory) {
     return result == S_FALSE ? -1 : result != S_OK || drawn > 0;
 }
 
-static void draw(const celosia::effects::t_step& step, ID3D11PixelShader* shader) {
-    using namespace celosia::effects;
+static void draw(const mira::effects::t_step& step, ID3D11PixelShader* shader) {
+    using namespace mira::effects;
     ID3D11DeviceContext* const context = d3d::device_context;
     t_pictures& p = *(t_pictures*)step.memory->pictures.get();
     t_picture& newest = p.both[p.newest], & next = p.both[1 - p.newest];
@@ -133,7 +133,7 @@ static void draw(const celosia::effects::t_step& step, ID3D11PixelShader* shader
     step.memory->newest = next.view;
 }
 
-void celosia::platform::start_memories() {
+void mira::platform::start_memories() {
     static constexpr effect_renderer::t_memories functions = { ::draw, ::destroy };
     effect_renderer::memories = &functions;
 }

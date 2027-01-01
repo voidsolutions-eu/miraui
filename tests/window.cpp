@@ -28,10 +28,10 @@
 #endif
 
 // checks a real window: its size, maximized and full screen, and moving and resizing it with the real mouse. it takes the
-// mouse for a few seconds, so it's only built with CELOSUI_WINDOW_TESTS. on linux it needs xdotool and a window manager, try
-// openbox and another one: most move the window themselves (see platform::drag()), in openbox celosui does
+// mouse for a few seconds, so it's only built with MIRAUI_WINDOW_TESTS. on linux it needs xdotool and a window manager, try
+// openbox and another one: most move the window themselves (see platform::drag()), in openbox miraui does
 
-using namespace celosia;
+using namespace mira;
 
 static int broken = 0;
 
@@ -83,7 +83,7 @@ static bool run(const std::function<bool()>& until, float seconds = 3.f, void (*
 
 #ifdef _WIN32
 static const bool see_through = true; // the desktop can show windows that are
-static const bool ours = true;   // the window is moved by celosui, and snapped
+static const bool ours = true;   // the window is moved by miraui, and snapped
 static const bool waits = false; // the desktop does, for a frame that fits before it shows a window's new size
 static bool shows() { return IsWindowVisible((HWND)platform::native_window()); }
 static t_rgba on_screen(t_vec2 pos) {
@@ -128,7 +128,7 @@ static const std::string manager = [] {
     const std::vector<char> name = window.empty() ? std::vector<char>() : property<char>((Window)window[0], "_NET_WM_NAME");
     return std::string(name.begin(), name.end());
 }();
-static const bool ours = manager.empty() || manager == "Openbox"; // the window is moved by celosui, and snapped
+static const bool ours = manager.empty() || manager == "Openbox"; // the window is moved by miraui, and snapped
 static const bool waits = manager.starts_with("Mutter") || manager == "GNOME Shell" || manager == "KWin"; // for a frame that fits before it shows a window's new size
 static bool shows() {
     XWindowAttributes window;
@@ -829,7 +829,7 @@ static t_rect box_of(const char* label) { // in the window that's worked with, o
 struct t_opener { // in place of xdg-open, it only says what it was asked to open
     std::string folder, path = getenv("PATH");
     t_opener() {
-        char made[] = "/tmp/celosui_XXXXXX";
+        char made[] = "/tmp/miraui_XXXXXX";
         folder = mkdtemp(made);
         std::ofstream(folder + "/xdg-open") << "#!/bin/sh\necho \"$@\" > " << folder << "/opened\n";
         std::filesystem::permissions(folder + "/xdg-open", std::filesystem::perms::owner_all);
@@ -877,7 +877,7 @@ static void links(const t_rect& rect) { // in a text, they open in the browser
 static std::string photo;
 
 static void pictures_from_files(const t_rect& rect) { // other threads read them, for a large one it takes longer than for the window to rest
-    const std::filesystem::path folder = std::filesystem::temp_directory_path() / "celosui_window_pictures";
+    const std::filesystem::path folder = std::filesystem::temp_directory_path() / "miraui_window_pictures";
     std::filesystem::create_directories(folder);
     const auto make = [&folder](const char* name, unsigned char red, unsigned char green) {
         constexpr int side = 5000;
@@ -950,7 +950,7 @@ static void typing(const t_rect& rect) {
 
 static void files_to_pick(const t_rect& rect) { // in windows' own window
     namespace fs = std::filesystem;
-    const fs::path folder = fs::temp_directory_path() / L"celosui fil\xEBs", file = folder / L"a pict\xFCre.png";
+    const fs::path folder = fs::temp_directory_path() / L"miraui fil\xEBs", file = folder / L"a pict\xFCre.png";
     fs::create_directories(folder);
     std::ofstream(file) << "a picture";
     const auto utf8 = [](const fs::path& path) {
@@ -960,7 +960,7 @@ static void files_to_pick(const t_rect& rect) { // in windows' own window
     platform::set_window_rect(rect);
     settle();
     const auto opens = [] { // and it has the keyboard, in the box for the name
-        const auto window = [] { return FindWindowW(L"#32770", L"CelosUI picks"); };
+        const auto window = [] { return FindWindowW(L"#32770", L"MiraUI picks"); };
         const bool open = run([&] { return window() && GetForegroundWindow() == window(); }, 15.f);
         run([] { return false; }, 1.f);
         return open;
@@ -989,17 +989,17 @@ static void files_to_pick(const t_rect& rect) { // in windows' own window
         return got.filename() == path.filename() && fs::equivalent(got.parent_path(), path.parent_path(), error);
     };
 
-    dialog::open_file("picture", { .title = "CelosUI picks", .kinds = { { "Pictures", "png" }, { "Everything", "" } } });
+    dialog::open_file("picture", { .title = "MiraUI picks", .kinds = { { "Pictures", "png" }, { "Everything", "" } } });
     report(opens() && dialog::picking("picture"), "windows has a window to pick files in, and this one goes on");
     for (const wchar_t letter : file.wstring())
         key(0, letter);
     key(VK_RETURN);
     report(is(picked("picture"), file), "what's picked there arrives");
-    dialog::save_file("drawing", { .title = "CelosUI picks", .kinds = { { "Drawings", "draw" }, { "Pictures", "png" } }, .folder = utf8(folder), .name = "flower" });
+    dialog::save_file("drawing", { .title = "MiraUI picks", .kinds = { { "Drawings", "draw" }, { "Pictures", "png" } }, .folder = utf8(folder), .name = "flower" });
     const bool open = opens();
     key(VK_RETURN);
     report(open && is(picked("drawing"), folder / "flower.draw"), "where to save it to as well, with an ending");
-    dialog::open_folder("project", { .title = "CelosUI picks", .folder = utf8(folder) });
+    dialog::open_folder("project", { .title = "MiraUI picks", .folder = utf8(folder) });
     const bool open_again = opens();
     key(VK_ESCAPE);
     report(open_again && picked("project").empty(), "nothing when it's closed");
@@ -1251,13 +1251,13 @@ static void files_to_pick(const t_rect& rect) { // in the desktop's own window, 
     report(picked("project").empty(), "closed without picking any");
     dialog::save_file("drawing", { .kinds = { { "Drawings", "draw" }, { "Pictures", "png" } }, .folder = "/tmp", .name = "flower" });
     report(asks("SaveFile(" + ours + " \"Save a file\" [current_name=\"flower\", current_folder=\"/tmp\", filters=[(\"Drawings\" [(0 \"*.[dD][rR][aA][wW]\")]), (\"Pictures\" [(0 \"*.[pP][nN][gG]\")])]])"), "where to save");
-    reader->pick({ "file:///tmp/celosui%20flower" }, "Pictures");
-    report(picked("drawing") == t_paths { "/tmp/celosui flower.png" }, "with the ending of the kind that was picked");
+    reader->pick({ "file:///tmp/miraui%20flower" }, "Pictures");
+    report(picked("drawing") == t_paths { "/tmp/miraui flower.png" }, "with the ending of the kind that was picked");
 
     static const char* const own = "Another one##pictures";
     reader->has_portal = false;
     dialog::open_file("pictures", { .title = "Another one" });
-    report(run([] { return dialog::picking("pictures") && windows::is_open(own); }), "without a portal there's a window of celosui's own");
+    report(run([] { return dialog::picking("pictures") && windows::is_open(own); }), "without a portal there's a window of miraui's own");
     settle();
     windows::close(own);
     report(picked("pictures").empty() && !windows::is_open(own), "nothing arrives when that's closed");
@@ -1266,7 +1266,7 @@ static void files_to_pick(const t_rect& rect) { // in the desktop's own window, 
     const bool waits = !run([] { return !dialog::picking("pictures") || windows::is_open(own); }, 2.f);
     report(waits && run([] { return dialog::picking("pictures") && windows::is_open(own); }, 5.f), "with one that doesn't answer it comes after 5 seconds");
     reader->end_silence();
-    report(run([] { return reader->closed.starts_with("/org/freedesktop/portal/desktop/request/1_1/celosui"); }) && windows::is_open(own), "when the desktop's comes after all it's closed again");
+    report(run([] { return reader->closed.starts_with("/org/freedesktop/portal/desktop/request/1_1/miraui"); }) && windows::is_open(own), "when the desktop's comes after all it's closed again");
     settle();
     windows::close(own);
     picked("pictures");
@@ -1464,7 +1464,7 @@ static void screen_readers(const t_rect& rect) { // like orca, see screen_reader
     meanwhile([] {
         using t = t_screen_reader;
         const std::vector<std::string> windows = reader->children(t::root);
-        expect(windows.size() == 1 && reader->name(windows[0]) == "CelosUI window checks" && reader->role(windows[0]) == t::frame, "it has the window");
+        expect(windows.size() == 1 && reader->name(windows[0]) == "MiraUI window checks" && reader->role(windows[0]) == t::frame, "it has the window");
         const std::string push = reader->find("Push"), wifi = reader->find("Wifi"), volume = reader->find("Volume"), text = reader->find("Note");
         expect(!push.empty() && !wifi.empty() && !volume.empty() && !text.empty(), "and the widgets in it by their names");
         expect(reader->role(push) == t::push_button && reader->role(wifi) == t::toggle_button && reader->role(volume) == t::slider && reader->role(text) == t::entry, "and what they are");
@@ -1565,7 +1565,7 @@ static void going_away(const t_rect& rect) {
     platform::minimize();
     platform::set_title("It's hidden");
     report(!run(shows, 0.3f), "whatever is done to it");
-    platform::set_title("CelosUI window checks");
+    platform::set_title("MiraUI window checks");
     platform::show();
     report(run([] { return shows() && input::focused(); }) && !platform::hidden() && run([&] { return is(platform::window_normal) && close_to(platform::window_rect(), rect); }), "it comes back where it was, with the keyboard");
     platform::hide();
@@ -1843,10 +1843,10 @@ static int start_itself(const std::string& arguments) { // and wait for it, what
 
 static int places_of_app(const std::string& folder, int start) { // --places, an app of its own that's started a few times
     platform::portable_folder = folder;
-    platform::app_id = "celosui.places";
+    platform::app_id = "miraui.places";
     platform::resizable = true;
     windows::keep_places();
-    if (!platform::create("CelosUI places", t_vec2(60.f, 60.f), t_vec2(420.f, 320.f)))
+    if (!platform::create("MiraUI places", t_vec2(60.f, 60.f), t_vec2(420.f, 320.f)))
         return 77;
     initialize::fonts();
     const t_rect place(200.f, 150.f, 733.f, 501.f), other(260.f, 210.f, 621.f, 480.f), last(90.f, 80.f, 590.f, 480.f);
@@ -1936,11 +1936,11 @@ static void whole_window() {
 }
 
 static int whole_app() { // --whole, one that's nothing but ui::run()
-    platform::app_id = "celosui.whole";
+    platform::app_id = "miraui.whole";
     ui::size = t_vec2(420.f, 320.f);
     const std::vector<unsigned char> icon = resources::images::png(std::vector<unsigned char>(64 * 64 * 4, 255), 64, 64);
     platform::icon_png = icon;
-    const int ended = ui::run("CelosUI whole", whole_window);
+    const int ended = ui::run("MiraUI whole", whole_window);
     return ended ? ended : broken;
 }
 
@@ -1949,10 +1949,10 @@ static int driverless_app() { // --driverless, one that can't open its window
     setenv("VK_DRIVER_FILES", "/nowhere", 1);
     setenv("VK_ICD_FILENAMES", "/nowhere", 1); // older ones look there
     platform::app_name = "Notes & more";
-    platform::app_id = "celosui.driverless";
+    platform::app_id = "miraui.driverless";
     if (ui::run("All notes", draw) != 1)
         return 2;
-    const std::string all = "Notify(\"Notes & more\" 0 \"celosui.driverless\" \"All notes\" \"" + std::string(platform::no_window) + "\" [] [urgency=2] 0)";
+    const std::string all = "Notify(\"Notes & more\" 0 \"miraui.driverless\" \"All notes\" \"" + std::string(platform::no_window) + "\" [] [urgency=2] 0)";
     if (!reader->asks(all))
         printf("         asked for: %s\n", reader->asked_for.c_str());
     return !reader->asks(all);
@@ -1963,7 +1963,7 @@ static void places(const t_rect& rect) {
     namespace fs = std::filesystem;
     platform::set_window_rect(rect);
     settle();
-    const fs::path folder = fs::temp_directory_path() / ("celosui places " + std::to_string(std::chrono::steady_clock::now().time_since_epoch().count()));
+    const fs::path folder = fs::temp_directory_path() / ("miraui places " + std::to_string(std::chrono::steady_clock::now().time_since_epoch().count()));
     const auto starts = [&](int start, int ends = 0) { return start_itself("--places \"" + tidy(folder) + "\" " + std::to_string(start)) == ends; };
     report(starts(1) && starts(2) && starts(3) && starts(4, 137) && starts(5), "windows are where they were when the app ended"); // the fourth is killed
     std::ofstream(folder / "windows.txt") << "(first) = 90000 90000 400 300\n";
@@ -1977,7 +1977,7 @@ static void started_again(const t_rect& rect) { // while another program is in f
     shown = draw_started;
     settle();
     given_to_it.clear();
-    const fs::path folder = fs::temp_directory_path() / ("celosui starts " + std::to_string(std::chrono::steady_clock::now().time_since_epoch().count())), before = fs::current_path();
+    const fs::path folder = fs::temp_directory_path() / ("miraui starts " + std::to_string(std::chrono::steady_clock::now().time_since_epoch().count())), before = fs::current_path();
     const std::string file = tidy(folder / path_of("a pict\xC3\xBCre.png"));
     fs::create_directories(folder);
     std::ofstream(path_of(file)) << "a picture";
@@ -2095,7 +2095,7 @@ static void notices(const t_rect& rect) {
             printf("         asked for: %s\n", reader->asked_for.c_str());
         return ok;
     };
-    const std::string app = "Notify(\"CelosUI window checks\" ", desktop = "desktop-entry=\"celosui.checks\"", icon = desktop + ", image-data=(64 64 256 1 8 4 \"\")";
+    const std::string app = "Notify(\"MiraUI window checks\" ", desktop = "desktop-entry=\"miraui.checks\"", icon = desktop + ", image-data=(64 64 256 1 8 4 \"\")";
     platform::notify("build", { .title = "The build <failed>", .text = "3 & 4 are red", .buttons = { "Show them", "Try again" }, .picture = "/tmp/a picture.png", .urgent = true });
     report(asks(app + "0 \"\" \"The build <failed>\" \"3 &amp; 4 are red\" [\"default\", \"Open\", \"0\", \"Show them\", \"1\", \"Try again\"] [urgency=2, " + desktop + ", image-path=\"file:///tmp/a%20picture.png\"] 0)"), "the desktop is asked to show a notification");
     platform::minimize();
@@ -2152,7 +2152,7 @@ static void icon_in_panel(const t_rect& rect) { // the one of the tests' desktop
     shown = draw_outside;
     report(run(platform::has_tray) && reader->asks("RegisterStatusNotifierItem(\"/StatusNotifierItem\")"), "the panel gets an icon");
     const std::string empty = "\"\"";
-    report(is(reader->icon_is("ToolTip"), "(\"\" [] \"Runs\" \"\")") && is(reader->icon_is("Id"), "\"celosui.checks\"") && is(reader->icon_is("Title"), "\"CelosUI window checks\"") && is(reader->icon_is("Menu"), "\"/StatusNotifierItem/menu\"")
+    report(is(reader->icon_is("ToolTip"), "(\"\" [] \"Runs\" \"\")") && is(reader->icon_is("Id"), "\"miraui.checks\"") && is(reader->icon_is("Title"), "\"MiraUI window checks\"") && is(reader->icon_is("Menu"), "\"/StatusNotifierItem/menu\"")
         && is(reader->icon_is("Nothing"), "org.freedesktop.DBus.Error.InvalidArgs"), "with what the app says about it");
     const std::string sizes = reader->icon_is("IconPixmap");
     report(sizes.starts_with("[(16 16 ") && sizes.find("(22 22 ") != std::string::npos && sizes.find("(64 64 ") != std::string::npos, "in the sizes that panels have");
@@ -2308,7 +2308,7 @@ static void icon_in_small_panel(const t_rect& rect) { // one that only has room 
 
 int main(int argc, char** argv) {
     const std::string_view what = argc > 1 ? argv[1] : "";
-    platform::app_id = "celosui.checks";
+    platform::app_id = "miraui.checks";
     if (what == "--again") // see started_again()
         return platform::runs_already() ? 0 : 3;
 #ifdef _WIN32
@@ -2333,7 +2333,7 @@ int main(int argc, char** argv) {
     int messages = 0;
     platform::on_message = [&](unsigned int, uintptr_t, intptr_t, intptr_t&) { messages++; return false; };
     platform::set_icon({ std::vector<unsigned char>(64 * 64 * 4), 64, 64 }); // one that nobody sees
-    if (!platform::create("CelosUI window checks", t_vec2(100.f, 100.f), t_vec2(500.f, 400.f))) {
+    if (!platform::create("MiraUI window checks", t_vec2(100.f, 100.f), t_vec2(500.f, 400.f))) {
         printf("there's no window to check, skipped\n");
         return 77;
     }
@@ -2345,7 +2345,7 @@ int main(int argc, char** argv) {
     report(hidden && shown_then && run(square, 3.f, draw_square), "a window opens with its first frame in it");
     settle();
     report(is(platform::window_normal) && close_to(ui::size, t_vec2(500.f, 400.f) * style::scale), "at its size");
-    report(variables::title.name == "CelosUI window checks" && variables::title.accent.empty(), "with what it was opened with in its titlebar, when the app didn't say anything else");
+    report(variables::title.name == "MiraUI window checks" && variables::title.accent.empty(), "with what it was opened with in its titlebar, when the app didn't say anything else");
 #ifdef _WIN32
     report(messages > 0, "on_message sees windows' messages");
     platform::set_blur(false);
@@ -2425,7 +2425,7 @@ int main(int argc, char** argv) {
     report(run([] { return ui::display_size.x == 0.f; }), "a minimized window has no size");
     report(close_to(ui::size, rect.size()), "but the ui keeps its own");
 #ifndef _WIN32
-    const Atom other = XInternAtom(display, "CELOSUI_CHECKS", False); // glfw's way of bringing it back hangs on gnome when anything else happens to it then
+    const Atom other = XInternAtom(display, "MIRAUI_CHECKS", False); // glfw's way of bringing it back hangs on gnome when anything else happens to it then
     XChangeProperty(display, (Window)platform::native_window(), other, other, 8, PropModeReplace, (const unsigned char*)"x", 1);
     XSync(display, False);
 #endif

@@ -9,9 +9,9 @@
 // letters, pictures and round corners are all quads, writing them is a good part of what a frame takes. so it's done four numbers at
 // once where the processor can, with the same results
 
-namespace celosia::quads {
+namespace mira::quads {
 	inline t_four moved(const t_four& rect, float scale, float x, float y) {
-#ifdef CELOSUI_SSE
+#ifdef MIRAUI_SSE
 		return _mm_add_ps(_mm_mul_ps(rect.n, _mm_set1_ps(scale)), _mm_setr_ps(x, y, x, y));
 #else
 		return { x + rect.n[0] * scale, y + rect.n[1] * scale, x + rect.n[2] * scale, y + rect.n[3] * scale };
@@ -20,7 +20,7 @@ namespace celosia::quads {
 
 	// one's vertices, around it from the corner that's in min. place and uv: min and max
 	inline void write(t_vertex* to, const t_four& place, const t_four& uv, t_rgba color) {
-#ifdef CELOSUI_SSE
+#ifdef MIRAUI_SSE
 		static_assert(sizeof(t_vertex) == 20 && offsetof(t_vertex, uv) == 8);
 		_mm_storeu_ps(&to[0].pos.x, _mm_movelh_ps(place.n, uv.n));
 		_mm_storeu_ps(&to[1].pos.x, _mm_shuffle_ps(place.n, uv.n, _MM_SHUFFLE(1, 2, 1, 2)));
@@ -37,7 +37,7 @@ namespace celosia::quads {
 
 	// four vertices next to each other in a grid, which has its columns at x and u
 	inline void write_row(t_vertex* to, const t_four& x, const t_four& u, float y, float v, t_rgba color) {
-#ifdef CELOSUI_SSE
+#ifdef MIRAUI_SSE
 		const __m128 ys = _mm_set1_ps(y), vs = _mm_set1_ps(v);
 		const __m128 left = _mm_unpacklo_ps(x.n, ys), right = _mm_unpackhi_ps(x.n, ys), left_uv = _mm_unpacklo_ps(u.n, vs), right_uv = _mm_unpackhi_ps(u.n, vs);
 		_mm_storeu_ps(&to[0].pos.x, _mm_movelh_ps(left, left_uv));

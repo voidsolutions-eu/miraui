@@ -4,7 +4,7 @@
 // the demo: a press for sigils. every number from 1 to a million and every word is one, a pen draws it in hot ink, and the
 // whole window is the sheet it's printed on. each page is a file of its own
 namespace demo {
-	using namespace celosia;
+	using namespace mira;
 
 	void looks();   // its themes and sizes, before the window is opened
 	void images();  // the pictures it shows, before or after that

@@ -1,6 +1,6 @@
 #include "../ui.h"
 
-void celosia::render::background() {
+void mira::render::background() {
 	if (accessibility::more_contrast) // the window's own color
 		return;
 	t_drawlist* drawlist = core::drawlist();

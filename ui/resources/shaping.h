@@ -4,10 +4,10 @@
 #include <vector>
 
 // text from right to left and scripts whose letters join or change with the ones around them (arabic, hebrew, hindi, thai...),
-// with the CELOSUI_SCRIPTS cmake setting. sheenbidi says in which order it's drawn, harfbuzz which glyphs and where. all other
+// with the MIRAUI_SCRIPTS cmake setting. sheenbidi says in which order it's drawn, harfbuzz which glyphs and where. all other
 // text never gets here, it's still drawn a character at a time
 
-namespace celosia::resources::shaping {
+namespace mira::resources::shaping {
 	struct t_glyph {
 		unsigned int c; // for t_typeface::character()
 		float x, y;     // from the left of its line and its top
@@ -35,7 +35,7 @@ namespace celosia::resources::shaping {
 	};
 	enum e_direction { automatic, to_right, to_left }; // of a paragraph, automatic goes by its first letter. one without any goes like the ui
 
-	bool needed(const char* text, const char* end); // there's something in it that can't be drawn a character at a time. never without CELOSUI_SCRIPTS
+	bool needed(const char* text, const char* end); // there's something in it that can't be drawn a character at a time. never without MIRAUI_SCRIPTS
 	bool goes_left(std::string_view paragraph, bool without_letters); // by its first letter. numbers, signs and emoji aren't any, without_letters is for one that has nothing else
 	const t_layout& layout(t_typeface* font, std::string_view text, float wrap_width = 0.f, e_direction direction = automatic); // kept while it's used, until the next one is asked for
 	struct t_span { int end; t_typeface* font; float room; bool apart; }; // the text up to end is in that font, with some room left and right of all of it. apart: it goes from left to right whatever is around it, like code does

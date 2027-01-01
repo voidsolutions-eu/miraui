@@ -13,7 +13,7 @@ cbuffer placing : register(b0)
     float2 offset;
 };
 
-struct vs_input { // matches celosia::t_vertex
+struct vs_input { // matches mira::t_vertex
     vk_location(0) float2 pos : POSITION;
     vk_location(1) float2 uv : TEXCOORD0;
     vk_location(2) float4 col : COLOR0;

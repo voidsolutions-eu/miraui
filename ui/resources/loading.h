@@ -7,7 +7,7 @@
 // make them while the app goes on, in the order they came, and whoever needs one waits for it, or makes it when no thread has begun.
 // so an app can have as many as it likes without starting later: a frame only waits for the ones it shows
 
-namespace celosia {
+namespace mira {
 	namespace loading {
 		struct t_job {
 			enum { waiting, begun, done };

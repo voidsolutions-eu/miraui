@@ -9,14 +9,14 @@ namespace {
         VkCommandBuffer commands = VK_NULL_HANDLE;
         VkFence finished = VK_NULL_HANDLE;
         VkSemaphore acquired = VK_NULL_HANDLE; // the window's image can be written to
-        celosia_glfw::renderer::t_geometry geometry;
+        mira_glfw::renderer::t_geometry geometry;
         uint64_t number = 0; // of the last one, see vulkan::send()
     };
     struct t_shown { // one of the images the window shows, they take turns too
         VkImage image = VK_NULL_HANDLE;
         VkSemaphore drawn = VK_NULL_HANDLE; // the frame is in it. showing it waits for that, so it's the image's and not the frame's
         VkFence released = VK_NULL_HANDLE;  // the system doesn't need what it got to show it anymore. only with vulkan::has.release
-        celosia::core::changes::t_region missed = { .whole = true }; // what changed since it got the last frame
+        mira::core::changes::t_region missed = { .whole = true }; // what changed since it got the last frame
     };
     struct t_swapchain {
         VkSwapchainKHR handle = VK_NULL_HANDLE;
@@ -24,7 +24,7 @@ namespace {
         uint64_t number = 0; // of the last frame that went into it
     };
 }
-static std::array<t_frame, celosia_glfw::vulkan::frame_count> frames;
+static std::array<t_frame, mira_glfw::vulkan::frame_count> frames;
 static uint32_t turn = 0;            // the frame that's next
 static t_swapchain swapchain;
 static std::vector<t_swapchain> old; // from before the window was resized, until neither the gpu nor the system needs them anymore
@@ -38,7 +38,7 @@ static bool frame_pending = false;   // render() submitted a frame that present(
 static VkFramebuffer framebuffer = VK_NULL_HANDLE; // the canvas'
 
 static bool create_canvas() {
-    using namespace celosia_glfw;
+    using namespace mira_glfw;
     vulkan::blank = true;
     if (!renderer::create_passes() || !vulkan::canvas.create((int)vulkan::target.width, (int)vulkan::target.height, vulkan::frame_format, VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT | VK_IMAGE_USAGE_TRANSFER_SRC_BIT))
         return false;
@@ -56,7 +56,7 @@ static bool create_canvas() {
 }
 
 static void destroy_canvas() { // once the frames on their way don't need it anymore
-    using namespace celosia_glfw;
+    using namespace mira_glfw;
     if (vulkan::canvas.image || framebuffer)
         vulkan::later([image = vulkan::canvas, used = framebuffer]() mutable {
             vkDestroyFramebuffer(vulkan::device, used, nullptr);
@@ -70,19 +70,19 @@ static void destroy_canvas() { // once the frames on their way don't need it any
 static VkSemaphore make_semaphore() {
     const VkSemaphoreCreateInfo info = { VK_STRUCTURE_TYPE_SEMAPHORE_CREATE_INFO };
     VkSemaphore made = VK_NULL_HANDLE;
-    celosia_glfw::vulkan::check_result(vkCreateSemaphore(celosia_glfw::vulkan::device, &info, nullptr, &made));
+    mira_glfw::vulkan::check_result(vkCreateSemaphore(mira_glfw::vulkan::device, &info, nullptr, &made));
     return made;
 }
 
 static VkFence make_fence() { // like one that was waited for
     const VkFenceCreateInfo info = { VK_STRUCTURE_TYPE_FENCE_CREATE_INFO, nullptr, VK_FENCE_CREATE_SIGNALED_BIT };
     VkFence made = VK_NULL_HANDLE;
-    celosia_glfw::vulkan::check_result(vkCreateFence(celosia_glfw::vulkan::device, &info, nullptr, &made));
+    mira_glfw::vulkan::check_result(vkCreateFence(mira_glfw::vulkan::device, &info, nullptr, &made));
     return made;
 }
 
 static bool create_turns() {
-    using namespace celosia_glfw::vulkan;
+    using namespace mira_glfw::vulkan;
     for (t_frame& f : frames) {
         VkCommandPoolCreateInfo pool = { VK_STRUCTURE_TYPE_COMMAND_POOL_CREATE_INFO };
         pool.flags = VK_COMMAND_POOL_CREATE_TRANSIENT_BIT;
@@ -100,11 +100,11 @@ static bool create_turns() {
         f.finished = make_fence();
         f.acquired = make_semaphore();
     }
-    return !celosia::platform::device_lost;
+    return !mira::platform::device_lost;
 }
 
 static void destroy_turns() { // the device has to be idle
-    using namespace celosia_glfw::vulkan;
+    using namespace mira_glfw::vulkan;
     for (t_frame& f : frames) {
         vkDestroyCommandPool(device, f.pool, nullptr); // its commands with it
         vkDestroyFence(device, f.finished, nullptr);
@@ -117,7 +117,7 @@ static void destroy_turns() { // the device has to be idle
 }
 
 static void destroy_swapchain(t_swapchain& s) { // nothing may need it anymore
-    using namespace celosia_glfw::vulkan;
+    using namespace mira_glfw::vulkan;
     for (const t_shown& i : s.images) {
         vkDestroySemaphore(device, i.drawn, nullptr);
         vkDestroyFence(device, i.released, nullptr);
@@ -129,7 +129,7 @@ static void destroy_swapchain(t_swapchain& s) { // nothing may need it anymore
 
 static bool released(const t_swapchain& s, uint64_t timeout) { // the system is done with all that was shown with it
     for (const t_shown& i : s.images)
-        if (i.released && vkWaitForFences(celosia_glfw::vulkan::device, 1, &i.released, VK_TRUE, timeout) == VK_TIMEOUT)
+        if (i.released && vkWaitForFences(mira_glfw::vulkan::device, 1, &i.released, VK_TRUE, timeout) == VK_TIMEOUT)
             return false;
     return true;
 }
@@ -144,10 +144,10 @@ static void free_old(uint64_t number) { // the gpu is done with the frame of tha
 }
 
 static bool create_swapchain(uint32_t width, uint32_t height) { // in place of the one there is, a window can only have one that's in use
-    using namespace celosia_glfw::vulkan;
+    using namespace mira_glfw::vulkan;
     VkSurfaceCapabilitiesKHR can = {};
     check_result(vkGetPhysicalDeviceSurfaceCapabilitiesKHR(physical_device, target.surface, &can));
-    if (celosia::platform::device_lost)
+    if (mira::platform::device_lost)
         return false;
     if (can.currentExtent.width != 0xffffffff) { // the window decides
         width = can.currentExtent.width;
@@ -205,11 +205,11 @@ static bool create_swapchain(uint32_t width, uint32_t height) { // in place of t
     swapchain = std::move(made);
     target.width = width;
     target.height = height;
-    return !celosia::platform::device_lost;
+    return !mira::platform::device_lost;
 }
 
 static bool make_swapchain(GLFWwindow* window) { // as big as the window is now, in place of the one it had
-    using namespace celosia_glfw::vulkan;
+    using namespace mira_glfw::vulkan;
     int width, height;
     glfwGetFramebufferSize(window, &width, &height);
     if (width <= 0 || height <= 0) // minimized, it's done later
@@ -233,7 +233,7 @@ static bool make_swapchain(GLFWwindow* window) { // as big as the window is now,
 }
 
 static VkSurfaceFormatKHR choose_format() { // the first of these that the window can have, or whatever it can
-    using namespace celosia_glfw::vulkan;
+    using namespace mira_glfw::vulkan;
     uint32_t there = 0;
     vkGetPhysicalDeviceSurfaceFormatsKHR(physical_device, target.surface, &there, nullptr);
     std::vector<VkSurfaceFormatKHR> formats(there);
@@ -252,7 +252,7 @@ static VkSurfaceFormatKHR choose_format() { // the first of these that the windo
     return formats[0];
 }
 
-bool celosia_glfw::vulkan::create_frames(GLFWwindow* window, t_vec2 size) {
+bool mira_glfw::vulkan::create_frames(GLFWwindow* window, t_vec2 size) {
     if (!window) {
         frame_format = VK_FORMAT_R8G8B8A8_UNORM;
         target.width = (uint32_t)size.x;
@@ -283,10 +283,10 @@ bool celosia_glfw::vulkan::create_frames(GLFWwindow* window, t_vec2 size) {
     if (!create_turns())
         return false;
     swapchain_rebuild = !make_swapchain(window);
-    return !celosia::platform::device_lost;
+    return !mira::platform::device_lost;
 }
 
-void celosia_glfw::vulkan::resize_swapchain(GLFWwindow* window) {
+void mira_glfw::vulkan::resize_swapchain(GLFWwindow* window) {
     if (!make_swapchain(window))
         return;
     swapchain_rebuild = false;
@@ -294,15 +294,15 @@ void celosia_glfw::vulkan::resize_swapchain(GLFWwindow* window) {
 }
 
 static void rebuild_later() { // before the next frame, this one may not have been shown
-    celosia_glfw::vulkan::swapchain_rebuild = true;
-    celosia::ui::redraw();
+    mira_glfw::vulkan::swapchain_rebuild = true;
+    mira::ui::redraw();
 }
 
-VkRect2D celosia_glfw::vulkan::to_vulkan(const t_rect& rect) {
+VkRect2D mira_glfw::vulkan::to_vulkan(const t_rect& rect) {
     return { { (int32_t)rect.min.x, (int32_t)rect.min.y }, { (uint32_t)rect.width(), (uint32_t)rect.height() } };
 }
 
-VkImageCopy celosia_glfw::vulkan::to_copy(const t_rect& rect) {
+VkImageCopy mira_glfw::vulkan::to_copy(const t_rect& rect) {
     const VkImageSubresourceLayers level = { VK_IMAGE_ASPECT_COLOR_BIT, 0, 0, 1 };
     const VkOffset3D at = { (int32_t)rect.min.x, (int32_t)rect.min.y, 0 };
     return { level, at, level, at, { (uint32_t)rect.width(), (uint32_t)rect.height(), 1 } };
@@ -313,18 +313,18 @@ static uint32_t timestamps_written = 0; // a bit per frame
 
 static void destroy_timestamps() {
     if (timestamps)
-        vkDestroyQueryPool(celosia_glfw::vulkan::device, timestamps, nullptr);
+        vkDestroyQueryPool(mira_glfw::vulkan::device, timestamps, nullptr);
     timestamps = VK_NULL_HANDLE;
     timestamps_written = 0;
 }
 
 static void read_timestamps(uint32_t slot) { // of the last frame there, it's finished
     uint64_t times[2];
-    if (!(timestamps_written & (1u << slot)) || vkGetQueryPoolResults(celosia_glfw::vulkan::device, timestamps, slot * 2, 2, sizeof(times), times, sizeof(times[0]), VK_QUERY_RESULT_64_BIT) != VK_SUCCESS)
+    if (!(timestamps_written & (1u << slot)) || vkGetQueryPoolResults(mira_glfw::vulkan::device, timestamps, slot * 2, 2, sizeof(times), times, sizeof(times[0]), VK_QUERY_RESULT_64_BIT) != VK_SUCCESS)
         return;
     VkPhysicalDeviceProperties properties;
-    vkGetPhysicalDeviceProperties(celosia_glfw::vulkan::physical_device, &properties);
-    celosia::platform::frame_stats.gpu_ms = (float)((double)(times[1] - times[0]) * properties.limits.timestampPeriod / 1e6);
+    vkGetPhysicalDeviceProperties(mira_glfw::vulkan::physical_device, &properties);
+    mira::platform::frame_stats.gpu_ms = (float)((double)(times[1] - times[0]) * properties.limits.timestampPeriod / 1e6);
 }
 
 static bool begin_timestamps(VkCommandBuffer commands, uint32_t slot) {
@@ -332,8 +332,8 @@ static bool begin_timestamps(VkCommandBuffer commands, uint32_t slot) {
         VkQueryPoolCreateInfo info = {};
         info.sType = VK_STRUCTURE_TYPE_QUERY_POOL_CREATE_INFO;
         info.queryType = VK_QUERY_TYPE_TIMESTAMP;
-        info.queryCount = celosia_glfw::vulkan::frame_count * 2;
-        if (vkCreateQueryPool(celosia_glfw::vulkan::device, &info, nullptr, &timestamps) != VK_SUCCESS) {
+        info.queryCount = mira_glfw::vulkan::frame_count * 2;
+        if (vkCreateQueryPool(mira_glfw::vulkan::device, &info, nullptr, &timestamps) != VK_SUCCESS) {
             timestamps = VK_NULL_HANDLE;
             return false;
         }
@@ -345,7 +345,7 @@ static bool begin_timestamps(VkCommandBuffer commands, uint32_t slot) {
 }
 
 static bool acquire(uint64_t timeout) { // waits for the frame whose turn it is and an image to draw into, false when there's none in time or the swapchain has to be rebuilt first
-    using namespace celosia_glfw::vulkan;
+    using namespace mira_glfw::vulkan;
     if (acquired)
         return true;
     if (!framebuffer || target.surface && !swapchain.handle) // it was minimized when it was opened, or when the device was lost
@@ -355,11 +355,11 @@ static bool acquire(uint64_t timeout) { // waits for the frame whose turn it is 
         return false;
     else
         check_result(err);
-    if (celosia::platform::device_lost)
+    if (mira::platform::device_lost)
         return false;
     done(f.number);
     free_old(f.number);
-    celosia_glfw::textures::release_spare(30);
+    mira_glfw::textures::release_spare(30);
     if (!target.surface)
         return acquired = true;
     const VkResult err = vkAcquireNextImageKHR(device, swapchain.handle, timeout, f.acquired, VK_NULL_HANDLE, &image);
@@ -373,13 +373,13 @@ static bool acquire(uint64_t timeout) { // waits for the frame whose turn it is 
         rebuild_later();
     else
         check_result(err);
-    return acquired = !celosia::platform::device_lost;
+    return acquired = !mira::platform::device_lost;
 }
 
 static constexpr float longest = 0.1f; // seconds to wait for a window, one that's covered may never show its frames and never have an image
 
-bool celosia_glfw::vulkan::ready(float seconds) {
-    if (!celosia::platform::low_latency || !swapchain.handle || swapchain_rebuild || celosia::platform::device_lost)
+bool mira_glfw::vulkan::ready(float seconds) {
+    if (!mira::platform::low_latency || !swapchain.handle || swapchain_rebuild || mira::platform::device_lost)
         return true;
     const float left = longest - std::chrono::duration<float>(std::chrono::steady_clock::now() - presented_at).count();
     const uint64_t timeout = (uint64_t)(clamp(seconds, 0.f, larger(left, 0.f)) * 1e9f);
@@ -389,11 +389,11 @@ bool celosia_glfw::vulkan::ready(float seconds) {
         shown = true;
     if (shown && acquire(timeout)) // the image is there once it's shown, without the extension this is what waits
         return true;
-    return left <= 0.f || swapchain_rebuild || celosia::platform::device_lost;
+    return left <= 0.f || swapchain_rebuild || mira::platform::device_lost;
 }
 
-void celosia_glfw::vulkan::resume(VkCommandBuffer commands) {
-    const celosia::core::changes::t_region& region = celosia::core::drawing::region;
+void mira_glfw::vulkan::resume(VkCommandBuffer commands) {
+    const mira::core::changes::t_region& region = mira::core::drawing::region;
     const t_rect area = region.whole ? t_rect(0.f, 0.f, (float)target.width, (float)target.height) : region.bounds();
     VkRenderPassBeginInfo info = {};
     info.sType = VK_STRUCTURE_TYPE_RENDER_PASS_BEGIN_INFO;
@@ -406,15 +406,15 @@ void celosia_glfw::vulkan::resume(VkCommandBuffer commands) {
 static constexpr VkClearValue nothing = {}; // the window is see-through where nothing is drawn
 
 static void begin_drawing(VkCommandBuffer commands) { // into the canvas, see drawing::plan(). it rests in the layout for copying from it
-    using namespace celosia_glfw::vulkan;
-    const bool whole = celosia::core::drawing::region.whole;
+    using namespace mira_glfw::vulkan;
+    const bool whole = mira::core::drawing::region.whole;
     const VkImageMemoryBarrier draw_into = barrier(canvas.image, whole ? VK_IMAGE_LAYOUT_UNDEFINED : VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL, VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL,
         0, VK_ACCESS_COLOR_ATTACHMENT_READ_BIT | VK_ACCESS_COLOR_ATTACHMENT_WRITE_BIT);
     vkCmdPipelineBarrier(commands, VK_PIPELINE_STAGE_TRANSFER_BIT, VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT, 0, 0, nullptr, 0, nullptr, 1, &draw_into); // the last frame may still be copied from it
     if (whole) {
         VkRenderPassBeginInfo info = {};
         info.sType = VK_STRUCTURE_TYPE_RENDER_PASS_BEGIN_INFO;
-        info.renderPass = celosia_glfw::renderer::clear_pass;
+        info.renderPass = mira_glfw::renderer::clear_pass;
         info.framebuffer = framebuffer;
         info.renderArea.extent = { target.width, target.height };
         info.clearValueCount = 1;
@@ -423,29 +423,29 @@ static void begin_drawing(VkCommandBuffer commands) { // into the canvas, see dr
         return;
     }
     resume(commands);
-    const celosia::core::changes::t_region& to_clear = celosia::core::drawing::to_clear;
+    const mira::core::changes::t_region& to_clear = mira::core::drawing::to_clear;
     if (to_clear.empty())
         return;
     const VkClearAttachment clear = { VK_IMAGE_ASPECT_COLOR_BIT, 0, nothing };
-    VkClearRect rects[celosia::core::changes::t_region::most];
+    VkClearRect rects[mira::core::changes::t_region::most];
     for (int i = 0; i < to_clear.count; i++)
         rects[i] = { to_vulkan(to_clear.rects[i]), 0, 1 };
     vkCmdClearAttachments(commands, 1, &clear, (uint32_t)to_clear.count, rects);
 }
 
 static void end_drawing(VkCommandBuffer commands) {
-    using namespace celosia_glfw::vulkan;
+    using namespace mira_glfw::vulkan;
     vkCmdEndRenderPass(commands);
     const VkImageMemoryBarrier copy_from = barrier(canvas.image, VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL, VK_ACCESS_COLOR_ATTACHMENT_WRITE_BIT, VK_ACCESS_TRANSFER_READ_BIT);
     vkCmdPipelineBarrier(commands, VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT, VK_PIPELINE_STAGE_TRANSFER_BIT, 0, 0, nullptr, 0, nullptr, 1, &copy_from);
 }
 
 static void copy_to_window(VkCommandBuffer commands) { // what its image missed. the frame waits for the image here
-    using namespace celosia_glfw::vulkan;
+    using namespace mira_glfw::vulkan;
     t_shown& to = swapchain.images[image];
-    celosia::core::changes::t_region& parts = to.missed;
+    mira::core::changes::t_region& parts = to.missed;
     const t_rect all(0.f, 0.f, (float)target.width, (float)target.height);
-    VkImageCopy copies[celosia::core::changes::t_region::most];
+    VkImageCopy copies[mira::core::changes::t_region::most];
     uint32_t count = 0;
     const bool whole = parts.whole;
     parts.clip(all); // while the window is resized the image can be ahead of its events
@@ -463,18 +463,18 @@ static void copy_to_window(VkCommandBuffer commands) { // what its image missed.
     vkCmdPipelineBarrier(commands, VK_PIPELINE_STAGE_TRANSFER_BIT, VK_PIPELINE_STAGE_BOTTOM_OF_PIPE_BIT, 0, 0, nullptr, 0, nullptr, 1, &after);
 }
 
-void celosia_glfw::vulkan::render(t_draw_data* draw_data) {
-    using namespace celosia::core;
+void mira_glfw::vulkan::render(t_draw_data* draw_data) {
+    using namespace mira::core;
     if (!acquire(target.surface ? (uint64_t)(longest * 1e9f) : UINT64_MAX)) {
-        celosia::ui::redraw(); // the next one tries again
+        mira::ui::redraw(); // the next one tries again
         return;
     }
     acquired = false;
     t_frame& frame = frames[turn];
     const VkCommandBuffer commands = frame.commands;
 
-    celosia::platform::frame_stats.copied_pixels = 0;
-    if (celosia::platform::measure_gpu)
+    mira::platform::frame_stats.copied_pixels = 0;
+    if (mira::platform::measure_gpu)
         read_timestamps(turn);
 
     check_result(vkResetFences(device, 1, &frame.finished));
@@ -483,7 +483,7 @@ void celosia_glfw::vulkan::render(t_draw_data* draw_data) {
     begin.flags = VK_COMMAND_BUFFER_USAGE_ONE_TIME_SUBMIT_BIT;
     check_result(vkBeginCommandBuffer(commands, &begin));
     effect_renderer::command_buffer = commands;
-    const bool timed = celosia::platform::measure_gpu && begin_timestamps(commands, turn);
+    const bool timed = mira::platform::measure_gpu && begin_timestamps(commands, turn);
 
     changes::t_region changed = changes::to_draw();
     for (t_shown& i : swapchain.images)
@@ -498,7 +498,7 @@ void celosia_glfw::vulkan::render(t_draw_data* draw_data) {
         blank = !pipeline || !constants || !renderer::draw(*draw_data, commands, frame.geometry, pipeline, constants); // it's empty when there's no memory for it
         if (blank) {
             changes::lost.clear();
-            celosia::ui::redraw();
+            mira::ui::redraw();
         }
         end_drawing(commands);
     }
@@ -511,10 +511,10 @@ void celosia_glfw::vulkan::render(t_draw_data* draw_data) {
     frame.number = send(commands, target.surface ? frame.acquired : VK_NULL_HANDLE, target.surface ? swapchain.images[image].drawn : VK_NULL_HANDLE, frame.finished); // off-screen nothing else touches the images
     swapchain.number = frame.number;
     turn = (turn + 1) % frame_count;
-    frame_pending = target.surface && !celosia::platform::device_lost;
+    frame_pending = target.surface && !mira::platform::device_lost;
 }
 
-void celosia_glfw::vulkan::present() {
+void mira_glfw::vulkan::present() {
     if (!frame_pending)
         return;
     frame_pending = false;
@@ -525,10 +525,10 @@ void celosia_glfw::vulkan::present() {
     info.swapchainCount = 1;
     info.pSwapchains = &swapchain.handle;
     info.pImageIndices = &image;
-    VkRectLayerKHR parts[celosia::core::changes::t_region::most];
+    VkRectLayerKHR parts[mira::core::changes::t_region::most];
     VkPresentRegionKHR part = { 0, parts };
     const VkPresentRegionsKHR new_parts = { VK_STRUCTURE_TYPE_PRESENT_REGIONS_KHR, nullptr, 1, &part }; // it has to be the last one in pNext
-    celosia::core::changes::t_region changed = celosia::core::changes::to_draw(); // since the last one that was presented, the image may have been older
+    mira::core::changes::t_region changed = mira::core::changes::to_draw(); // since the last one that was presented, the image may have been older
     changed.clip(t_rect(0.f, 0.f, (float)target.width, (float)target.height));
     if (has.regions && !changed.whole && !changed.empty()) {
         for (int k = 0; k < changed.count; k++) {
@@ -557,7 +557,7 @@ void celosia_glfw::vulkan::present() {
     shown = false;
 }
 
-void celosia_glfw::vulkan::destroy_frames() { // whatever create_frames() got through
+void mira_glfw::vulkan::destroy_frames() { // whatever create_frames() got through
     if (device) {
         vkDeviceWaitIdle(device);
         destroy_canvas();
@@ -566,7 +566,7 @@ void celosia_glfw::vulkan::destroy_frames() { // whatever create_frames() got th
         destroy_turns();
         old.push_back(std::move(swapchain));
         for (t_swapchain& s : old) {
-            if (!celosia::platform::device_lost)
+            if (!mira::platform::device_lost)
                 released(s, (uint64_t)(longest * 1e9f));
             destroy_swapchain(s);
         }
@@ -583,4 +583,4 @@ void celosia_glfw::vulkan::destroy_frames() { // whatever create_frames() got th
     presented = 0;
 }
 
-static const celosia::ui::t_kept kept(celosia::ui::of_window, celosia_glfw::vulkan::target, celosia_glfw::vulkan::swapchain_rebuild, celosia_glfw::vulkan::canvas, celosia_glfw::vulkan::blank, framebuffer, frames, turn, swapchain, old, image, acquired, format, presented, presented_at, shown, frame_pending, timestamps, timestamps_written);
+static const mira::ui::t_kept kept(mira::ui::of_window, mira_glfw::vulkan::target, mira_glfw::vulkan::swapchain_rebuild, mira_glfw::vulkan::canvas, mira_glfw::vulkan::blank, framebuffer, frames, turn, swapchain, old, image, acquired, format, presented, presented_at, shown, frame_pending, timestamps, timestamps_written);

@@ -3,7 +3,7 @@
 
 // cards that go from one column to another, and to another place in the same one. a list that's given its rows does all of that by itself
 
-using namespace celosia;
+using namespace mira;
 
 struct t_card {
 	int id;

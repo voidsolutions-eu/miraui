@@ -6,7 +6,7 @@
 //   style::themes::dark.button.fill.hovered = tones::accent;             in the theme, before it's set
 //   style::scoped look(style::themes::active.button.glow_size, 16.f);    up to the end of the scope
 // sizes are in pixels at scale 1. everything in here is a float, themes ease from one to the other number by number
-namespace celosia::style {
+namespace mira::style {
 	namespace tones {
 		struct t_role { // one of the theme's own colors, or of the ones worked out from the accent. it can be given to a draw list as it is
 			int index;

@@ -7,8 +7,8 @@
 
 #include <algorithm>
 #include <filesystem>
-#include <celosui_fonts/emoji.h>
-#include <celosui_fonts/poppins_light.h>
+#include <miraui_fonts/emoji.h>
+#include <miraui_fonts/poppins_light.h>
 #include <shaders/around.h>
 #include <shaders/edited.h>
 #include <shaders/halves.h>
@@ -33,14 +33,14 @@
 #include <unordered_map>
 
 // checks the ui off-screen, with input fed in and a fixed time step. each line says what should happen and what does, the
-// ones with a letter and a number are mistakes that were there once. run them with ctest, or celosui_checks <file.png> to
+// ones with a letter and a number are mistakes that were there once. run them with ctest, or miraui_checks <file.png> to
 // also save the last picture drawn. with --from-the-right it's all in a ui that's laid out from there, the same has to work
 
-using namespace celosia;
+using namespace mira;
 using t_ui = std::function<void()>;
 
 static int broken = 0;
-#ifdef CELOSUI_DEBUG
+#ifdef MIRAUI_DEBUG
 static const int logged = 1; // repeated ids are only looked for in debug builds
 #else
 static const int logged = 0;
@@ -1300,7 +1300,7 @@ static void theme_files() {
     report("", other && picture(check) == drawn, "an icon of the theme takes the place of the checkmark");
 
     // a file, set again when it's saved
-    const std::string path = (std::filesystem::temp_directory_path() / "celosui_checks.theme").string();
+    const std::string path = (std::filesystem::temp_directory_path() / "miraui_checks.theme").string();
     const auto shows = [](int rounding, int tries) {
         for (; tries > 0; tries--) {
             frame([] {});
@@ -1327,7 +1327,7 @@ static void theme_files() {
 }
 
 static std::vector<unsigned char> png_of(const std::vector<unsigned char>& rgba, int width, int height) {
-    const std::string path = (std::filesystem::temp_directory_path() / "celosui_checks.png").string();
+    const std::string path = (std::filesystem::temp_directory_path() / "miraui_checks.png").string();
     resources::images::save(path, rgba, width, height);
     std::ifstream file(path, std::ios::binary);
     std::vector<unsigned char> png((std::istreambuf_iterator<char>(file)), std::istreambuf_iterator<char>());
@@ -1557,7 +1557,7 @@ static void masks() {
         shown = texture;
         return picture([] {
             t_drawlist* const list = core::drawlist();
-            list->image(shown, t_vec2(100, 100), t_vec2(200, 200), t_vec2(0, 0), t_vec2(1, 1), celosia::rgba(90, 200, 255, 220));
+            list->image(shown, t_vec2(100, 100), t_vec2(200, 200), t_vec2(0, 0), t_vec2(1, 1), mira::rgba(90, 200, 255, 220));
             list->image(shown, t_vec2(210, 100), t_vec2(300, 200), t_vec2(0, 0), t_vec2(1, 1), white, 12.f);
             render::text::draw(list, t_vec2(100, 220), white, "text in between");
             effects::begin(list, t_vec2(100, 250), t_vec2(300, 300), shaders::swapped{});
@@ -1676,7 +1676,7 @@ static void changed_images() { // a frame's draw lists only say which image it i
     platform::destroy_texture(image);
 }
 
-#ifdef CELOSUI_SHADER_RELOAD
+#ifdef MIRAUI_SHADER_RELOAD
 static effects::t_source as_built(const effects::t_shader& shader) {
     effects::t_source out;
     out.parameters.assign(shader.parameters.begin(), shader.parameters.end());
@@ -1768,7 +1768,7 @@ static void shader_sources() { // debug builds read a shader's files again while
 #endif
 
 static void shader_reload() {
-#ifdef CELOSUI_SHADER_RELOAD
+#ifdef MIRAUI_SHADER_RELOAD
     const auto shows = [](t_vec4 color, int tries) { // looks at the file a few times a second
         for (; tries > 0; tries--) {
             if (is(picture([] { effects::draw(core::drawlist(), t_vec2(100, 100), t_vec2(200, 200), shaders::edited{}); }), 150, 150, color))
@@ -2464,7 +2464,7 @@ static int below(unsigned int& random, int end) { return (int)(((random = random
 
 #ifndef _WIN32
 static void messages() { // what programs on linux say to each other
-    using namespace celosia_glfw::dbus;
+    using namespace mira_glfw::dbus;
     t_writer values;
     values.number((uint8_t)7);
     values.text("text");
@@ -2911,7 +2911,7 @@ static void line_breaks() {
     report("", in_area == lines, "a text area breaks its lines where a paragraph does" + (in_area == lines ? std::string() : ":\n" + in_area + "and not\n" + lines));
 }
 
-#ifdef WITH_WORDS // CELOSUI_SCRIPTS has thai, lao, khmer and burmese
+#ifdef WITH_WORDS // MIRAUI_SCRIPTS has thai, lao, khmer and burmese
 static void words() {
     static const char32_t* const thai = U"\u0E20\u0E32\u0E29\u0E32|\u0E44\u0E17\u0E22|\u0E40\u0E02\u0E35\u0E22\u0E19|\u0E15\u0E34\u0E14|\u0E01\u0E31\u0E19"; // "thai is written together"
     std::string wrong = misbroken({ thai, U"\u0E15\u0E32\u0E21|\u0E23\u0E31\u0E10\u0E18\u0E23\u0E23\u0E21\u0E19\u0E39\u0E0D", U"\u0E9E\u0EB2\u0EAA\u0EB2|\u0EA5\u0EB2\u0EA7|\u0E82\u0EBD\u0E99|\u0E95\u0EB4\u0E94\u0E81\u0EB1\u0E99",
@@ -3112,7 +3112,7 @@ static void emoji() {
     report("", width(family) == each, "thousands of made up ones don't get in the way");
 }
 
-#ifdef WITH_SCRIPTS // CELOSUI_SCRIPTS has arabic and hebrew
+#ifdef WITH_SCRIPTS // MIRAUI_SCRIPTS has arabic and hebrew
 #define ALEF "\xD7\x90"
 #define BET "\xD7\x91"
 #define GIMEL "\xD7\x92"
@@ -4904,7 +4904,7 @@ static void tested() { // the helpers for an app's own tests. what they can do i
     app.click("Delete");
     report("", !app.click("Save") && said("something is over") && app.click("Delete") && deletes == 1, "with a dialog open what's behind it can't be clicked, and its own button goes first");
 
-    const std::string path = (std::filesystem::temp_directory_path() / "celosui_checks_looks.png").string(), another = (std::filesystem::temp_directory_path() / "celosui_checks_looks.new.png").string();
+    const std::string path = (std::filesystem::temp_directory_path() / "miraui_checks_looks.png").string(), another = (std::filesystem::temp_directory_path() / "miraui_checks_looks.new.png").string();
     std::filesystem::remove(path);
     std::filesystem::remove(another);
     const bool first = app.same_as(path) || !said("there was no");
@@ -5600,7 +5600,7 @@ int main(int argc, char** argv) {
 #endif
     preferences();
     idling();
-#ifdef CELOSUI_SHADER_RELOAD
+#ifdef MIRAUI_SHADER_RELOAD
     shader_sources();
 #endif
     shader_reload();

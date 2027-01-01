@@ -3,7 +3,7 @@
 // what was drawn into a surface from some point on, kept by itself. it can be drawn again somewhere else, also once what drew it is
 // gone: what's dragged goes along with the mouse like that, see widgets::drags(). shaders are copied too, but for ones that show
 // what's under them
-namespace celosia::render {
+namespace mira::render {
 	constexpr t_rgba faded(t_rgba color, float alpha) { return (color & 0x00FFFFFF) | (t_rgba)((float)(color >> 24) * saturate(alpha) + 0.5f) << 24; }
 	void fade(t_drawlist* list, int from, float alpha);                       // what was drawn from that vertex on
 	void fade(core::t_surface* surface, int from, int areas, float alpha);    // and in it from that scroll area on

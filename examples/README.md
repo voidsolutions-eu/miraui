@@ -1,21 +1,21 @@
 # Examples
-Small apps to start from, they're built along with CelosUI: `build/celos_table` is the table and so on. Those with a test have it next to them, `ctest` runs all of these.
+Small apps to start from, they're built along with MiraUI: `build/mira_table` is the table and so on. Those with a test have it next to them, `ctest` runs all of these.
 
 | | | what it's made of |
 |---|---|---|
-| [testing](testing/) | `celos_signup` | a form, and [its test](../docs/tools.md#testing-your-app). The smallest one |
-| [widgets](widgets/) | `celos_widgets` | menus, dialogs, tooltips, toasts, tabs, progress bars, and widgets in rows |
-| [own_widgets](own_widgets/) | `celos_own` | a lamp, a knob, stars and a line of values: [widgets made by the app](../docs/widgets.md#a-widget-of-your-own) |
-| [custom](custom/) | `celos_custom` | [a look of its own](../docs/look.md): a theme in a file, a toggle the app draws, a red button |
-| [shaders](shaders/) | `celos_shaders` | a gallery of [shaders](../docs/shaders.md), on widgets, text, pictures and from one theme to the next, and the ones with a memory |
-| [windows](windows/) | `celos_windows` | notes in a [window](../docs/window.md#more-windows) each, an icon next to the clock, and a key for a new one from anywhere |
-| [table](table/) | `celos_table` | [a million files](../docs/widgets.md#tables) to sort, search and pick from |
-| [board](board/) | `celos_board` | cards that are [dragged](../docs/widgets.md#dragging) from one column to another |
-| [cards](cards/) | `celos_cards` | cards that are searched and sorted, and [go to their new place](../docs/widgets.md#things-that-change-places) |
-| [pictures](pictures/) | `celos_pictures ~/Pictures` | a folder full of [photos](../docs/pictures.md), and one of them large |
-| [markdown](markdown/) | `celos_markdown README.md` | a [Markdown](../docs/chat.md#markdown) file, followed while it's edited, and the ones it links to: all of these pages |
-| [chat](chat/) | `celos_chat` | a whole [chat](../docs/chat.md#a-chat), whose other side is made up |
-| [demo](demo/) | `celos_ui` | everything at once, see below |
+| [testing](testing/) | `mira_signup` | a form, and [its test](../docs/tools.md#testing-your-app). The smallest one |
+| [widgets](widgets/) | `mira_widgets` | menus, dialogs, tooltips, toasts, tabs, progress bars, and widgets in rows |
+| [own_widgets](own_widgets/) | `mira_own` | a lamp, a knob, stars and a line of values: [widgets made by the app](../docs/widgets.md#a-widget-of-your-own) |
+| [custom](custom/) | `mira_custom` | [a look of its own](../docs/look.md): a theme in a file, a toggle the app draws, a red button |
+| [shaders](shaders/) | `mira_shaders` | a gallery of [shaders](../docs/shaders.md), on widgets, text, pictures and from one theme to the next, and the ones with a memory |
+| [windows](windows/) | `mira_windows` | notes in a [window](../docs/window.md#more-windows) each, an icon next to the clock, and a key for a new one from anywhere |
+| [table](table/) | `mira_table` | [a million files](../docs/widgets.md#tables) to sort, search and pick from |
+| [board](board/) | `mira_board` | cards that are [dragged](../docs/widgets.md#dragging) from one column to another |
+| [cards](cards/) | `mira_cards` | cards that are searched and sorted, and [go to their new place](../docs/widgets.md#things-that-change-places) |
+| [pictures](pictures/) | `mira_pictures ~/Pictures` | a folder full of [photos](../docs/pictures.md), and one of them large |
+| [markdown](markdown/) | `mira_markdown README.md` | a [Markdown](../docs/chat.md#markdown) file, followed while it's edited, and the ones it links to: all of these pages |
+| [chat](chat/) | `mira_chat` | a whole [chat](../docs/chat.md#a-chat), whose other side is made up |
+| [demo](demo/) | `mira_ui` | everything at once, see below |
 
 ## The demo
 It's a press for sigils. Every number from 1 to 1,000,000 is another one, and so is every word: a pen draws it in ink that's hot at first, and the whole window is the sheet it's printed on.

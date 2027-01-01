@@ -6,7 +6,7 @@
 
 // putting a lot of rows in order and finding some of them, for tables and lists of files. texts go the way people sort them and look
 // for them: Muller, MÜLLER and müller are the same, and "file 2" comes before "file 10". all of it can be done by another thread
-namespace celosia {
+namespace mira {
 	void add_plain(std::string& to, std::string_view text);    // in small letters and without marks. never longer than the text
 	void add_sort_key(std::string& to, std::string_view text); // of two texts the one whose key has the smaller bytes comes first. nothing for an empty one
 

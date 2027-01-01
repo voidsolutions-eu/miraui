@@ -6,7 +6,7 @@
 // the settings, and the description of a frame: a tree of what's on it, made anew every frame while something reads it.
 // there are two, the one readers see and the one being made, they change places at the end of the frame
 
-using namespace celosia::accessibility;
+using namespace mira::accessibility;
 
 static std::atomic<int> wanted = 0; // 1: by the app, 2: by the system's readers
 static std::shared_ptr<t_description> own; // of the ui that's worked with, null until something wants it
@@ -59,12 +59,12 @@ std::pair<int, int> t_tree::position(const t_node& node) const {
     return out;
 }
 
-bool celosia::accessibility::is_picked_from(e_role role) { return role == e_role::list || role == e_role::choices || role == e_role::tabs || role == e_role::table; }
-bool celosia::accessibility::can_be_picked(e_role role) { return role == e_role::option || role == e_role::choice || role == e_role::tab || role == e_role::table_row; }
-bool celosia::accessibility::can_press(const t_node& node) { return node.role == e_role::button || node.role == e_role::link || node.role == e_role::column || node.role == e_role::message || (node.role == e_role::menu_item && !(node.state & state_opens)); }
-bool celosia::accessibility::can_toggle(const t_node& node) { return node.role == e_role::checkbox || node.role == e_role::toggle || (node.role == e_role::menu_item && node.state & state_checkable); }
-bool celosia::accessibility::has_range(const t_node& node) { return (node.role == e_role::slider || node.role == e_role::number || node.role == e_role::progress) && node.max > node.min; }
-bool celosia::accessibility::has_text(const t_node& node) { return node.role == e_role::text_box || node.role == e_role::number; }
+bool mira::accessibility::is_picked_from(e_role role) { return role == e_role::list || role == e_role::choices || role == e_role::tabs || role == e_role::table; }
+bool mira::accessibility::can_be_picked(e_role role) { return role == e_role::option || role == e_role::choice || role == e_role::tab || role == e_role::table_row; }
+bool mira::accessibility::can_press(const t_node& node) { return node.role == e_role::button || node.role == e_role::link || node.role == e_role::column || node.role == e_role::message || (node.role == e_role::menu_item && !(node.state & state_opens)); }
+bool mira::accessibility::can_toggle(const t_node& node) { return node.role == e_role::checkbox || node.role == e_role::toggle || (node.role == e_role::menu_item && node.state & state_checkable); }
+bool mira::accessibility::has_range(const t_node& node) { return (node.role == e_role::slider || node.role == e_role::number || node.role == e_role::progress) && node.max > node.min; }
+bool mira::accessibility::has_text(const t_node& node) { return node.role == e_role::text_box || node.role == e_role::number; }
 
 static const t_node* one_of(const t_tree& tree, const t_node& in, e_role role, int which) { // the nth of them in there, from 0
     for (int i = which < 0 ? -1 : in.first; i >= 0; i = tree.nodes[i].next)
@@ -73,28 +73,28 @@ static const t_node* one_of(const t_tree& tree, const t_node& in, e_role role, i
     return nullptr;
 }
 
-int celosia::accessibility::columns_of(const t_tree& tree, const t_node& table) {
+int mira::accessibility::columns_of(const t_tree& tree, const t_node& table) {
     int count = 0;
     for (int i = table.first; i >= 0; i = tree.nodes[i].next)
         count += tree.nodes[i].role == e_role::column;
     return count;
 }
 
-const t_node* celosia::accessibility::column_of(const t_tree& tree, const t_node& table, int column) { return one_of(tree, table, e_role::column, column); }
+const t_node* mira::accessibility::column_of(const t_tree& tree, const t_node& table, int column) { return one_of(tree, table, e_role::column, column); }
 
-const t_node* celosia::accessibility::row_of(const t_tree& tree, const t_node& table, int row) {
+const t_node* mira::accessibility::row_of(const t_tree& tree, const t_node& table, int row) {
     for (int i = table.first; i >= 0; i = tree.nodes[i].next)
         if (tree.nodes[i].role == e_role::table_row && tree.nodes[i].position - 1 == row)
             return &tree.nodes[i];
     return nullptr;
 }
 
-const t_node* celosia::accessibility::cell_of(const t_tree& tree, const t_node& table, int row, int column) {
+const t_node* mira::accessibility::cell_of(const t_tree& tree, const t_node& table, int row, int column) {
     const t_node* const in = row_of(tree, table, row);
     return in ? one_of(tree, *in, e_role::cell, column) : nullptr;
 }
 
-t_in_table celosia::accessibility::in_table(const t_tree& tree, const t_node& node) {
+t_in_table mira::accessibility::in_table(const t_tree& tree, const t_node& node) {
     t_in_table out;
     for (const t_node* n = &node; !out.table; n = &tree.nodes[n->parent]) {
         if (n->role == e_role::cell)
@@ -120,7 +120,7 @@ t_in_table celosia::accessibility::in_table(const t_tree& tree, const t_node& no
     return out;
 }
 
-const t_node* celosia::accessibility::suggested(const t_tree& tree) {
+const t_node* mira::accessibility::suggested(const t_tree& tree) {
     if (const t_node* const box = tree.focused(); box && has_text(*box))
         for (int i = tree.count - 1; i > 0; i--)
             if (const t_node& node = tree.nodes[i]; node.role == e_role::option && node.floating && node.state & state_picked)
@@ -128,22 +128,22 @@ const t_node* celosia::accessibility::suggested(const t_tree& tree) {
     return nullptr;
 }
 
-std::shared_ptr<t_description> celosia::accessibility::description() {
+std::shared_ptr<t_description> mira::accessibility::description() {
     if (!own)
         own = std::make_shared<t_description>();
     return own;
 }
 
-const t_tree& celosia::accessibility::tree() { return description()->tree(); }
+const t_tree& mira::accessibility::tree() { return description()->tree(); }
 
 static void want(int who, bool on) {
     if (((on ? wanted.fetch_or(who) : wanted.fetch_and(~who)) & who) != (on ? who : 0))
-        celosia::ui::wake();
+        mira::ui::wake();
 }
-void celosia::accessibility::listen(bool always) { want(1, always); }
-void celosia::accessibility::system_asks(bool on) { want(2, on); }
+void mira::accessibility::listen(bool always) { want(1, always); }
+void mira::accessibility::system_asks(bool on) { want(2, on); }
 
-void celosia::accessibility::t_description::perform(t_action what) {
+void mira::accessibility::t_description::perform(t_action what) {
     {
         const std::lock_guard lock(tree_mutex);
         actions.push_back(std::move(what));
@@ -151,10 +151,10 @@ void celosia::accessibility::t_description::perform(t_action what) {
     ui::wake();
 }
 
-void celosia::accessibility::perform(t_action what) { description()->perform(std::move(what)); }
+void mira::accessibility::perform(t_action what) { description()->perform(std::move(what)); }
 
 static void act() { // what a reader asked for, one a frame
-    using namespace celosia;
+    using namespace mira;
     action.what = e_action::none;
     core::reached = to_show = 0;
     if (!own)
@@ -217,21 +217,21 @@ static void act() { // what a reader asked for, one a frame
         core::press(action.id);
 }
 
-bool celosia::accessibility::given_number(t_id id, double* number) {
+bool mira::accessibility::given_number(t_id id, double* number) {
     if (action.what != e_action::set_number || action.id != id || core::disabled || core::measuring())
         return false;
     *number = action.number;
     return true;
 }
 
-bool celosia::accessibility::given_text(t_id id, std::string* text) {
+bool mira::accessibility::given_text(t_id id, std::string* text) {
     if (action.what != e_action::set_text || action.id != id || core::disabled) // also while it's measured, a text area can be as tall as its text
         return false;
     *text = action.text;
     return true;
 }
 
-bool celosia::accessibility::given_selection(t_id id, int* from, int* to) {
+bool mira::accessibility::given_selection(t_id id, int* from, int* to) {
     if (action.what != e_action::select || action.id != id || core::disabled || core::measuring())
         return false;
     *from = action.from;
@@ -239,13 +239,13 @@ bool celosia::accessibility::given_selection(t_id id, int* from, int* to) {
     return true;
 }
 
-bool celosia::accessibility::given_more(t_id id) { return action.what == e_action::pick_more && action.id == id && !core::disabled && !core::measuring(); }
+bool mira::accessibility::given_more(t_id id) { return action.what == e_action::pick_more && action.id == id && !core::disabled && !core::measuring(); }
 
 static t_tree& building() { return own->trees[1 - own->current]; }
 
-int celosia::accessibility::described() { return active && own ? building().count : 0; }
+int mira::accessibility::described() { return active && own ? building().count : 0; }
 
-bool celosia::accessibility::wanted_in_view(int since) {
+bool mira::accessibility::wanted_in_view(int since) {
     for (int i = since; to_show && active && i < building().count; i++)
         if (building().nodes[i].id == to_show)
             return true;
@@ -253,7 +253,7 @@ bool celosia::accessibility::wanted_in_view(int since) {
 }
 
 static int add(t_id id, e_role role, const char* label, const t_about& about, int parent) {
-    using namespace celosia;
+    using namespace mira;
     t_tree& tree = building();
     if (tree.count == (int)tree.nodes.size())
         tree.nodes.emplace_back();
@@ -299,8 +299,8 @@ static int add(t_id id, e_role role, const char* label, const t_about& about, in
     return index;
 }
 
-static void place(t_node* node, const t_rect& rect, const celosia::core::t_surface* surface, const t_rect& clip) {
-    node->rect = celosia::core::in_window(rect);
+static void place(t_node* node, const t_rect& rect, const mira::core::t_surface* surface, const t_rect& clip) {
+    node->rect = mira::core::in_window(rect);
     if (node->state & state_hidden || !surface->shown || !node->rect.overlaps(clip))
         node->state |= state_hidden;
     else {
@@ -309,7 +309,7 @@ static void place(t_node* node, const t_rect& rect, const celosia::core::t_surfa
     }
 }
 
-void celosia::accessibility::describe(e_role role, const char* label, const t_about& about) {
+void mira::accessibility::describe(e_role role, const char* label, const t_about& about) {
     if (core::measuring() || parents.empty() || !core::last.surface)
         return;
     const core::t_last& last = core::last;
@@ -326,7 +326,7 @@ void celosia::accessibility::describe(e_role role, const char* label, const t_ab
 }
 
 static t_node* node_of_last() { // the node of the last item, others may have come after it
-    using namespace celosia;
+    using namespace mira;
     if (!active || core::measuring())
         return nullptr;
     t_tree& tree = building();
@@ -341,24 +341,24 @@ static t_node* node_of_last() { // the node of the last item, others may have co
     return nullptr;
 }
 
-void celosia::accessibility::name(const char* text) {
+void mira::accessibility::name(const char* text) {
     if (t_node* node = node_of_last())
         node->name = text;
 }
 
-void celosia::accessibility::help(const char* text) {
+void mira::accessibility::help(const char* text) {
     if (t_node* node = node_of_last(); node && node->name != text)
         node->help = text;
 }
 
-void celosia::accessibility::number(float amount, float min, float max, float step) {
+void mira::accessibility::number(float amount, float min, float max, float step) {
     if (t_node* node = node_of_last()) {
         node->role = e_role::number;
         node->amount = amount, node->min = min, node->max = max, node->step = step;
     }
 }
 
-void celosia::accessibility::text_state(const std::string& text, int cursor, int anchor) {
+void mira::accessibility::text_state(const std::string& text, int cursor, int anchor) {
     if (t_node* node = node_of_last()) {
         node->value = text;
         node->cursor = cursor;
@@ -366,7 +366,7 @@ void celosia::accessibility::text_state(const std::string& text, int cursor, int
     }
 }
 
-void celosia::accessibility::begin(t_id id, e_role role, const char* label, const t_about& about, e_place place) {
+void mira::accessibility::begin(t_id id, e_role role, const char* label, const t_about& about, e_place place) {
     if (!active || core::measuring() || parents.empty())
         return;
     const int parent = place == place_on_top ? 0 : place == place_in_last && last_node >= 0 ? last_node : parents.back();
@@ -375,20 +375,20 @@ void celosia::accessibility::begin(t_id id, e_role role, const char* label, cons
         watcher(parents.back(), building().nodes[parents.back()]);
 }
 
-void celosia::accessibility::begin_last() {
+void mira::accessibility::begin_last() {
     if (!active || core::measuring() || parents.empty())
         return;
     parents.push_back(last_node >= 0 ? last_node : parents.back());
 }
 
-void celosia::accessibility::end() {
+void mira::accessibility::end() {
     if (!active || core::measuring() || parents.size() < 2)
         return;
     parents.pop_back();
     drawing();
 }
 
-void celosia::accessibility::extent(const t_rect& rect) {
+void mira::accessibility::extent(const t_rect& rect) {
     if (!active || core::measuring() || parents.size() < 2 || !core::surface())
         return;
     t_node& node = building().nodes[parents.back()];
@@ -398,7 +398,7 @@ void celosia::accessibility::extent(const t_rect& rect) {
         watcher(parents.back(), node);
 }
 
-void celosia::accessibility::drawing(t_id id) {
+void mira::accessibility::drawing(t_id id) {
     if (!watcher || !active || core::measuring() || parents.empty())
         return;
     const t_tree& tree = building();
@@ -408,21 +408,21 @@ void celosia::accessibility::drawing(t_id id) {
     watcher(index, tree.nodes[index]);
 }
 
-t_id celosia::accessibility::last_described() { return watcher && active && building().count > 0 ? building().nodes[building().count - 1].id : 0; }
+t_id mira::accessibility::last_described() { return watcher && active && building().count > 0 ? building().nodes[building().count - 1].id : 0; }
 
-void celosia::accessibility::announce(const char* text, bool now) {
+void mira::accessibility::announce(const char* text, bool now) {
     if (!active || core::trial)
         return;
     announced = text;
     platform::announce(text, now);
 }
 
-void celosia::accessibility::announce_item(t_id id) {
+void mira::accessibility::announce_item(t_id id) {
     if (active && !core::trial)
         to_announce = id;
 }
 
-void celosia::accessibility::new_frame() {
+void mira::accessibility::new_frame() {
     const platform::t_preferences& system = platform::preferences();
     less_motion = reduced_motion == on || (reduced_motion == follow_system && system.reduced_motion);
     more_contrast = high_contrast == on || (high_contrast == follow_system && system.high_contrast);
@@ -453,7 +453,7 @@ void celosia::accessibility::new_frame() {
     }
 }
 
-void celosia::accessibility::end_frame(bool stayed) {
+void mira::accessibility::end_frame(bool stayed) {
     if (!active || core::trial)
         return;
     // what the keyboard goes to was drawn before what brought it there was: a combo still says that it's open, and what was picked
@@ -533,4 +533,4 @@ void celosia::accessibility::end_frame(bool stayed) {
         announce(node->name.c_str(), true);
 }
 
-static const celosia::ui::t_kept kept(own, parents, last_node, action, to_show, to_announce, waited, passed_over, announced, watched, watcher);
+static const mira::ui::t_kept kept(own, parents, last_node, action, to_show, to_announce, waited, passed_over, announced, watched, watcher);

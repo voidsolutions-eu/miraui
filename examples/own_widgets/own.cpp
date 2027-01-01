@@ -1,6 +1,6 @@
 #include "own.h"
 
-using namespace celosia;
+using namespace mira;
 using accessibility::e_role;
 
 // 1. it's clicked

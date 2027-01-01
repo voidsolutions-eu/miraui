@@ -1,7 +1,7 @@
 #pragma once
 
 // our widgets, built on core (core/core.h)
-namespace celosia::widgets {
+namespace mira::widgets {
 	// widgets
 	bool button(const char* label, const t_vec2& size = t_vec2(0, 0)); // size 0 fits the text, true when it was clicked
 	bool checkbox(const char* label, bool* v); // a box with a check mark that eases in and out, true when it was flipped
@@ -310,10 +310,10 @@ namespace celosia::widgets {
 	void render_frame_animated(t_id id, t_vec2 p_min, t_vec2 p_max, t_color fill_col, float rounding = 0.0f);
 }
 
-// functions that draw a widget in place of CelosUI, null keeps its look. for all of a kind, or for a scope:
+// functions that draw a widget in place of MiraUI, null keeps its look. for all of a kind, or for a scope:
 //   style::drawing::button = [](const widgets::t_item& item) { ... };
 //   style::scoped mine(style::drawing::toggle, draw_my_toggle);
-namespace celosia::style::drawing {
+namespace mira::style::drawing {
 	using t_draw = void (*)(const widgets::t_item& item);
 	inline t_draw button = nullptr;
 	inline t_draw tab = nullptr;
@@ -324,7 +324,7 @@ namespace celosia::style::drawing {
 }
 
 // the surfaces widgets go on, core's surfaces (core/surfaces.cpp)
-namespace celosia::window {
+namespace mira::window {
 	// what's in the app's window, from its background to its titlebar. widgets go under that, and groupboxes share the room there
 	//   window::begin();
 	//   render::groupbox::begin("Sound");
@@ -341,12 +341,12 @@ namespace celosia::window {
 	void page_of(void (*fill)());
 	template<void (*fill)()> void page() { page_of(fill); }
 }
-namespace celosia::scroll_area {
+namespace mira::scroll_area {
 	void begin(t_id id, t_vec2 size); // a region at the cursor that scrolls smoothly when its content doesn't fit
 	void begin(const char* name, t_vec2 size);
 	void end();
 }
-namespace celosia::popup {
+namespace mira::popup {
 	void open(t_id id);
 	bool is_open(t_id id);
 	// while popup id is open: a frosted window over the ui under anchor (above it when there's no room below), padding
@@ -370,7 +370,7 @@ namespace celosia::popup {
 //       if (menu::sub("Recent")) { ...; menu::end(); }
 //       menu::end();
 //   }
-namespace celosia::menu {
+namespace mira::menu {
 	void open(const char* label);
 	bool begin(const char* label);
 	bool context(const char* label = "##context");
@@ -403,7 +403,7 @@ namespace celosia::menu {
 // title, from anywhere, also from inside a menu. escape closes it
 //   if (widgets::button("Delete")) dialog::open("Delete the file?");
 //   if (dialog::confirm("Delete the file?", "There's no way back.", "Delete")) remove(file);
-namespace celosia::dialog {
+namespace mira::dialog {
 	void open(const char* title);
 	bool begin(const char* title, float width = 360.f); // width at scale 1
 	void close(); // the one being drawn

@@ -1,6 +1,6 @@
 #include "../ui.h"
 
-using namespace celosia;
+using namespace mira;
 
 static t_id held_in = 0; // the keys that were picked there are still held, the app only has them once they aren't
 static int held = 0;
@@ -30,7 +30,7 @@ static int pick(const std::vector<input::t_typed>& typed, bool plain, t_shortcut
     return 0;
 }
 
-bool celosia::widgets::shortcut(const char* label, std::string* keys, const t_shortcut_options& options) {
+bool mira::widgets::shortcut(const char* label, std::string* keys, const t_shortcut_options& options) {
     static std::string showing;
     const t_id id = core::id(label);
     const bool picking = core::editing(id) && input::focused();

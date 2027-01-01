@@ -4,14 +4,14 @@
 // platform::show_preview(): a see-through window right under ours. windows keeps its picture, so it's only drawn when it's another one
 // and fading it costs next to nothing
 
-using celosia::platform::t_preview;
+using mira::platform::t_preview;
 
 static HWND see_through = nullptr;
 static t_preview shown;
 
 static void draw(uint32_t* to, const t_preview& preview, int width, int height) {
     int corner = 0;
-    const std::vector<uint32_t> pixels = celosia::platform::preview_corners(preview, &corner);
+    const std::vector<uint32_t> pixels = mira::platform::preview_corners(preview, &corner);
     const int size = corner * 2 + 1;
     for (int y = 0; y < height; y++, to += width) { // the ones in the middle are as long as it takes
         const uint32_t* line = &pixels[(size_t)(y < corner ? y : y >= height - corner ? y - height + size : corner) * size];
@@ -21,7 +21,7 @@ static void draw(uint32_t* to, const t_preview& preview, int width, int height) 
     }
 }
 
-void celosia_win32::window::show_preview(HWND over, const t_preview& preview) {
+void mira_win32::window::show_preview(HWND over, const t_preview& preview) {
     if (preview.opacity <= 0.f) {
         if (see_through)
             DestroyWindow(see_through);
@@ -36,7 +36,7 @@ void celosia_win32::window::show_preview(HWND over, const t_preview& preview) {
         return;
     }
     if (!see_through)
-        see_through = CreateWindowExW(WS_EX_LAYERED | WS_EX_TRANSPARENT | WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE | (celosia::platform::topmost ? WS_EX_TOPMOST : 0), L"Static", L"",
+        see_through = CreateWindowExW(WS_EX_LAYERED | WS_EX_TRANSPARENT | WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE | (mira::platform::topmost ? WS_EX_TOPMOST : 0), L"Static", L"",
             WS_POPUP, 0, 0, 0, 0, nullptr, nullptr, GetModuleHandle(nullptr), nullptr); // transparent: the mouse goes through
     shown = preview;
 

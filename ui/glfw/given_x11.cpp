@@ -9,7 +9,7 @@
 // where the mouse is, and is told whether it can be dropped there. what it is gets asked for like what's in the clipboard. glfw
 // says yes everywhere, and only has files. an app that brings its own glfw, without the patch in external/glfw_patch, has that
 
-using namespace celosia;
+using namespace mira;
 
 static void take_from_glfw(GLFWwindow* window) {
     glfwSetDropCallback(window, [](GLFWwindow* window, int count, const char** paths) {
@@ -22,12 +22,12 @@ static void take_from_glfw(GLFWwindow* window) {
 }
 
 #ifdef _WIN32
-void celosia::given::take_drops() {
-    if (GLFWwindow* const window = celosia_glfw::current_window())
+void mira::given::take_drops() {
+    if (GLFWwindow* const window = mira_glfw::current_window())
         take_from_glfw(window);
 }
-given::t_offer celosia::given::in_clipboard() { return platform::on_screen() ? t_offer { .text = true } : offscreen; }
-std::shared_ptr<given::t_contents> celosia::given::copied(const t_offer&) { return just(offscreen_file); }
+given::t_offer mira::given::in_clipboard() { return platform::on_screen() ? t_offer { .text = true } : offscreen; }
+std::shared_ptr<given::t_contents> mira::given::copied(const t_offer&) { return just(offscreen_file); }
 #else
 #define GLFW_EXPOSE_NATIVE_X11
 #include <GLFW/glfw3native.h>
@@ -40,7 +40,7 @@ std::shared_ptr<given::t_contents> celosia::given::copied(const t_offer&) { retu
 #include <thread>
 #include <unistd.h>
 
-using celosia_glfw::x11::t_selection;
+using mira_glfw::x11::t_selection;
 
 static constexpr float moment = 0.3f;   // seconds the ui waits for a list
 static constexpr float patience = 10.f; // and another thread for what's in a file
@@ -85,10 +85,10 @@ static std::shared_ptr<given::t_contents> later(std::function<std::string()> rea
 
 static std::string copied_picture; // the type of the one that in_clipboard() found
 
-given::t_offer celosia::given::in_clipboard() {
+given::t_offer mira::given::in_clipboard() {
     if (!platform::on_screen())
         return offscreen;
-    if (glfwGetPlatform() != GLFW_PLATFORM_X11 || celosia_glfw::x11::copied_it())
+    if (glfwGetPlatform() != GLFW_PLATFORM_X11 || mira_glfw::x11::copied_it())
         return { .text = true };
     t_selection clipboard("CLIPBOARD");
     const std::vector<std::string> types = clipboard.types(moment);
@@ -101,7 +101,7 @@ given::t_offer celosia::given::in_clipboard() {
     return out;
 }
 
-std::shared_ptr<given::t_contents> celosia::given::copied(const t_offer&) {
+std::shared_ptr<given::t_contents> mira::given::copied(const t_offer&) {
     if (!platform::on_screen())
         return just(offscreen_file);
     return later([clipboard = std::make_shared<t_selection>("CLIPBOARD"), type = copied_picture] {
@@ -207,7 +207,7 @@ static bool settled(const std::string& folder) { // like written(), but it only 
 
 static std::string save(t_selection& dragged, Window from, const std::string& name, const std::function<void()>& finish) {
     std::error_code error;
-    std::string folder = (std::filesystem::temp_directory_path(error) / "celosui-XXXXXX").string(), answer, out;
+    std::string folder = (std::filesystem::temp_directory_path(error) / "miraui-XXXXXX").string(), answer, out;
     if (error || !mkdtemp(folder.data())) {
         finish();
         return out;
@@ -285,15 +285,15 @@ static bool hear(GLFWwindow* window, const void* x_event) { // true when it was 
     return true;
 }
 
-void celosia::given::take_drops() {
-    GLFWwindow* const window = celosia_glfw::current_window();
+void mira::given::take_drops() {
+    GLFWwindow* const window = mira_glfw::current_window();
     if (!window)
         return;
-    if (glfwGetPlatform() != GLFW_PLATFORM_X11 || !celosia_glfw::x11::listen()) {
+    if (glfwGetPlatform() != GLFW_PLATFORM_X11 || !mira_glfw::x11::listen()) {
         take_from_glfw(window);
         return;
     }
-    celosia_glfw::x11::drag_event = hear;
+    mira_glfw::x11::drag_event = hear;
     Display* const display = glfwGetX11Display();
     const Atom version = 5;
     XChangeProperty(display, glfwGetX11Window(window), XInternAtom(display, "XdndAware", False), XA_ATOM, 32, PropModeReplace, (const unsigned char*)&version, 1);

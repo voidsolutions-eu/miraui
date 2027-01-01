@@ -9,7 +9,7 @@
 //   const bool visible = core::add(rect, id);
 //   if (accessibility::active) accessibility::item(accessibility::e_role::button, "Play");
 //   if (!visible) return false;
-namespace celosia::accessibility {
+namespace mira::accessibility {
 	enum e_setting { follow_system, off, on };
 	inline e_setting reduced_motion = follow_system; // things are where they go at once, and what moves by itself stands still
 	inline e_setting high_contrast = follow_system;  // only a few strong colors, nothing see-through and an outline around everything. the system's colors when it has some for this

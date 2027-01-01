@@ -9,8 +9,8 @@
 // smaller. so it's read again when that changes: at once when what's there is far too small, otherwise when the size has stayed the
 // same for a moment, and what's there is drawn larger or smaller until then
 
-using namespace celosia;
-using namespace celosia::resources;
+using namespace mira;
+using namespace mira::resources;
 using t_clock = std::chrono::steady_clock;
 
 namespace {
@@ -50,7 +50,7 @@ static constexpr size_t most_uploaded = size_t(16) << 20;          // bytes in a
 static constexpr size_t most_pixels = size_t(1) << 25;             // of a texture
 static constexpr float steady = 0.2f;                              // seconds until a size counts as one that stays
 
-celosia::resources::pictures::t_from::t_from(const widgets::t_file& file) : path(file.path) {
+mira::resources::pictures::t_from::t_from(const widgets::t_file& file) : path(file.path) {
     if (path.empty())
         contents = file.contents.data(), size = file.contents.size();
 }
@@ -264,7 +264,7 @@ static t_size& add(t_known& one, int width, int height) {
     return it;
 }
 
-pictures::t_picture celosia::resources::pictures::get(const t_from& from, t_vec2 shown) {
+pictures::t_picture mira::resources::pictures::get(const t_from& from, t_vec2 shown) {
     t_picture out;
     t_known* const one = known(from);
     if (!one)
@@ -329,14 +329,14 @@ pictures::t_picture celosia::resources::pictures::get(const t_from& from, t_vec2
     return out;
 }
 
-t_vec2 celosia::resources::pictures::fitting(t_vec2 size, t_vec2 room, bool fill) {
+t_vec2 mira::resources::pictures::fitting(t_vec2 size, t_vec2 room, bool fill) {
     if (!(size.x > 0.f && size.y > 0.f))
         return {};
     const float x = room.x / size.x, y = room.y / size.y, scale = fill ? larger(x, y) : smaller(x, y);
     return { larger(rounded(size.x * scale), 1.f), larger(rounded(size.y * scale), 1.f) };
 }
 
-void celosia::resources::pictures::changed(std::string_view path) {
+void mira::resources::pictures::changed(std::string_view path) {
     const auto it = all.find(path);
     if (it == all.end())
         return;
@@ -349,4 +349,4 @@ void celosia::resources::pictures::changed(std::string_view path) {
     find(one);
 }
 
-static const celosia::ui::t_kept kept(ui_number, now, before, frame);
+static const mira::ui::t_kept kept(ui_number, now, before, frame);

@@ -7,8 +7,8 @@
 // what's written in markdown: how it's read, where it goes, and widgets::markdown(). --from-the-right runs all of it in a ui
 // from right to left
 
-using namespace celosia;
-using namespace celosia::markdown;
+using namespace mira;
+using namespace mira::markdown;
 using accessibility::e_role;
 using testing::check;
 

@@ -9,10 +9,10 @@ static VkShaderModule make_module(const void* code, size_t size) {
     info.codeSize = size;
     info.pCode = (const uint32_t*)code;
     VkShaderModule module;
-    return vkCreateShaderModule(celosia_glfw::vulkan::device, &info, nullptr, &module) == VK_SUCCESS ? module : VK_NULL_HANDLE;
+    return vkCreateShaderModule(mira_glfw::vulkan::device, &info, nullptr, &module) == VK_SUCCESS ? module : VK_NULL_HANDLE;
 }
 
-VkRenderPass celosia_glfw::renderer::create_pass(VkFormat format, VkAttachmentLoadOp load) {
+VkRenderPass mira_glfw::renderer::create_pass(VkFormat format, VkAttachmentLoadOp load) {
     VkAttachmentDescription attachment = {};
     attachment.format = format;
     attachment.samples = VK_SAMPLE_COUNT_1_BIT;
@@ -38,10 +38,10 @@ VkRenderPass celosia_glfw::renderer::create_pass(VkFormat format, VkAttachmentLo
     info.dependencyCount = 1;
     info.pDependencies = &dependency;
     VkRenderPass pass;
-    return vkCreateRenderPass(celosia_glfw::vulkan::device, &info, nullptr, &pass) == VK_SUCCESS ? pass : VK_NULL_HANDLE;
+    return vkCreateRenderPass(mira_glfw::vulkan::device, &info, nullptr, &pass) == VK_SUCCESS ? pass : VK_NULL_HANDLE;
 }
 
-bool celosia_glfw::renderer::create_passes() {
+bool mira_glfw::renderer::create_passes() {
     if (!clear_pass)
         clear_pass = create_pass(vulkan::frame_format, VK_ATTACHMENT_LOAD_OP_CLEAR);
     if (!resume_pass)
@@ -60,14 +60,14 @@ static VkDescriptorSetLayout make_set_layout(VkDescriptorType type) { // of one 
     info.bindingCount = 1;
     info.pBindings = &binding;
     VkDescriptorSetLayout made;
-    return vkCreateDescriptorSetLayout(celosia_glfw::vulkan::device, &info, nullptr, &made) == VK_SUCCESS ? made : VK_NULL_HANDLE;
+    return vkCreateDescriptorSetLayout(mira_glfw::vulkan::device, &info, nullptr, &made) == VK_SUCCESS ? made : VK_NULL_HANDLE;
 }
 
 struct t_placing { // place.hlsl's
     t_vec2 scale, offset;
 };
 
-bool celosia_glfw::renderer::create() {
+bool mira_glfw::renderer::create() {
     VkSamplerCreateInfo smooth = { VK_STRUCTURE_TYPE_SAMPLER_CREATE_INFO };
     smooth.magFilter = smooth.minFilter = VK_FILTER_LINEAR;
     smooth.mipmapMode = VK_SAMPLER_MIPMAP_MODE_LINEAR;
@@ -91,7 +91,7 @@ bool celosia_glfw::renderer::create() {
     return vkCreatePipelineLayout(vulkan::device, &info, nullptr, &layout) == VK_SUCCESS && create_passes();
 }
 
-void celosia_glfw::renderer::destroy() {
+void mira_glfw::renderer::destroy() {
     if (!vulkan::device)
         return;
     vkDestroyPipelineLayout(vulkan::device, layout, nullptr);
@@ -165,12 +165,12 @@ static VkResult make_pipeline(VkRenderPass pass, VkShaderModule vertex, VkShader
     info.pMultisampleState = &samples;
     info.pColorBlendState = &colors;
     info.pDynamicState = &dynamic;
-    info.layout = celosia_glfw::renderer::layout;
+    info.layout = mira_glfw::renderer::layout;
     info.renderPass = pass;
-    return vkCreateGraphicsPipelines(celosia_glfw::vulkan::device, VK_NULL_HANDLE, 1, &info, nullptr, out);
+    return vkCreateGraphicsPipelines(mira_glfw::vulkan::device, VK_NULL_HANDLE, 1, &info, nullptr, out);
 }
 
-VkResult celosia_glfw::renderer::create_pipeline(VkPipeline* out, const void* pixel_code, size_t size, bool blend, bool covers, VkRenderPass pass) {
+VkResult mira_glfw::renderer::create_pipeline(VkPipeline* out, const void* pixel_code, size_t size, bool blend, bool covers, VkRenderPass pass) {
     const VkShaderModule vertex = covers ? make_module(cover_spirv, sizeof(cover_spirv)) : make_module(place_spirv, sizeof(place_spirv));
     const VkShaderModule pixel = make_module(pixel_code, size);
     const VkResult result = vertex && pixel ? make_pipeline(pass ? pass : covers ? cover_pass : resume_pass, vertex, pixel, blend, covers, out) : VK_ERROR_OUT_OF_HOST_MEMORY;
@@ -179,7 +179,7 @@ VkResult celosia_glfw::renderer::create_pipeline(VkPipeline* out, const void* pi
     return result;
 }
 
-VkDescriptorSet celosia_glfw::renderer::create_texture_set(VkDescriptorPool pool, VkImageView view) {
+VkDescriptorSet mira_glfw::renderer::create_texture_set(VkDescriptorPool pool, VkImageView view) {
     VkDescriptorSetAllocateInfo info = { VK_STRUCTURE_TYPE_DESCRIPTOR_SET_ALLOCATE_INFO };
     info.descriptorPool = pool;
     info.descriptorSetCount = 1;
@@ -197,7 +197,7 @@ VkDescriptorSet celosia_glfw::renderer::create_texture_set(VkDescriptorPool pool
     return set;
 }
 
-static bool upload(const t_draw_data& data, celosia_glfw::renderer::t_geometry& to) { // all lists behind each other
+static bool upload(const t_draw_data& data, mira_glfw::renderer::t_geometry& to) { // all lists behind each other
     const VkDeviceSize vertices = data.vertices * sizeof(t_vertex), indices = data.indices * sizeof(t_index);
     // with room to grow, so that a frame with a little more in it doesn't need another one
     if (to.vertices.size < vertices && !to.vertices.replace(vertices + 5000 * sizeof(t_vertex), VK_BUFFER_USAGE_VERTEX_BUFFER_BIT) ||
@@ -217,12 +217,12 @@ static bool upload(const t_draw_data& data, celosia_glfw::renderer::t_geometry& 
     return true;
 }
 
-void celosia_glfw::renderer::set_viewport(VkCommandBuffer commands, uint32_t width, uint32_t height) {
+void mira_glfw::renderer::set_viewport(VkCommandBuffer commands, uint32_t width, uint32_t height) {
     const VkViewport viewport = { 0.f, 0.f, (float)width, (float)height, 0.f, 1.f };
     vkCmdSetViewport(commands, 0, 1, &viewport);
 }
 
-bool celosia_glfw::renderer::draw(const t_draw_data& data, VkCommandBuffer commands, t_geometry& geometry, VkPipeline pipeline, VkDescriptorSet constants) {
+bool mira_glfw::renderer::draw(const t_draw_data& data, VkCommandBuffer commands, t_geometry& geometry, VkPipeline pipeline, VkDescriptorSet constants) {
     if (!upload(data, geometry))
         return false;
     const auto begin = [&](bool all) { // or only what an effect changes, an app's own drawing may have changed any of it
@@ -243,11 +243,11 @@ bool celosia_glfw::renderer::draw(const t_draw_data& data, VkCommandBuffer comma
     begin(true);
     bool effects_only = true; // since then
     VkDescriptorSet bound = VK_NULL_HANDLE; // most steps have the texture of the one before
-    for (const celosia::core::drawing::t_step& step : celosia::core::drawing::steps) {
+    for (const mira::core::drawing::t_step& step : mira::core::drawing::steps) {
         if (step.callback) {
             if (step.callback->callback != reset_drawing) {
                 step.callback->callback(step.list, step.callback);
-                effects_only &= step.callback->callback == celosia::platform::draw_effect;
+                effects_only &= step.callback->callback == mira::platform::draw_effect;
             }
             else {
                 begin(!effects_only);

@@ -9,8 +9,8 @@
 // "an o(nd) difference algorithm and its variations"). what was only put in or taken out often fits in several places, it goes
 // where a person would say it does
 
-using namespace celosia;
-using namespace celosia::code;
+using namespace mira;
+using namespace mira::code;
 
 namespace {
     enum e_character : unsigned char { sign, blank, letter };
@@ -618,7 +618,7 @@ int t_compared::changed(bool of_after) const {
     return out;
 }
 
-void celosia::code::compare(std::string_view before, std::string_view after, t_compared* to, bool growing) {
+void mira::code::compare(std::string_view before, std::string_view after, t_compared* to, bool growing) {
     split(before, &to->before), split(after, &to->after);
     to->changes.clear();
     t_comparison look(before, after, *to);
@@ -661,7 +661,7 @@ void celosia::code::compare(std::string_view before, std::string_view after, t_c
         to->changes.push_back({ a, to->until, b, to->lines(true) });
 }
 
-void celosia::code::changed_words(std::string_view before, std::string_view after, const t_compared& compared, const t_change& change, std::vector<t_span>* removed, std::vector<t_span>* added) {
+void mira::code::changed_words(std::string_view before, std::string_view after, const t_compared& compared, const t_change& change, std::vector<t_span>* removed, std::vector<t_span>* added) {
     t_words words{ { before, after }, { &compared.before, &compared.after } };
     words.find_pairs(change);
     for (const auto& [x, y] : words.pairs)

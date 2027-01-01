@@ -4,7 +4,7 @@
 
 // what moves from one state of the ui to the next: a shader that leads from what the window showed to what it shows now
 
-using namespace celosia;
+using namespace mira;
 using testing::check;
 
 static bool from_the_right = false;

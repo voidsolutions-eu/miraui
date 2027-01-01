@@ -5,7 +5,7 @@
 
 // the user starts the app, for the first time or while it runs already. the second one only says what it was started with then, and ends
 
-using namespace celosia;
+using namespace mira;
 
 static std::vector<std::string> with; // what the app hasn't asked for yet
 static bool again = false;
@@ -28,7 +28,7 @@ static std::vector<std::string> own() {
     return out;
 }
 
-bool celosia::platform::runs_already() {
+bool mira::platform::runs_already() {
     return starts::tell(id_of_app(), [] {
         std::string what = starts::from_the_user() + '\0'; // none of them has a zero in it
         for (const std::string& argument : own())
@@ -37,7 +37,7 @@ bool celosia::platform::runs_already() {
     });
 }
 
-void celosia::starts::heard(std::string what) {
+void mira::starts::heard(std::string what) {
     ui::call([what = std::move(what)] {
         std::vector<std::string> texts;
         for (size_t at = 0, end; (end = what.find('\0', at)) != std::string::npos; at = end + 1)
@@ -50,12 +50,12 @@ void celosia::starts::heard(std::string what) {
     });
 }
 
-void celosia::platform::start_again(const std::vector<std::string>& arguments) {
+void mira::platform::start_again(const std::vector<std::string>& arguments) {
     with.insert(with.end(), arguments.begin(), arguments.end());
     again = true;
 }
 
-std::vector<std::string> celosia::platform::started_with() {
+std::vector<std::string> mira::platform::started_with() {
     if (core::trial)
         return {};
     if (!std::exchange(begun, true) && takes_arguments) {
@@ -67,7 +67,7 @@ std::vector<std::string> celosia::platform::started_with() {
     return std::exchange(with, {});
 }
 
-bool celosia::platform::started_again() {
+bool mira::platform::started_again() {
     if (core::trial || !again)
         return false;
     ui::animate();

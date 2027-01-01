@@ -2,7 +2,7 @@
 
 // the window most apps have, of parts an app can also put together by itself. in a file of its own, one that does has nothing of this in its executable
 
-void celosia::window::begin() {
+void mira::window::begin() {
 	begin("window", t_vec2(0.f, 0.f), ui::size);
 	render::background();
 	render::titlebar();
@@ -13,7 +13,7 @@ void celosia::window::begin() {
 	core::set_cursor(below + s->padding);
 }
 
-void celosia::window::page_of(void (*fill)()) {
+void mira::window::page_of(void (*fill)()) {
 	begin();
 	render::groupbox::begin("##page", "", render::groupbox::fullscreen);
 	fill();

@@ -14,14 +14,14 @@
 // input method shouldn't see any of a password
 
 #ifdef _WIN32
-void celosia_glfw::x11::follow_input_method() {}
-void celosia_glfw::x11::open_input_method() {}
-bool celosia_glfw::x11::asks_about_keys() { return false; }
-void celosia_glfw::x11::settle_keys(int) {}
-void celosia_glfw::x11::set_text_input(GLFWwindow*, const t_rect*) {}
-void celosia_glfw::x11::focus_changed(GLFWwindow*, bool) {}
-void celosia_glfw::x11::end_composition() {}
-void celosia_glfw::x11::forget_input_method(GLFWwindow*) {}
+void mira_glfw::x11::follow_input_method() {}
+void mira_glfw::x11::open_input_method() {}
+bool mira_glfw::x11::asks_about_keys() { return false; }
+void mira_glfw::x11::settle_keys(int) {}
+void mira_glfw::x11::set_text_input(GLFWwindow*, const t_rect*) {}
+void mira_glfw::x11::focus_changed(GLFWwindow*, bool) {}
+void mira_glfw::x11::end_composition() {}
+void mira_glfw::x11::forget_input_method(GLFWwindow*) {}
 #else
 #include <algorithm>
 #include <chrono>
@@ -30,12 +30,12 @@ void celosia_glfw::x11::forget_input_method(GLFWwindow*) {}
 #include <utility>
 
 extern "C" {
-    __attribute__((weak)) extern int celosui_x11_input_method_later;
-    __attribute__((weak)) void celosui_x11_open_input_method(const char* modifiers);
-    __attribute__((weak)) extern int (*celosui_x11_key)(GLFWwindow* window, XEvent* event, int* filtered);
-    __attribute__((weak)) void celosui_x11_process(XEvent* event);
-    __attribute__((weak)) extern XIC (*celosui_x11_create_ic)(GLFWwindow* window, XIM method, XIMCallback* destroyed);
-    __attribute__((weak)) XIC celosui_x11_ic(GLFWwindow* window); // null without a method
+    __attribute__((weak)) extern int miraui_x11_input_method_later;
+    __attribute__((weak)) void miraui_x11_open_input_method(const char* modifiers);
+    __attribute__((weak)) extern int (*miraui_x11_key)(GLFWwindow* window, XEvent* event, int* filtered);
+    __attribute__((weak)) void miraui_x11_process(XEvent* event);
+    __attribute__((weak)) extern XIC (*miraui_x11_create_ic)(GLFWwindow* window, XIM method, XIMCallback* destroyed);
+    __attribute__((weak)) XIC miraui_x11_ic(GLFWwindow* window); // null without a method
 }
 
 namespace {
@@ -78,7 +78,7 @@ static void answers() { // to a key, the one that may lead somewhere can still c
         leads_until = now + std::chrono::milliseconds(100);
 }
 
-static celosia::ui::t_state* state_of(XPointer window) { return (celosia::ui::t_state*)glfwGetWindowUserPointer((GLFWwindow*)window); }
+static mira::ui::t_state* state_of(XPointer window) { return (mira::ui::t_state*)glfwGetWindowUserPointer((GLFWwindow*)window); }
 
 static std::u32string decoded(const XIMText& text) {
     std::u32string out;
@@ -104,12 +104,12 @@ static void show() {
     int cursor = 0;
     char bytes[4];
     for (int i = 0; i < (int)composed.size(); i++) {
-        text += celosia::resources::emoji::utf8(composed[i], bytes);
+        text += mira::resources::emoji::utf8(composed[i], bytes);
         if (i + 1 == composed_cursor)
             cursor = (int)text.size();
     }
-    celosia::input::add_composition(text, cursor);
-    celosia::windows::happened();
+    mira::input::add_composition(text, cursor);
+    mira::windows::happened();
 }
 
 static void drop() {
@@ -123,13 +123,13 @@ static void drop() {
 static int begins(XIC, XPointer, XPointer) { return -1; } // as long as it likes
 
 static void ends(XIC, XPointer window, XPointer) {
-    const celosia::ui::meanwhile in(state_of(window));
+    const mira::ui::meanwhile in(state_of(window));
     answers();
     drop();
 }
 
 static void changes(XIC, XPointer window, XPointer data) {
-    const celosia::ui::meanwhile in(state_of(window));
+    const mira::ui::meanwhile in(state_of(window));
     const XIMPreeditDrawCallbackStruct& what = *(const XIMPreeditDrawCallbackStruct*)data;
     const int from = clamp(what.chg_first, 0, (int)composed.size());
     if (!what.text || what.text->string.multi_byte) // or only its look does
@@ -141,7 +141,7 @@ static void changes(XIC, XPointer window, XPointer data) {
 }
 
 static void moves(XIC, XPointer window, XPointer data) { // the cursor in it
-    const celosia::ui::meanwhile in(state_of(window));
+    const mira::ui::meanwhile in(state_of(window));
     XIMPreeditCaretCallbackStruct& how = *(XIMPreeditCaretCallbackStruct*)data;
     const int to = how.direction == XIMAbsolutePosition ? how.position : how.direction == XIMForwardChar ? composed_cursor + 1 : how.direction == XIMBackwardChar ? composed_cursor - 1
         : how.direction == XIMLineStart ? 0 : how.direction == XIMLineEnd ? (int)composed.size() : composed_cursor;
@@ -172,9 +172,9 @@ static XIC create(GLFWwindow* window, XIM server, XIMCallback* destroyed) {
 }
 
 static void tell(XIC to) { // where text is typed. it waits for the answer, so only when a key may open the list
-    const celosia::ui::meanwhile in(state_of((XPointer)typing));
+    const mira::ui::meanwhile in(state_of((XPointer)typing));
     spot.method = to;
-    spot.window = celosia::platform::window_rect().min;
+    spot.window = mira::platform::window_rect().min;
     if (spot == told)
         return;
     told = spot;
@@ -184,8 +184,8 @@ static void tell(XIC to) { // where text is typed. it waits for the answer, so o
 }
 
 static bool settled(GLFWwindow* window) { // it's known where its next key goes
-    const celosia::ui::meanwhile in(state_of((XPointer)window));
-    return celosia::input::settled() && (direct ? !celosia_glfw::ibus::may_lead() : std::chrono::steady_clock::now() >= leads_until);
+    const mira::ui::meanwhile in(state_of((XPointer)window));
+    return mira::input::settled() && (direct ? !mira_glfw::ibus::may_lead() : std::chrono::steady_clock::now() >= leads_until);
 }
 
 static bool comes_again(const XEvent& event) {
@@ -201,13 +201,13 @@ static void pass_on() { // the ones that were held back, until it isn't known ag
         t_held next = held.front();
         held.pop_front();
         passes = true;
-        celosui_x11_process(&next.event);
+        miraui_x11_process(&next.event);
         passes = false;
     }
 }
 
 static bool hold(GLFWwindow* window, const XEvent& event) {
-    if (!window || (!direct && !runs) || passes || celosia_glfw::ibus::gives)
+    if (!window || (!direct && !runs) || passes || mira_glfw::ibus::gives)
         return false;
     XKeyEvent pressed = event.xkey;
     const bool types = event.type == KeyPress && pressed.keycode != led_by && !IsModifierKey(XLookupKeysym(&pressed, 0));
@@ -218,7 +218,7 @@ static bool hold(GLFWwindow* window, const XEvent& event) {
 }
 
 static int key(GLFWwindow* window, XEvent* event, int* filtered) {
-    using namespace celosia_glfw;
+    using namespace mira_glfw;
     x11::open_input_method();
     const bool text = event->xkey.keycode == 0; // no key, it's what the method finished
     const bool again = !text && comes_again(*event), leads = event->type == KeyPress && ibus::leads(event->xkey);
@@ -233,7 +233,7 @@ static int key(GLFWwindow* window, XEvent* event, int* filtered) {
     const bool types = window && window == typing;
     if (direct && types && !text && ibus::ask(window, *event))
         return true;
-    const XIC to = runs && types ? celosui_x11_ic(window) : nullptr;
+    const XIC to = runs && types ? miraui_x11_ic(window) : nullptr;
     const t_sent given = { event->type, event->xkey.keycode, event->xkey.time };
     if (to && !text) {
         told_since &= event->type != KeyPress;
@@ -262,33 +262,33 @@ static int key(GLFWwindow* window, XEvent* event, int* filtered) {
     return *filtered && runs; // it comes again when the method doesn't want it
 }
 
-void celosia_glfw::x11::follow_input_method() {
-    if (!&celosui_x11_key)
+void mira_glfw::x11::follow_input_method() {
+    if (!&miraui_x11_key)
         return;
     direct = ibus::runs();
     opened = false;
-    celosui_x11_input_method_later = true;
-    celosui_x11_create_ic = direct ? nullptr : create;
-    celosui_x11_key = key;
+    miraui_x11_input_method_later = true;
+    miraui_x11_create_ic = direct ? nullptr : create;
+    miraui_x11_key = key;
 }
 
-void celosia_glfw::x11::open_input_method() {
-    if (opened || !&celosui_x11_key || glfwGetPlatform() != GLFW_PLATFORM_X11)
+void mira_glfw::x11::open_input_method() {
+    if (opened || !&miraui_x11_key || glfwGetPlatform() != GLFW_PLATFORM_X11)
         return;
     opened = true;
-    celosui_x11_open_input_method(direct ? "@im=none" : "");
+    miraui_x11_open_input_method(direct ? "@im=none" : "");
 }
 
-bool celosia_glfw::x11::asks_about_keys() { return !held.empty() || (direct && ibus::waits()); }
+bool mira_glfw::x11::asks_about_keys() { return !held.empty() || (direct && ibus::waits()); }
 
-void celosia_glfw::x11::settle_keys(int milliseconds) {
+void mira_glfw::x11::settle_keys(int milliseconds) {
     if (direct)
         ibus::listen(milliseconds);
     pass_on();
 }
 
 static void follow(GLFWwindow* window, bool wanted) { // off, the letters an app uses as shortcuts don't start something
-    const XIC now = runs ? celosui_x11_ic(window) : nullptr;
+    const XIC now = runs ? miraui_x11_ic(window) : nullptr;
     if (now == method && wanted == on)
         return;
     if (now != method) // it was started again, or it's gone
@@ -299,7 +299,7 @@ static void follow(GLFWwindow* window, bool wanted) { // off, the letters an app
         (on ? XSetICFocus : XUnsetICFocus)(method);
 }
 
-void celosia_glfw::x11::set_text_input(GLFWwindow* window, const t_rect* cursor) {
+void mira_glfw::x11::set_text_input(GLFWwindow* window, const t_rect* cursor) {
     if (glfwGetPlatform() != GLFW_PLATFORM_X11)
         return;
     if (cursor) {
@@ -315,7 +315,7 @@ void celosia_glfw::x11::set_text_input(GLFWwindow* window, const t_rect* cursor)
     pass_on();
 }
 
-void celosia_glfw::x11::focus_changed(GLFWwindow* window, bool focused) {
+void mira_glfw::x11::focus_changed(GLFWwindow* window, bool focused) {
     on = focused; // glfw switches it along with the window's focus
     if (focused)
         return;
@@ -325,11 +325,11 @@ void celosia_glfw::x11::focus_changed(GLFWwindow* window, bool focused) {
     }
     const bool asks = std::exchange(ibus::gives, true); // nobody any more
     for (; !held.empty(); held.pop_front())
-        celosui_x11_process(&held.front().event);
+        miraui_x11_process(&held.front().event);
     ibus::gives = asks;
 }
 
-void celosia_glfw::x11::end_composition() {
+void mira_glfw::x11::end_composition() {
     if (direct)
         return ibus::end_composition();
     composed.clear();
@@ -339,7 +339,7 @@ void celosia_glfw::x11::end_composition() {
         XFree(text);
 }
 
-void celosia_glfw::x11::forget_input_method(GLFWwindow* window) {
+void mira_glfw::x11::forget_input_method(GLFWwindow* window) {
     held.clear();
     if (window)
         set_text_input(window, nullptr);
@@ -347,6 +347,6 @@ void celosia_glfw::x11::forget_input_method(GLFWwindow* window) {
         window ? ibus::close_window(window) : ibus::close();
 }
 
-static const celosia::ui::t_kept kept(celosia::ui::of_window, method, on, composed, composed_cursor, told_since);
-static const celosia::ui::t_kept shared(celosia::ui::of_app, opened, direct, runs, typing, spot, told, dropped, sent, leads_until, held, led_by);
+static const mira::ui::t_kept kept(mira::ui::of_window, method, on, composed, composed_cursor, told_since);
+static const mira::ui::t_kept shared(mira::ui::of_app, opened, direct, runs, typing, spot, told, dropped, sent, leads_until, held, led_by);
 #endif

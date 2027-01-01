@@ -1,4 +1,4 @@
-# `cmake --install` runs this once an app and its entry for the menus are in place, see celosui_app()
+# `cmake --install` runs this once an app and its entry for the menus are in place, see miraui_app()
 if(CMAKE_INSTALL_PREFIX MATCHES "/_CPack_Packages/") # it only gets packed there
     return()
 endif()

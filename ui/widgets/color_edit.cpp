@@ -24,7 +24,7 @@ static void gradient_rect(t_drawlist* drawlist, const t_rect& rect, t_vec2 p0, t
 // position is where it's set to, 0 to 1 across the rect. the mouse moves it there while it's held, the arrows step it by a
 // hundredth, a tenth with shift. a bar only takes up and down, left and right go on to what's next to it
 static bool drag_area(const char* id, const char* name, const t_rect& rect, t_vec2* position, bool bar) {
-    using namespace celosia;
+    using namespace mira;
     const t_id item = core::id(id);
     const bool visible = core::add(rect, item);
     if (accessibility::active) {
@@ -59,13 +59,13 @@ static bool drag_area(const char* id, const char* name, const t_rect& rect, t_ve
 
 static void bar_handle(t_drawlist* drawlist, const t_rect& bar, float t) { // across a vertical bar at t (0 top, 1 bottom)
     const float y = lerp(bar.min.y, bar.max.y, t);
-    const float scale = celosia::style::scale;
+    const float scale = mira::style::scale;
     const t_vec2 top_left(bar.min.x - 2.f * scale, y - 3.f * scale), bottom_right(bar.max.x + 2.f * scale, y + 3.f * scale);
     drawlist->rect(top_left - t_vec2(1, 1), bottom_right + t_vec2(1, 1), rgba(0, 0, 0, 90), 4.f * scale, 1.f);
     drawlist->rect(top_left, bottom_right, white, 3.f * scale, 2.f * scale);
 }
 
-bool celosia::widgets::color_picker(const char* label, float col[4], bool alpha, float saturation_min, float value_min) {
+bool mira::widgets::color_picker(const char* label, float col[4], bool alpha, float saturation_min, float value_min) {
     t_drawlist* drawlist = core::drawlist();
     core::push_id(label);
 
@@ -80,7 +80,7 @@ bool celosia::widgets::color_picker(const char* label, float col[4], bool alpha,
             s = core::kept(id_sat, s);
     }
 
-    const float scale = celosia::style::scale;
+    const float scale = mira::style::scale;
     const style::t_look::t_picker& look = style::themes::active.picker;
     const float square = look.square * scale, bar = look.bar * scale, gap = look.gap * scale;
     const t_vec2 pos = core::cursor();
@@ -117,7 +117,7 @@ bool celosia::widgets::color_picker(const char* label, float col[4], bool alpha,
         core::keep(id_color, packed(t_vec4(col[0], col[1], col[2], 1.f)));
     }
 
-    const float rounding = (float)celosia::style::general::rounding;
+    const float rounding = (float)mira::style::general::rounding;
     t_vec4 hue_color(0, 0, 0, 1);
     from_hsv(h, 1.f, 1.f, hue_color.x, hue_color.y, hue_color.z);
     const t_vec4 opaque(col[0], col[1], col[2], 1.f);
@@ -164,7 +164,7 @@ static std::array<char, 16> hex(const float col[4], bool alpha) {
     return out;
 }
 
-bool celosia::widgets::color_edit(const char* label, float col[4], bool alpha, float saturation_min, float value_min) {
+bool mira::widgets::color_edit(const char* label, float col[4], bool alpha, float saturation_min, float value_min) {
     const t_vec2 padding = style::frame::size_padding, inner = style::general::inner_spacing;
     const float rounding = (float)style::general::rounding;
     const core::t_label name = core::label(label);
@@ -188,21 +188,21 @@ bool celosia::widgets::color_edit(const char* label, float col[4], bool alpha, f
 
     const style::t_look::t_swatch& look = style::themes::active.swatch;
     const t_vec4 color(col[0], col[1], col[2], (alpha ? col[3] : 1.f) * style::opacity);
-    const float glow = celosia::animations::set(celosia::animations::key("color_edit_glow", id), hovered ? 1.f : 0.f);
+    const float glow = mira::animations::set(mira::animations::key("color_edit_glow", id), hovered ? 1.f : 0.f);
     if (glow > 0.01f) // glows in its own color while hovered
-        celosia::effects::glow(core::drawlist(), swatch.min, swatch.max, t_color(color.x, color.y, color.z, look.glow * glow * style::opacity), rounding, look.glow_size * celosia::style::scale);
+        mira::effects::glow(core::drawlist(), swatch.min, swatch.max, t_color(color.x, color.y, color.z, look.glow * glow * style::opacity), rounding, look.glow_size * mira::style::scale);
     render::checkered(core::drawlist(), swatch, packed(color), size / 4.f, rounding);
     core::drawlist()->rect(swatch.min, swatch.max, rgba(255, 255, 255, (int)((40 + 60 * glow) * style::opacity)), rounding);
     if (name.size.x > 0.f)
-        celosia::render::text::draw(core::drawlist(), t_vec2(swatch.max.x + inner.x, pos.y + (size - name.size.y) * 0.5f), look.text, label, name.end);
+        mira::render::text::draw(core::drawlist(), t_vec2(swatch.max.x + inner.x, pos.y + (size - name.size.y) * 0.5f), look.text, label, name.end);
 
     core::push_id(label);
     if (pressed)
         popup::open(popup_id);
 
     bool changed = false;
-    const t_rect anchor(swatch.min, swatch.max + t_vec2(0.f, style::general::spacing.y + 4.f * celosia::style::scale)); // a little gap under the swatch
-    if (popup::begin(popup_id, anchor, celosia::style::general::padding)) {
+    const t_rect anchor(swatch.min, swatch.max + t_vec2(0.f, style::general::spacing.y + 4.f * mira::style::scale)); // a little gap under the swatch
+    if (popup::begin(popup_id, anchor, mira::style::general::padding)) {
         accessibility::begin(popup_id, accessibility::e_role::group, label, {}, accessibility::place_in_last);
         accessibility::extent(core::surface()->rect());
         changed = color_picker("##body", col, alpha, saturation_min, value_min);

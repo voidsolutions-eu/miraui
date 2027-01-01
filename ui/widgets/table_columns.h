@@ -7,7 +7,7 @@
 // the columns of a table the way the user has them: which one comes first, how wide they are and which are hidden, and what the rows are
 // sorted by. as text that's a name and what's different about it, one after the other: "Name" 220 "Size" down "Owner" hidden.
 // only for table.cpp
-namespace celosia::widgets {
+namespace mira::widgets {
 	class t_shown_columns {
 	public:
 		struct t_one {

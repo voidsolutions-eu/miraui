@@ -1,7 +1,7 @@
 #include "press.h"
 #include "../../ui/sorting.h"
 
-using namespace celosia;
+using namespace mira;
 
 // ctrl+k: everything the demo can do in one list, found by typing a part of it
 

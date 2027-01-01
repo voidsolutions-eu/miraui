@@ -2,8 +2,8 @@
 #include "../four.h"
 #include <bit>
 
-using celosia::style::t_tone;
-using celosia::style::tones::role_count;
+using mira::style::t_tone;
+using mira::style::tones::role_count;
 
 t_tone t_tone::alpha(float alpha) const {
 	t_tone out = *this;
@@ -31,8 +31,8 @@ t_tone t_tone::brightness(float factor) const {
 	return out;
 }
 
-static celosia::t_four mixed(const t_tone& tone) { // most have only one of them in it. which ones is found out for all of them at once
-#ifdef CELOSUI_SSE
+static mira::t_four mixed(const t_tone& tone) { // most have only one of them in it. which ones is found out for all of them at once
+#ifdef MIRAUI_SSE
 	static_assert(role_count == 12);
 	const auto any = [&](int from) { return _mm_or_si128(_mm_castps_si128(_mm_loadu_ps(tone.color + from)), _mm_castps_si128(_mm_loadu_ps(tone.opacity + from))); };
 	const __m128i ones = _mm_packs_epi16(_mm_packs_epi32(any(0), any(4)), _mm_packs_epi32(any(8), _mm_setzero_si128())); // a byte for each role, 0 when it isn't in it
@@ -40,21 +40,21 @@ static celosia::t_four mixed(const t_tone& tone) { // most have only one of them
 	for (unsigned int in = ~_mm_movemask_epi8(_mm_cmpeq_epi8(ones, _mm_setzero_si128())) & 0xFFF; in; in &= in - 1) {
 		const int which = std::countr_zero(in);
 		const __m128 much = _mm_set1_ps(tone.color[which]), of_alpha = _mm_set_ss(tone.opacity[which]);
-		sum = _mm_add_ps(sum, _mm_mul_ps(_mm_loadu_ps(&celosia::style::tones::colors[which].x), _mm_shuffle_ps(much, _mm_unpacklo_ps(much, of_alpha), _MM_SHUFFLE(1, 0, 0, 0))));
+		sum = _mm_add_ps(sum, _mm_mul_ps(_mm_loadu_ps(&mira::style::tones::colors[which].x), _mm_shuffle_ps(much, _mm_unpacklo_ps(much, of_alpha), _MM_SHUFFLE(1, 0, 0, 0))));
 	}
-	return _mm_mul_ps(sum, _mm_setr_ps(1.f, 1.f, 1.f, celosia::style::opacity));
+	return _mm_mul_ps(sum, _mm_setr_ps(1.f, 1.f, 1.f, mira::style::opacity));
 #else
 	t_vec4 out(tone.add[0], tone.add[1], tone.add[2], tone.add[3]);
 	for (int i = 0; i < role_count; i++) {
 		if (tone.color[i] == 0.f && tone.opacity[i] == 0.f)
 			continue;
-		const t_vec4& c = celosia::style::tones::colors[i];
+		const t_vec4& c = mira::style::tones::colors[i];
 		out.x += c.x * tone.color[i];
 		out.y += c.y * tone.color[i];
 		out.z += c.z * tone.color[i];
 		out.w += c.w * tone.opacity[i];
 	}
-	out.w *= celosia::style::opacity;
+	out.w *= mira::style::opacity;
 	return out;
 #endif
 }

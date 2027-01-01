@@ -10,7 +10,7 @@
 #include "../types.h"
 
 // values the way they're written in a file: true, 0.5, "a text", 12 8 for a position, #FF8000 for a color. a list is one after the other
-namespace celosia::as_text {
+namespace mira::as_text {
 	std::string_view take_word(std::string_view& left); // off the front, up to the next space. a text in quotes is one word
 	bool done(std::string_view left);                   // there's nothing left but spaces
 

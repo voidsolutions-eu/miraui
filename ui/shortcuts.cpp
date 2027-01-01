@@ -1,6 +1,6 @@
 #include "ui.h"
 
-using namespace celosia;
+using namespace mira;
 using shortcuts::t_words;
 
 static constexpr struct { int key; const char* t_words::* word; const char* others; } names[] = { // others: how it's also written, one behind the other
@@ -101,7 +101,7 @@ static bool read_key(std::string_view text, t_shortcut* out) {
     return out->key != 0;
 }
 
-t_shortcut celosia::shortcuts::read(std::string_view text) {
+t_shortcut mira::shortcuts::read(std::string_view text) {
     t_shortcut out;
     while (true) {
         while (!text.empty() && text.front() == ' ')
@@ -130,7 +130,7 @@ t_shortcut celosia::shortcuts::read(std::string_view text) {
     }
 }
 
-std::string celosia::shortcuts::written(const t_shortcut& keys) {
+std::string mira::shortcuts::written(const t_shortcut& keys) {
     std::string out;
     if (keys.empty())
         return out;
@@ -162,9 +162,9 @@ std::string celosia::shortcuts::written(const t_shortcut& keys) {
     return out.size() > before ? out : std::string();
 }
 
-bool celosia::shortcuts::picking() { return core::frame() - picked_in <= 1; }
+bool mira::shortcuts::picking() { return core::frame() - picked_in <= 1; }
 
-bool celosia::shortcuts::fits(const t_shortcut& keys, const input::t_typed& typed) {
+bool mira::shortcuts::fits(const t_shortcut& keys, const input::t_typed& typed) {
     if (keys.empty() || !typed.key || typed.control != keys.control || typed.alt != keys.alt || typed.super != keys.super)
         return false;
     if (typed.key >= keys::pad_0 && typed.key < keys::pad_0 + 16 && !keys.shift) { // the number pad has some of them too

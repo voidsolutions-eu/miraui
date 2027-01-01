@@ -10,19 +10,19 @@
 #include "../layout/layout.h"
 #include "../shortcuts.h"
 
-namespace celosia::menu { struct t_entry; }
+namespace mira::menu { struct t_entry; }
 
 // the app the way the system knows it: what it's called, its icon, the notifications it sends and what it has next to the clock
-namespace celosia::platform {
-	// "Celos", and which app that is: "com.example.celos", on linux its .desktop file is called that. set them before create(), or let
-	// celosui_app() do that. without a name it's the title of the window, and that's also what tells it from other apps then
+namespace mira::platform {
+	// "Mira", and which app that is: "com.example.mira", on linux its .desktop file is called that. set them before create(), or let
+	// miraui_app() do that. without a name it's the title of the window, and that's also what tells it from other apps then
 	inline std::string app_name, app_id;
 	inline std::string app_version; // for the app itself, to say so somewhere
 	inline bool own_dlls = false; // ui::run() only lets windows load its own ones, nobody can put another next to the program then. this allows those that come with the app
 
 	// one at a time: when the app runs already, its window comes to the front and it gets what this one was started with. this one can end then.
 	// call it first of all, once app_id says which app it is
-	//   platform::app_id = "com.example.celos";
+	//   platform::app_id = "com.example.mira";
 	//   if (platform::runs_already()) return 0;
 	bool runs_already();
 	// what the user started the app with: the files it should open, as whole paths, or an address that's meant for it. those of the first start,
@@ -48,7 +48,7 @@ namespace celosia::platform {
 	};
 	void set_icon(const t_icon& icon); // the app's, all its windows have it from now on. on windows it's the one in the .exe without it
 	inline t_icon icon;
-	inline std::span<const unsigned char> icon_png; // on linux it's this one without it, compiled in by celosui_app()
+	inline std::span<const unsigned char> icon_png; // on linux it's this one without it, compiled in by miraui_app()
 
 	struct t_notice {
 		std::string title, text;

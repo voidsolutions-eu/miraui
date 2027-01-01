@@ -1,9 +1,9 @@
 #include "source.h"
 
 // compiles a shader again when its file was saved and swaps it in, so it can be worked on with the window open. debug
-// builds only (CELOSUI_SHADER_RELOAD in CMakeLists.txt), with the compiler and the command the build used
+// builds only (MIRAUI_SHADER_RELOAD in CMakeLists.txt), with the compiler and the command the build used
 
-#ifdef CELOSUI_SHADER_RELOAD
+#ifdef MIRAUI_SHADER_RELOAD
 #include <algorithm>
 #include <cstdio>
 #include <filesystem>
@@ -34,13 +34,13 @@ static t_file_time last_saved(const std::vector<std::string>& files) {
 
 // what each shader's files said, by t_shader::index and t_shader::reloaded. the first one is what the program was built with. all of
 // them stay, there may still be fills and names from them
-static std::vector<std::vector<std::unique_ptr<const celosia::effects::t_source>>> versions;
+static std::vector<std::vector<std::unique_ptr<const mira::effects::t_source>>> versions;
 
-static const celosia::effects::t_source& built(const celosia::effects::t_shader& shader) {
-    versions.resize(celosia::effects::all().size());
+static const mira::effects::t_source& built(const mira::effects::t_shader& shader) {
+    versions.resize(mira::effects::all().size());
     auto& of = versions[shader.index];
     if (of.empty()) {
-        auto source = std::make_unique<celosia::effects::t_source>();
+        auto source = std::make_unique<mira::effects::t_source>();
         source->parameters.assign(shader.parameters.begin(), shader.parameters.end());
         source->uses = shader.uses;
         source->usual = shader.make();
@@ -49,8 +49,8 @@ static const celosia::effects::t_source& built(const celosia::effects::t_shader&
     return *of[0];
 }
 
-static void write_parameters(const celosia::effects::t_fill& fill, float* out) { // t_fill::write of one that was changed
-    using namespace celosia::effects;
+static void write_parameters(const mira::effects::t_fill& fill, float* out) { // t_fill::write of one that was changed
+    using namespace mira::effects;
     const t_source& source = *versions[fill.shader->index][fill.version];
     for (size_t i = 0; i < source.parameters.size(); i++) {
         const t_parameter& parameter = source.parameters[i];
@@ -68,12 +68,12 @@ static void write_parameters(const celosia::effects::t_fill& fill, float* out) {
         else {
             memcpy(to, from, parameter.size());
             if (parameter.type == parameter_pixels)
-                put(to, to_pixels(*to * celosia::style::scale));
+                put(to, to_pixels(*to * mira::style::scale));
         }
     }
 }
 
-const celosia::effects::t_fill& celosia::effects::converted(const t_fill& fill) {
+const mira::effects::t_fill& mira::effects::converted(const t_fill& fill) {
     const t_source& was = *versions[fill.shader->index][fill.version], & now = *versions[fill.shader->index][fill.shader->reloaded];
     t_fill made = now.usual;
     for (const t_parameter& parameter : now.parameters)
@@ -125,7 +125,7 @@ static bool read_mistake(std::string_view line, std::string_view* path, int* num
     return true;
 }
 
-static const std::string* own_file(const celosia::effects::t_shader& shader, std::string_view path) { // which of the shader's files that is, null when it's none
+static const std::string* own_file(const mira::effects::t_shader& shader, std::string_view path) { // which of the shader's files that is, null when it's none
     const std::filesystem::path there = std::filesystem::path(path).lexically_normal();
     const std::vector<std::string>& files = watched[shader.index].files;
     if (!shader.make && there == std::filesystem::path(std::string(shader.reload->output) + ".hlsl").lexically_normal()) // a copy of it
@@ -137,7 +137,7 @@ static const std::string* own_file(const celosia::effects::t_shader& shader, std
     return nullptr;
 }
 
-static void find_mistake(const celosia::effects::t_shader& shader, const std::string& printed, celosia::effects::t_mistake& out) { // the first one, what comes after it is often only because of that
+static void find_mistake(const mira::effects::t_shader& shader, const std::string& printed, mira::effects::t_mistake& out) { // the first one, what comes after it is often only because of that
     for (std::string_view left = printed; !left.empty();) {
         const std::string_view line = left.substr(0, left.find('\n'));
         left.remove_prefix(smaller(line.size() + 1, left.size()));
@@ -160,8 +160,8 @@ static void find_mistake(const celosia::effects::t_shader& shader, const std::st
 
 static std::string name_of(const std::string& path) { return path.substr(path.find_last_of("/\\") + 1); }
 
-static void tell(celosia::effects::t_mistake mistake) { // in the app's first window, also when another one is being built
-    using namespace celosia;
+static void tell(mira::effects::t_mistake mistake) { // in the app's first window, also when another one is being built
+    using namespace mira;
     std::ifstream file(mistake.file);
     std::string line;
     int last = 0;
@@ -184,8 +184,8 @@ static void tell(celosia::effects::t_mistake mistake) { // in the app's first wi
     widgets::toast(text.c_str(), widgets::toast_error, FLT_MAX, mistake.shader->name);
 }
 
-static void tell_works(const celosia::effects::t_shader& shader, const std::string& picture) { // again, or not yet without a new picture
-    using namespace celosia;
+static void tell_works(const mira::effects::t_shader& shader, const std::string& picture) { // again, or not yet without a new picture
+    using namespace mira;
     const bool again = std::erase_if(effects::mistakes, [&](const effects::t_mistake& other) { return other.shader == &shader; }) > 0;
     const std::string name = name_of(shader.reload->files[0]);
     const ui::meanwhile there(nullptr);
@@ -195,8 +195,8 @@ static void tell_works(const celosia::effects::t_shader& shader, const std::stri
         widgets::toast((name + " works again").c_str(), widgets::toast_success, 2.f, shader.name);
 }
 
-static bool compile(const celosia::effects::t_shader& shader) {
-    using namespace celosia::effects;
+static bool compile(const mira::effects::t_shader& shader) {
+    using namespace mira::effects;
     const std::string output = shader.reload->output;
     std::vector<std::string>& files = watched[shader.index].files;
     t_mistake mistake = { &shader, files[0] };
@@ -236,7 +236,7 @@ static bool compile(const celosia::effects::t_shader& shader) {
         shader.uses = source->uses; // the renderer goes by it
     if (shader.uses & uses_memory)
         remember();
-    if (code.empty() || !celosia::platform::replace_shader(shader, code.data(), code.size())) {
+    if (code.empty() || !mira::platform::replace_shader(shader, code.data(), code.size())) {
         shader.uses = uses;
         return false;
     }
@@ -258,7 +258,7 @@ static bool compile(const celosia::effects::t_shader& shader) {
     return true;
 }
 
-void celosia::effects::reload_changed() {
+void mira::effects::reload_changed() {
     static std::chrono::steady_clock::time_point looked;
     const auto now = std::chrono::steady_clock::now();
     if (watched.empty()) { // the first frame, what's compiled in is up to date
@@ -301,6 +301,6 @@ void celosia::effects::reload_changed() {
     }
 }
 #else
-void celosia::effects::reload_changed() {}
-const celosia::effects::t_fill& celosia::effects::converted(const t_fill& fill) { return fill; }
+void mira::effects::reload_changed() {}
+const mira::effects::t_fill& mira::effects::converted(const t_fill& fill) { return fill; }
 #endif

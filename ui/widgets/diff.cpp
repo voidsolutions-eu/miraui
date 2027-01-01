@@ -7,7 +7,7 @@
 // that are gone and for those that didn't change, and markdown/view.cpp shows it like any other. so they're drawn, selected, copied
 // and read out loud like code in a text. what was found out about the texts is kept, and when one gets longer it goes on where it was
 
-using namespace celosia;
+using namespace mira;
 
 namespace {
     constexpr int most_lines = 100; // in a block, only the last one is laid out again when there are more of them
@@ -31,7 +31,7 @@ namespace {
     float pixels(float size) { return larger(1.f, rounded(size * style::scale)); }
 }
 
-struct celosia::markdown::t_sources { // the texts it shows, as they were in the last frame
+struct mira::markdown::t_sources { // the texts it shows, as they were in the last frame
     struct t_text {
         std::string given;
         std::string clean;               // with \n for windows' \r\n
@@ -378,7 +378,7 @@ namespace {
     }
 }
 
-void celosia::widgets::code(const char* label, std::string_view text, const t_code_options& options) {
+void mira::widgets::code(const char* label, std::string_view text, const t_code_options& options) {
     const t_id id = core::id(label);
     t_view& view = markdown::view(id, markdown::e_shows::code);
     t_sources& of = sources_of(view);
@@ -404,7 +404,7 @@ void celosia::widgets::code(const char* label, std::string_view text, const t_co
     of.show_code(view, id, options.max_lines);
 }
 
-void celosia::widgets::diff(const char* label, std::string_view before, std::string_view after, const t_diff_options& options) {
+void mira::widgets::diff(const char* label, std::string_view before, std::string_view after, const t_diff_options& options) {
     const t_id id = core::id(label);
     t_view& view = markdown::view(id, markdown::e_shows::changes);
     t_sources& of = sources_of(view);
@@ -446,7 +446,7 @@ void celosia::widgets::diff(const char* label, std::string_view before, std::str
     of.show_changes(view, id, options.max_lines);
 }
 
-void celosia::widgets::patch(const char* label, std::string_view patch, const t_patch_options& options) {
+void mira::widgets::patch(const char* label, std::string_view patch, const t_patch_options& options) {
     t_sources& all = sources_of(markdown::view(core::id(label), markdown::e_shows::patch));
     const bool other = all.after.take(patch);
     if (other)

@@ -4,7 +4,7 @@
 // scrolling with a wheel, and with the fingers on a touchpad: how far it goes, what it is that scrolls and what stops it. that a wheel
 // comes in at all is in checks.cpp, and that a touchpad does in window.cpp
 
-using namespace celosia;
+using namespace mira;
 using testing::check;
 
 static bool from_the_right = false;

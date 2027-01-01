@@ -1,18 +1,18 @@
 #include "../ui.h"
 
-celosia::widgets::disabled::disabled(bool when) : before(core::disabled), opacity_before(style::opacity) {
+mira::widgets::disabled::disabled(bool when) : before(core::disabled), opacity_before(style::opacity) {
     if (!when || core::disabled)
         return;
     core::disabled = true;
     style::opacity *= style::themes::active.disabled;
 }
 
-celosia::widgets::disabled::~disabled() {
+mira::widgets::disabled::~disabled() {
     core::disabled = before;
     style::opacity = opacity_before;
 }
 
-celosia::widgets::t_item celosia::widgets::item(t_id id, const char* label, const t_rect& rect, const t_rect& frame, bool hovered, bool held) {
+mira::widgets::t_item mira::widgets::item(t_id id, const char* label, const t_rect& rect, const t_rect& frame, bool hovered, bool held) {
     const float speed = style::themes::active.color_speed;
     t_item out;
     out.drawlist = core::drawlist();

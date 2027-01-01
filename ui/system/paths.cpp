@@ -1,7 +1,7 @@
 #include "paths.h"
 #include <fstream>
 
-bool celosia::read_file(std::string_view path, std::string* contents) {
+bool mira::read_file(std::string_view path, std::string* contents) {
     contents->clear();
     std::ifstream file(path_of(path), std::ios::binary);
     char part[4096];

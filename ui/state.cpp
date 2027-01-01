@@ -2,7 +2,7 @@
 
 // ui::t_state, and the globals of the headers that a ui has its own of. what a .cpp file keeps is listed at its end
 
-using namespace celosia;
+using namespace mira;
 
 static std::vector<const ui::t_part*>& parts() { // made when the first one is, whichever file that's in
     static std::vector<const ui::t_part*> list;

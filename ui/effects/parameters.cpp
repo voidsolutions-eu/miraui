@@ -4,8 +4,8 @@
 
 // a shader's parameters by their names, as text and as code
 
-using namespace celosia;
-using namespace celosia::effects;
+using namespace mira;
+using namespace mira::effects;
 
 static const t_parameter* find(const t_fill& fill, std::string_view name) {
     if (fill)
@@ -21,7 +21,7 @@ template<class T> static T get(const t_fill& fill, const t_parameter& parameter)
     return value;
 }
 
-size_t celosia::effects::t_parameter::size() const {
+size_t mira::effects::t_parameter::size() const {
     switch (type) {
         case parameter_float2: return sizeof(t_vec2);
         case parameter_float4: return sizeof(t_vec4);
@@ -33,7 +33,7 @@ size_t celosia::effects::t_parameter::size() const {
     }
 }
 
-bool celosia::effects::t_parameter::same(const void* a, const void* b) const {
+bool mira::effects::t_parameter::same(const void* a, const void* b) const {
     if (type != parameter_color)
         return !memcmp(a, b, size());
     t_tint one, two;
@@ -42,14 +42,14 @@ bool celosia::effects::t_parameter::same(const void* a, const void* b) const {
     return one.from == two.from && (one.from || !memcmp(&one.value, &two.value, sizeof(one.value)));
 }
 
-bool celosia::effects::same(const t_fill& a, const t_fill& b) {
+bool mira::effects::same(const t_fill& a, const t_fill& b) {
     if (!a || !b || a.shader != b.shader)
         return a.shader == b.shader;
     const t_fill one = up_to_date(a), other = up_to_date(b);
     return std::all_of(one.shader->parameters.begin(), one.shader->parameters.end(), [&](const t_parameter& parameter) { return parameter.same(one.look + parameter.at, other.look + parameter.at); });
 }
 
-void celosia::effects::look_changed(t_fill& fill) {
+void mira::effects::look_changed(t_fill& fill) {
     fill.images = 0;
     for (const t_parameter& parameter : fill.shader->parameters)
         if (parameter.type == parameter_image && fill.images < max_textures)
@@ -79,7 +79,7 @@ static const char* name_of(t_color (*from)()) { // among the theme's
     return "";
 }
 
-std::string celosia::effects::value(const t_fill& given, std::string_view name) {
+std::string mira::effects::value(const t_fill& given, std::string_view name) {
     const t_fill& fill = up_to_date(given);
     const t_parameter* const parameter = ::find(fill, name);
     if (!parameter)
@@ -133,7 +133,7 @@ static bool read_color(std::string_view text, t_tint* out) { // one of the theme
     return true;
 }
 
-bool celosia::effects::set_value(t_fill& fill, std::string_view name, std::string_view text) {
+bool mira::effects::set_value(t_fill& fill, std::string_view name, std::string_view text) {
     const t_parameter* const parameter = ::find(fill, name);
     if (!parameter)
         return false;
@@ -222,7 +222,7 @@ static std::string code_of(const t_fill& fill, const t_parameter& parameter) {
     }
 }
 
-std::string celosia::effects::as_code(const t_fill& given) {
+std::string mira::effects::as_code(const t_fill& given) {
     if (!given || !given.shader->make)
         return "";
     const t_fill fill = up_to_date(given), usual = up_to_date(*given.shader);

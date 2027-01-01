@@ -9,8 +9,8 @@
 // code: what the reader takes its words for, what it finds that changed between two texts, and the widgets that show both.
 // --from-the-right runs all of it in a ui from right to left
 
-using namespace celosia;
-using namespace celosia::code;
+using namespace mira;
+using namespace mira::code;
 using testing::check;
 
 static bool from_the_right = false;

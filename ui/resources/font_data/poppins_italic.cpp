@@ -2888,5 +2888,5 @@ static const uint64_t bytes[] = {
     0xdf03490311030903,0xe803e303e203e003,0x3203d4020a000100,0x3603350334033303,0x5703550353033703,0x0100990201000100,0xa902a602a5020400,0x160002000100ac02,
     0x1700080001003e00,0x5c02920079003e00,0x0000630262026102,0x0000000001000000,
 };
-const unsigned char* const celosia::resources::font_data::poppins_italic = (const unsigned char*)bytes;
-const int celosia::resources::font_data::poppins_italic_size = 184544;
+const unsigned char* const mira::resources::font_data::poppins_italic = (const unsigned char*)bytes;
+const int mira::resources::font_data::poppins_italic_size = 184544;

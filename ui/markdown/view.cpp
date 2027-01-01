@@ -4,8 +4,8 @@
 // what's done with a document that shows: its links and buttons are pressed, its text is selected and copied, and a screen reader is
 // told what's in it. a view stays for as long as it's drawn. what's selected is by places in t_document::text, of one view at a time
 
-using namespace celosia;
-using namespace celosia::markdown;
+using namespace mira;
+using namespace mira::markdown;
 
 namespace {
     std::unordered_map<t_id, t_view> views;
@@ -406,7 +406,7 @@ namespace {
     };
 }
 
-t_view& celosia::markdown::view(t_id id, e_shows shows) {
+t_view& mira::markdown::view(t_id id, e_shows shows) {
     core::once_a_second(forget);
     auto found = views.find(id);
     if (found != views.end() && found->second.shows != shows) { // an app can use the same label for code first and then for what changed in it
@@ -421,7 +421,7 @@ t_view& celosia::markdown::view(t_id id, e_shows shows) {
     return found->second;
 }
 
-void celosia::markdown::changed(t_view& view, t_id id, int block) {
+void mira::markdown::changed(t_view& view, t_id id, int block) {
     view.shown.changed(block);
     view.measured.changed(block);
     const t_document& document = view.document;
@@ -430,7 +430,7 @@ void celosia::markdown::changed(t_view& view, t_id id, int block) {
         selection.cursor = selection.anchor = 0;
 }
 
-int celosia::markdown::show(t_view& view, t_id id, t_vec2 pos) {
+int mira::markdown::show(t_view& view, t_id id, t_vec2 pos) {
     const core::from_left as_it_reads(pos.x, pos.x + view.shown.width); // what's in it is on the right where it begins there
     t_in_use use{ view, id, pos };
     use.stops();
@@ -455,7 +455,7 @@ int celosia::markdown::show(t_view& view, t_id id, t_vec2 pos) {
     return copies ? -1 : use.pressed;
 }
 
-void celosia::markdown::menu(t_view& view, t_id id) {
+void mira::markdown::menu(t_view& view, t_id id) {
     if (core::disabled || !menu::built_in(hash("##menu", id), ""))
         return;
     const std::vector<t_stop>& stops = view.shown.stops;
@@ -470,12 +470,12 @@ void celosia::markdown::menu(t_view& view, t_id id) {
     menu::end();
 }
 
-std::string celosia::markdown::selected_text() {
+std::string mira::markdown::selected_text() {
     const auto view = views.find(selection.view);
     return view == views.end() || selection.from() == selection.to() ? std::string() : copy(view->second.document, selection.from(), selection.to());
 }
 
-void celosia::markdown::t_words_of_code::read(std::string_view text, size_t same, int of, int at, size_t first, std::vector<code::t_part>* to) {
+void mira::markdown::t_words_of_code::read(std::string_view text, size_t same, int of, int at, size_t first, std::vector<code::t_part>* to) {
     if (of != language || at != begin || same < lines || to->size() < first + count) {
         state = {};
         lines = count = 0;
@@ -490,7 +490,7 @@ void celosia::markdown::t_words_of_code::read(std::string_view text, size_t same
     code::read(text.substr(lines), language, &last, begin + (int)lines, to);
 }
 
-void celosia::markdown::read_code(t_view& view, int block) {
+void mira::markdown::read_code(t_view& view, int block) {
     const t_document& document = view.document;
     const int blocks = (int)document.blocks.size();
     size_t at = block < (int)view.first_part.size() ? view.first_part[block] : view.parts.size();
@@ -525,4 +525,4 @@ void celosia::markdown::read_code(t_view& view, int block) {
     view.parts.resize(at);
 }
 
-static const celosia::ui::t_kept kept(views, selection);
+static const mira::ui::t_kept kept(views, selection);

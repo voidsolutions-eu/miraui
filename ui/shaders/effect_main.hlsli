@@ -1,5 +1,5 @@
 // the entry point of a shader made of an effect_main(): cuts off the corners, smooths the edges, evens out banding and
-// fades it with what it's drawn on. its generated file includes effect.hlsli, the shader and then this, see celosui_add_shader()
+// fades it with what it's drawn on. its generated file includes effect.hlsli, the shader and then this, see miraui_add_shader()
 
 float4 effect_shown(ps_input input) // in the window
 {

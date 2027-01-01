@@ -6,9 +6,9 @@ static struct { t_id id = 0; bool keyboard = false; } asked; // open(), until be
 
 static t_id dialog_id(const char* title) { return hash(title, hash("##dialog")); }
 
-void celosia::dialog::open(const char* title) { asked = { dialog_id(title), core::pressed_by_keyboard() }; }
+void mira::dialog::open(const char* title) { asked = { dialog_id(title), core::pressed_by_keyboard() }; }
 
-bool celosia::dialog::begin(const char* title, float width) {
+bool mira::dialog::begin(const char* title, float width) {
     const t_id id = dialog_id(title), dim_id = hash("##behind", id);
     if (asked.id == id && !core::measuring()) {
         core::open_popup(id, asked.keyboard, true);
@@ -39,13 +39,13 @@ bool celosia::dialog::begin(const char* title, float width) {
     return true;
 }
 
-void celosia::dialog::close() { popup::close_current(); }
-void celosia::dialog::end() {
+void mira::dialog::close() { popup::close_current(); }
+void mira::dialog::end() {
     accessibility::end();
     popup::end();
 }
 
-bool celosia::dialog::confirm(const char* title, const char* text, const char* yes, const char* no) {
+bool mira::dialog::confirm(const char* title, const char* text, const char* yes, const char* no) {
     if (!begin(title))
         return false;
     widgets::paragraph(text);
@@ -65,4 +65,4 @@ bool celosia::dialog::confirm(const char* title, const char* text, const char* y
     return confirmed;
 }
 
-static const celosia::ui::t_kept kept(asked);
+static const mira::ui::t_kept kept(asked);

@@ -12,14 +12,14 @@
 
 // dialog::open_file() and the others. a window that was asked for is known by its name, until picked() was told what's the answer
 
-using namespace celosia;
+using namespace mira;
 
 namespace {
     struct t_asked {
         std::string name;
         std::shared_ptr<dialog::t_pick> pick;
         std::chrono::steady_clock::time_point since = std::chrono::steady_clock::now();
-        bool own = false; // celosui's window shows
+        bool own = false; // miraui's window shows
     };
 }
 static constexpr std::chrono::seconds patience(5); // with a system that doesn't say anything
@@ -56,7 +56,7 @@ static void ask(dialog::t_pick::e_what what, std::string_view name, const dialog
     }
 }
 
-namespace celosia::dialog { void show_own(const std::shared_ptr<t_pick>& pick); } // see file_window.cpp
+namespace mira::dialog { void show_own(const std::shared_ptr<t_pick>& pick); } // see file_window.cpp
 
 static t_asked* look_for(std::string_view name) { // the app asks for it
     t_asked* const one = all.empty() ? nullptr : find(name);
@@ -70,11 +70,11 @@ static t_asked* look_for(std::string_view name) { // the app asks for it
     return one;
 }
 
-void celosia::dialog::open_file(std::string_view name, const t_file_options& options) { ask(t_pick::files, name, options); }
-void celosia::dialog::open_folder(std::string_view name, const t_file_options& options) { ask(t_pick::folder, name, options); }
-void celosia::dialog::save_file(std::string_view name, const t_file_options& options) { ask(t_pick::save, name, options); }
+void mira::dialog::open_file(std::string_view name, const t_file_options& options) { ask(t_pick::files, name, options); }
+void mira::dialog::open_folder(std::string_view name, const t_file_options& options) { ask(t_pick::folder, name, options); }
+void mira::dialog::save_file(std::string_view name, const t_file_options& options) { ask(t_pick::save, name, options); }
 
-std::vector<std::string> celosia::dialog::picked(std::string_view name) {
+std::vector<std::string> mira::dialog::picked(std::string_view name) {
     const t_asked* const one = look_for(name);
     if (!one || one->pick->state != t_pick::answered)
         return {};
@@ -85,28 +85,28 @@ std::vector<std::string> celosia::dialog::picked(std::string_view name) {
     return out;
 }
 
-bool celosia::dialog::picking(std::string_view name) {
+bool mira::dialog::picking(std::string_view name) {
     const t_asked* const one = look_for(name);
     return one && one->pick->state != t_pick::answered;
 }
 
-std::shared_ptr<dialog::t_pick> celosia::dialog::pick_of(std::string_view name) {
+std::shared_ptr<dialog::t_pick> mira::dialog::pick_of(std::string_view name) {
     const t_asked* const one = find(name);
     return one && one->pick->state != t_pick::answered ? one->pick : nullptr;
 }
 
-std::string celosia::dialog::title_of(const t_pick& pick) {
+std::string mira::dialog::title_of(const t_pick& pick) {
     const char* const own = pick.what == t_pick::save ? words.save_file : pick.what == t_pick::folder ? words.open_folder : pick.options.several ? words.open_files : words.open_file;
     return pick.options.title.empty() ? own : pick.options.title;
 }
 
-std::string celosia::dialog::with_ending(const std::string& path, const std::string& endings) {
+std::string mira::dialog::with_ending(const std::string& path, const std::string& endings) {
     const std::string ending = utf8_of(path_of(path).extension()), first = endings.substr(0, endings.find(' '));
     const bool has_one = std::any_of(ending.begin(), ending.end(), [](char c) { return (c | 0x20) >= 'a' && (c | 0x20) <= 'z'; }); // "drawing 1.2" doesn't
     return first.empty() || has_one ? path : path + "." + first;
 }
 
-void celosia::dialog::answer(t_pick& pick, std::vector<std::string> paths, int kind) {
+void mira::dialog::answer(t_pick& pick, std::vector<std::string> paths, int kind) {
     const std::vector<t_file_kind>& kinds = pick.options.kinds;
     if (pick.what == t_pick::save && !paths.empty() && !kinds.empty()) {
         std::error_code error;
@@ -118,12 +118,12 @@ void celosia::dialog::answer(t_pick& pick, std::vector<std::string> paths, int k
     ui::wake();
 }
 
-void celosia::dialog::miss(t_pick& pick) {
+void mira::dialog::miss(t_pick& pick) {
     pick.state = t_pick::missing;
     ui::wake();
 }
 
-void celosia::dialog::each_ending(std::string_view endings, const std::function<void(std::string_view)>& f) {
+void mira::dialog::each_ending(std::string_view endings, const std::function<void(std::string_view)>& f) {
     while (!endings.empty()) {
         const std::string_view ending = endings.substr(0, endings.find(' '));
         endings.remove_prefix(smaller(ending.size() + 1, endings.size()));
@@ -140,7 +140,7 @@ static std::string this_computer() {
     return name;
 }
 
-std::string celosia::platform::file_at(std::string_view address) {
+std::string mira::platform::file_at(std::string_view address) {
     constexpr std::string_view begins = "file:";
     if (!address.starts_with(begins))
         return "";
@@ -162,7 +162,7 @@ std::string celosia::platform::file_at(std::string_view address) {
     return out;
 }
 
-std::string celosia::platform::address_of(std::string_view path) {
+std::string mira::platform::address_of(std::string_view path) {
     std::string out = "file://";
 #ifdef _WIN32
     out += '/';

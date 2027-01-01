@@ -3,18 +3,18 @@
 
 #ifndef _WIN32
 
-bool celosia::resources::system_fonts::available() { return false; }
-bool celosia::resources::system_fonts::draw(const t_wanted&, t_drawn*) { return false; }
+bool mira::resources::system_fonts::available() { return false; }
+bool mira::resources::system_fonts::draw(const t_wanted&, t_drawn*) { return false; }
 
 #else
 
 #include <windows.h>
 #include <dwrite_3.h>
 #include <wrl/client.h>
-#pragma comment(lib, "dwrite.lib") // for cUI.vcxproj
+#pragma comment(lib, "dwrite.lib") // for miraUI.vcxproj
 
 using Microsoft::WRL::ComPtr;
-using celosia::resources::system_fonts::t_drawn;
+using mira::resources::system_fonts::t_drawn;
 
 namespace {
     struct t_layer { // one color of a character, over the ones before it
@@ -92,9 +92,9 @@ namespace {
     };
 }
 
-bool celosia::resources::system_fonts::available() { return factory() != nullptr; }
+bool mira::resources::system_fonts::available() { return factory() != nullptr; }
 
-bool celosia::resources::system_fonts::draw(const t_wanted& wanted, t_drawn* out) {
+bool mira::resources::system_fonts::draw(const t_wanted& wanted, t_drawn* out) {
     if (!factory() || wanted.text.empty() || wanted.em < 1.f)
         return false;
     wchar_t text[64];

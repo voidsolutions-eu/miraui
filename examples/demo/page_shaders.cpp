@@ -12,7 +12,7 @@
 #include <shaders/halftone.h>
 #include <shaders/sheet.h>
 
-using namespace celosia;
+using namespace mira;
 
 // shaders next to all of the code they're made of. their sliders come from the shaders themselves, and every one of them can be
 // worn by the widgets

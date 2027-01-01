@@ -12,7 +12,7 @@
 // d-bus, the way programs on linux talk to each other: input methods and screen readers are reached over it. it's a socket to a
 // program that passes on messages, each one a call, the answer to one, or a signal
 
-namespace celosia_glfw::dbus {
+namespace mira_glfw::dbus {
 	// the values in a message come one after the other, each at a multiple of its size. a signature says what they are: b is
 	// true or false, y u i t d are numbers, s and o texts, as is an array of texts, (us) two values that belong together and
 	// v is one that has its own signature in front

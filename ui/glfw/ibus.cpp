@@ -11,11 +11,11 @@
 #include <fstream>
 #include <vector>
 
-using namespace celosia;
-using namespace celosia_glfw::dbus;
+using namespace mira;
+using namespace mira_glfw::dbus;
 using clock_type = std::chrono::steady_clock;
 
-extern "C" __attribute__((weak)) void celosui_x11_process(XEvent* event); // glfw's, see external/glfw_patch
+extern "C" __attribute__((weak)) void miraui_x11_process(XEvent* event); // glfw's, see external/glfw_patch
 
 namespace {
     struct t_context { // what a window is to them
@@ -85,9 +85,9 @@ static std::string address() { // there's a file with it for each display, empty
     return all;
 }
 
-bool celosia_glfw::ibus::runs() {
+bool mira_glfw::ibus::runs() {
     const char* const chosen = getenv("XMODIFIERS");
-    return &celosui_x11_process && chosen && (strstr(chosen, "@im=ibus") || strstr(chosen, "@im=fcitx")) && dbus::runs(address());
+    return &miraui_x11_process && chosen && (strstr(chosen, "@im=ibus") || strstr(chosen, "@im=fcitx")) && dbus::runs(address());
 }
 
 static bool connect() {
@@ -168,7 +168,7 @@ static void ask(t_key& key) {
         context.next = key.serial;
 }
 
-bool celosia_glfw::ibus::ask(GLFWwindow* window, const XEvent& event) {
+bool mira_glfw::ibus::ask(GLFWwindow* window, const XEvent& event) {
     if (gives)
         return false;
     const ui::meanwhile in(state_of(window));
@@ -198,9 +198,9 @@ static void type(std::string_view letters) {
 }
 
 static void give(XEvent event) {
-    celosia_glfw::ibus::gives = true;
-    celosui_x11_process(&event);
-    celosia_glfw::ibus::gives = false;
+    mira_glfw::ibus::gives = true;
+    miraui_x11_process(&event);
+    mira_glfw::ibus::gives = false;
 }
 
 static void give_back() { // in the order they came
@@ -361,18 +361,18 @@ static void take(const t_message& message) {
     }
 }
 
-bool celosia_glfw::ibus::waits() { return !pending.empty(); }
+bool mira_glfw::ibus::waits() { return !pending.empty(); }
 
-bool celosia_glfw::ibus::leads(XKeyEvent key) {
+bool mira_glfw::ibus::leads(XKeyEvent key) {
     const KeySym symbol = XLookupKeysym(&key, 0);
     return symbol == XK_Tab || symbol == XK_Return || symbol == XK_KP_Enter || symbol == XK_Escape;
 }
 
-bool celosia_glfw::ibus::may_lead() {
+bool mira_glfw::ibus::may_lead() {
     return std::any_of(pending.begin(), pending.end(), [](const t_key& key) { return key.event.type == KeyPress && leads(key.event.xkey); });
 }
 
-void celosia_glfw::ibus::listen(int milliseconds) {
+void mira_glfw::ibus::listen(int milliseconds) {
     if (!connected)
         return;
     const clock_type::time_point until = clock_type::now() + std::chrono::milliseconds(milliseconds);
@@ -397,7 +397,7 @@ void celosia_glfw::ibus::listen(int milliseconds) {
     }
 }
 
-void celosia_glfw::ibus::set_text_input(const t_rect* cursor) {
+void mira_glfw::ibus::set_text_input(const t_rect* cursor) {
     context.typing = cursor != nullptr;
     const bool moved = cursor && !same(*cursor, context.at);
     if (cursor) {
@@ -408,7 +408,7 @@ void celosia_glfw::ibus::set_text_input(const t_rect* cursor) {
         tell();
 }
 
-void celosia_glfw::ibus::end_composition() {
+void mira_glfw::ibus::end_composition() {
     if (context.path.empty())
         return;
     context.left = context.shows ? context.composed : "";
@@ -418,18 +418,18 @@ void celosia_glfw::ibus::end_composition() {
     say("Reset");
 }
 
-void celosia_glfw::ibus::forget(GLFWwindow* window) {
+void mira_glfw::ibus::forget(GLFWwindow* window) {
     std::erase_if(pending, [&](const t_key& key) { return key.window == window; });
 }
 
-void celosia_glfw::ibus::close_window(GLFWwindow* window) {
+void mira_glfw::ibus::close_window(GLFWwindow* window) {
     forget(window);
     if (!context.path.empty())
         call(context.path, "org.freedesktop.IBus.Service", "Destroy", "", {}, false);
     context = {};
 }
 
-void celosia_glfw::ibus::close() {
+void mira_glfw::ibus::close() {
     bus.close();
     connected = false;
     pending.clear();

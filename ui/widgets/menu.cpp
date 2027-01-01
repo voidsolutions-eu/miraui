@@ -4,11 +4,11 @@
 
 static int depth = 0; // menus being drawn, each in the one before
 static struct { t_id row = 0; int frame = -1; double since = 0.0; } resting; // the row the mouse is on
-static celosia::t_vec2 left_at(-FLT_MAX, -FLT_MAX); // where the mouse was at the last key for a menu. until it moves only the keyboard opens and closes
+static mira::t_vec2 left_at(-FLT_MAX, -FLT_MAX); // where the mouse was at the last key for a menu. until it moves only the keyboard opens and closes
 static struct { t_id id = 0; int frame = -1; bool keyboard = false; } asked; // for the menu a widget has by itself, in the last frame
 
 static bool rested(t_id row) { // the mouse was on it for long enough to mean it
-    using namespace celosia;
+    using namespace mira;
     if (input::mouse_in_window() == left_at) {
         resting.row = 0;
         return false;
@@ -24,7 +24,7 @@ static bool rested(t_id row) { // the mouse was on it for long enough to mean it
 }
 
 static bool begin(t_id id, const char* label, const t_rect& anchor) {
-    using namespace celosia;
+    using namespace mira;
     const t_vec2 padding = style::frame::size_padding;
     if (!popup::begin(id, anchor, t_vec2(padding.x, whole(padding.y * 0.8f)), whole(core::font_size() * 10.f)))
         return false;
@@ -40,7 +40,7 @@ static bool begin(t_id id, const char* label, const t_rect& anchor) {
 struct t_row { bool pressed, hovered; t_rect rect; t_id id; };
 
 static t_row row(const char* label, const char* right, bool checked, bool arrow, bool open) { // arrow: it opens a sub menu
-    using namespace celosia;
+    using namespace mira;
     const style::t_look::t_menu& look = style::themes::active.menu;
     const t_id id = core::id(label);
     const char* end = render::text::label_end(label);
@@ -80,7 +80,7 @@ static t_row row(const char* label, const char* right, bool checked, bool arrow,
 }
 
 static bool write_down(const char* label, const char* shortcut, bool checked, bool enabled, bool opens) { // for a menu of the system's. no label is a separator
-    using namespace celosia;
+    using namespace mira;
     menu::t_outside& to = *menu::outside;
     const t_id in = to.inside[to.level], id = label ? hash(label, in) : hash_number((uint32_t)++to.lines, in);
     enabled &= !core::disabled;
@@ -93,16 +93,16 @@ static bool write_down(const char* label, const char* shortcut, bool checked, bo
     return id == to.picked && enabled;
 }
 
-void celosia::menu::open(const char* label) { core::open_popup(core::id(label)); }
+void mira::menu::open(const char* label) { core::open_popup(core::id(label)); }
 
-bool celosia::menu::begin(const char* label) {
+bool mira::menu::begin(const char* label) {
     t_rect anchor = core::last.rect;
     anchor.expand(t_vec2(0.f, whole(4.f * style::scale)));
     return ::begin(core::id(label), label, anchor);
 }
 
 static bool asks(t_id id, bool* keyboard) { // for a menu about the last item, which goes there
-    using namespace celosia;
+    using namespace mira;
     const core::t_last& last = core::last;
     *keyboard = core::has_keyboard(last.id) && (input::key_pressed(keys::menu, false) || (input::key_down(keys::shift) && input::key_pressed(keys::f1 + 9, false))); // or shift+f10
     if (!*keyboard && !core::asks_for_menu())
@@ -112,21 +112,21 @@ static bool asks(t_id id, bool* keyboard) { // for a menu about the last item, w
 }
 
 static bool begin_there(t_id id, const char* label) {
-    using namespace celosia;
+    using namespace mira;
     if (!core::popup_open(id))
         return false;
     const t_vec2 pos = core::kept(hash("at", id), t_vec2());
     return begin(id, label, t_rect(pos, pos));
 }
 
-bool celosia::menu::context(const char* label) {
+bool mira::menu::context(const char* label) {
     const t_id id = core::id(label);
     if (bool keyboard; asks(id, &keyboard))
         core::open_popup(id, keyboard);
     return begin_there(id, label);
 }
 
-bool celosia::menu::built_in(t_id id, const char* label) {
+bool mira::menu::built_in(t_id id, const char* label) {
     if (core::trial)
         return begin_there(id, label);
     if (asked.id == id && asked.frame == core::frame() - 1 && core::popup_count() == core::popup_level()) // otherwise the app opened its own
@@ -138,7 +138,7 @@ bool celosia::menu::built_in(t_id id, const char* label) {
     return begin_there(id, label);
 }
 
-bool celosia::menu::item(const char* label, const char* shortcut, bool checked, bool enabled) {
+bool mira::menu::item(const char* label, const char* shortcut, bool checked, bool enabled) {
     if (outside)
         return write_down(label, shortcut, checked, enabled, false);
     const widgets::disabled off(!enabled);
@@ -150,7 +150,7 @@ bool celosia::menu::item(const char* label, const char* shortcut, bool checked, 
     return r.pressed;
 }
 
-bool celosia::menu::sub(const char* label) {
+bool mira::menu::sub(const char* label) {
     if (outside) {
         const bool room = outside->level + 1 < count(outside->inside);
         write_down(label, nullptr, false, true, room);
@@ -177,7 +177,7 @@ bool celosia::menu::sub(const char* label) {
     return true;
 }
 
-void celosia::menu::separator() {
+void mira::menu::separator() {
     if (outside) {
         write_down(nullptr, nullptr, false, true, false);
         return;
@@ -188,7 +188,7 @@ void celosia::menu::separator() {
     core::drawlist()->fill_rect(pos, t_vec2(core::line_end(), pos.y + thickness), style::themes::active.menu.separator);
 }
 
-void celosia::menu::end() {
+void mira::menu::end() {
     if (outside) {
         outside->level--;
         return;
@@ -198,4 +198,4 @@ void celosia::menu::end() {
     popup::end();
 }
 
-static const celosia::ui::t_kept kept(depth, resting, left_at, asked);
+static const mira::ui::t_kept kept(depth, resting, left_at, asked);

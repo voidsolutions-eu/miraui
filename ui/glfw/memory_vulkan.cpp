@@ -5,7 +5,7 @@
 // read smoothly. both can be read outside of a step. one that's asked if it changed anything begins with what was there, and the
 // pixels it draws are counted
 
-using namespace celosia_glfw;
+using namespace mira_glfw;
 
 static constexpr VkFormat format = VK_FORMAT_R16G16B16A16_SFLOAT;
 static VkRenderPass over = VK_NULL_HANDLE, onto = VK_NULL_HANDLE; // all of the image is drawn, or what's there stays
@@ -138,7 +138,7 @@ static bool make_room(t_picture& picture, int width, int height, bool clear) {
     return true;
 }
 
-bool celosia::platform::fit_memory(effects::t_memory& memory, int width, int height) {
+bool mira::platform::fit_memory(effects::t_memory& memory, int width, int height) {
     if (!pass())
         return false;
     if (!memory.pictures) {
@@ -154,10 +154,10 @@ bool celosia::platform::fit_memory(effects::t_memory& memory, int width, int hei
     return make_room(p.both[1 - p.newest], width, height, false);
 }
 
-int celosia::platform::memory_changes(effects::t_memory& memory) { return memory.pictures ? ((t_pictures*)memory.pictures.get())->changes : 0; }
+int mira::platform::memory_changes(effects::t_memory& memory) { return memory.pictures ? ((t_pictures*)memory.pictures.get())->changes : 0; }
 
-static void draw(const celosia::effects::t_step& step, VkPipeline pipeline, VkDescriptorSet constants, uint32_t offset) {
-    using namespace celosia::effects;
+static void draw(const mira::effects::t_step& step, VkPipeline pipeline, VkDescriptorSet constants, uint32_t offset) {
+    using namespace mira::effects;
     const VkCommandBuffer commands = effect_renderer::command_buffer;
     t_pictures& p = *(t_pictures*)step.memory->pictures.get();
     t_picture& newest = p.both[p.newest], & next = p.both[1 - p.newest];
@@ -194,7 +194,7 @@ static void draw(const celosia::effects::t_step& step, VkPipeline pipeline, VkDe
     vkCmdBindPipeline(commands, VK_PIPELINE_BIND_POINT_GRAPHICS, pipeline);
     VkDescriptorSet sets[2 + max_textures] = { newest.set, constants }; // the first is the draw's own, a step doesn't look at it
     uint32_t count = 2;
-    for (const t_texture texture : celosia::effects::commands[step.command].textures)
+    for (const t_texture texture : mira::effects::commands[step.command].textures)
         if (texture)
             sets[count++] = *(const VkDescriptorSet*)texture;
     vkCmdBindDescriptorSets(commands, VK_PIPELINE_BIND_POINT_GRAPHICS, renderer::layout, 0, count, sets, 1, &offset);
@@ -218,7 +218,7 @@ static void draw(const celosia::effects::t_step& step, VkPipeline pipeline, VkDe
         });
 }
 
-void celosia::platform::start_memories() {
+void mira::platform::start_memories() {
     static constexpr effect_renderer::t_memories functions = { ::pass, ::draw, ::destroy };
     effect_renderer::memories = &functions;
 }

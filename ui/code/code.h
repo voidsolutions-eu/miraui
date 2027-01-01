@@ -7,7 +7,7 @@
 //
 // it's read a line at a time, and what goes on in the next line, like a long comment, is in t_state. so a text that grows is read
 // on from its last line
-namespace celosia::code {
+namespace mira::code {
 	enum class e_kind : unsigned char {
 		plain,
 		keyword,

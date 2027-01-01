@@ -5,7 +5,7 @@
 #include <shaders/sheet.h>
 #include <shaders/wave.h>
 
-using namespace celosia;
+using namespace mira;
 
 // the window: the themes, the paper behind everything, the page that's open, and what the pages are made with
 
@@ -209,8 +209,8 @@ void demo::window() {
 	behind_everything();
 	wear();
 
-	variables::title = { "celos", "UI" };
-	celosia::window::begin(variables::title.name.c_str(), t_vec2(0.f, 0.f), ui::size);
+	variables::title = { "mira", "UI" };
+	mira::window::begin(variables::title.name.c_str(), t_vec2(0.f, 0.f), ui::size);
 	render::background();
 	const t_rect room(t_vec2(rounded(style::sidebar::width), rounded(style::titlebar::height)), ui::size);
 	render::begin_tab_content();
@@ -222,7 +222,7 @@ void demo::window() {
 	const style::t_tone border = style::themes::active.groupbox.border;
 	core::drawlist()->fill_rect(t_vec2(0.f, room.min.y - line), t_vec2(ui::size.x, room.min.y), border);
 	core::drawlist()->fill_rect(t_vec2(room.min.x - line, room.min.y), t_vec2(room.min.x, ui::size.y), border);
-	celosia::window::end();
+	mira::window::end();
 
 	actions();
 	draw_wave();

@@ -4,7 +4,7 @@
 
 // what the renderers do for a frame, step by step. plan() works it out from the draw lists: which draws show in the parts of the
 // frame that have to be drawn again, and when what's behind glass is copied for it. the same for both of them, see drawing.cpp
-namespace celosia::core::drawing {
+namespace mira::core::drawing {
 	struct t_step { // a draw, or a callback when there's one
 		const t_draw* callback;
 		const t_drawlist* list;    // the callback's

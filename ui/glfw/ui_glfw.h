@@ -6,7 +6,7 @@
 #define GLFW_INCLUDE_NONE
 #include <GLFW/glfw3.h>
 
-namespace celosia_glfw {
+namespace mira_glfw {
 	GLFWwindow* current_window(); // the one that's worked with, null off-screen
 
 	namespace vulkan {
@@ -107,7 +107,7 @@ namespace celosia_glfw {
 		void destroy(); // what create_texture() keeps around, the device has to be idle
 	}
 
-	int code_of(int key, int scancode = 0); // glfw's key in celosia::keys and the other way around, -1 when there's no match. see keys_glfw.cpp
+	int code_of(int key, int scancode = 0); // glfw's key in mira::keys and the other way around, -1 when there's no match. see keys_glfw.cpp
 	int key_of(int code);
 
 	namespace x11 { // the compositor blurring the desktop behind the window (kwin), see blur_x11.cpp
@@ -123,7 +123,7 @@ namespace celosia_glfw {
 		inline bool (*special)(GLFWwindow* window) = nullptr; // called for each window once it's made, for a part that an app may not have. true when it's one of its own, the desktop isn't blurred behind those. see tray_menu_x11.cpp
 		void set_blur(GLFWwindow* window, bool enabled, float rounding); // rounding: the window's corners, the blur stays inside them
 		std::vector<t_rect> rows_of(const t_rect& rect, int radius); // one with round corners in ones without, which x11 can take: a row of pixels each where the corners are
-		void show_preview(const celosia::platform::t_preview& preview, const t_rect& over); // over: the app's window. see preview_x11.cpp
+		void show_preview(const mira::platform::t_preview& preview, const t_rect& over); // over: the app's window. see preview_x11.cpp
 		bool drag(GLFWwindow* window, int edges, t_vec2 from); // see platform::drag() and drag_x11.cpp
 		void took(GLFWwindow* window); // the mouse left the window or it moved, which is the window manager when it was asked
 		void mouse_moved();
@@ -154,7 +154,7 @@ namespace celosia_glfw {
 		void forget_input_method(GLFWwindow* window); // the window is closed, null when the last one was
 	}
 
-	namespace effect_renderer { // vulkan side of celosia::effects, see effects_vulkan.cpp
+	namespace effect_renderer { // vulkan side of mira::effects, see effects_vulkan.cpp
 		inline VkCommandBuffer command_buffer = VK_NULL_HANDLE; // the frame being recorded, set by vulkan::render()
 
 		bool create();           // what all windows share, after renderer::create()
@@ -167,7 +167,7 @@ namespace celosia_glfw {
 
 		struct t_memories { // what's only there with a shader that has a memory, see memory_vulkan.cpp
 			VkRenderPass (*pass)(); // the one its pipeline is for, null when there's no memory for it
-			void (*draw)(const celosia::effects::t_step& step, VkPipeline pipeline, VkDescriptorSet constants, uint32_t offset);
+			void (*draw)(const mira::effects::t_step& step, VkPipeline pipeline, VkDescriptorSet constants, uint32_t offset);
 			void (*destroy)();      // all of it, the device has to be idle
 		};
 		inline const t_memories* memories = nullptr;

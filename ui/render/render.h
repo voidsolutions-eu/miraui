@@ -1,8 +1,8 @@
 #pragma once
 
-namespace celosia::effects { struct t_fill; }
+namespace mira::effects { struct t_fill; }
 
-namespace celosia::render {
+namespace mira::render {
 	struct t_tab_content { // what the open tab drew this frame, the tab switch fades it out and in
 		t_drawlist* drawlist = nullptr; // the window's, from vtx_begin to vtx_end: the groupbox panels and titles
 		int vtx_begin = 0, vtx_end = 0;

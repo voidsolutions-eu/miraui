@@ -1,7 +1,7 @@
 # writes a file as c++: `const unsigned char* const <name>` with its bytes and `const int <name>_size`
-#   celosui_write_embedded(<output.cpp> <file> <name> <c++ before the arrays> [<how to call the file in the comment>])
+#   miraui_write_embedded(<output.cpp> <file> <name> <c++ before the arrays> [<how to call the file in the comment>])
 # also a script, for doing it at build time: cmake -DFILE= -DNAME= -DOUTPUT= -DHEADER= -DBY= -P embed_file.cmake
-function(celosui_write_embedded output file name before)
+function(miraui_write_embedded output file name before)
     file(SIZE ${file} size)
     file(READ ${file} hex HEX)
     math(EXPR missing "(8 - ${size} % 8) % 8")
@@ -16,5 +16,5 @@ endfunction()
 
 if(CMAKE_SCRIPT_MODE_FILE STREQUAL CMAKE_CURRENT_LIST_FILE)
     get_filename_component(file_name ${FILE} NAME)
-    celosui_write_embedded(${OUTPUT} ${FILE} ${NAME} "#include \"${HEADER}\"\n" "${file_name}, written by ${BY}()")
+    miraui_write_embedded(${OUTPUT} ${FILE} ${NAME} "#include \"${HEADER}\"\n" "${file_name}, written by ${BY}()")
 endif()

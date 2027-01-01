@@ -8,7 +8,7 @@
 // hundreds of values, so many of them are changed at once, and one half after the other when that makes a difference. nobody
 // sees any of these frames, and the app's go on in between
 
-using namespace celosia;
+using namespace mira;
 namespace themes = style::themes;
 
 namespace {
@@ -334,7 +334,7 @@ static void find_values(void (*window)()) { // core::trials
     windows::happened();
 }
 
-void celosia::tools::inspect(t_id node) {
+void mira::tools::inspect(t_id node) {
     if (current.places)
         current.places->stop();
     current = {};
@@ -351,7 +351,7 @@ void celosia::tools::inspect(t_id node) {
     windows::happened();
 }
 
-const tools::t_inspected& celosia::tools::inspected() {
+const tools::t_inspected& mira::tools::inspected() {
     t_inspection& it = current;
     if (!it.stack.empty() && !it.places)
         it.places = std::make_unique<t_loading<std::vector<t_code_place>>>([stack = it.stack] { return places_in_app(stack); });

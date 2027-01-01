@@ -5,7 +5,7 @@
 
 // what the pages of the tools' window have in common. they're drawn in that window, and what they're about is in the app's: it
 // can be looked at and changed inside of a t_there
-namespace celosia::tools {
+namespace mira::tools {
 	struct t_there { // the app's window is the one that's worked with, up to the end of the scope
 		t_there();
 		ui::meanwhile in;

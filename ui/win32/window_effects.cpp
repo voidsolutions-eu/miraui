@@ -1,12 +1,12 @@
 #include "../win32/ui_win32.h"
 
-void celosia_win32::window::enable_transparency(HWND hwnd) { // the frame's alpha is what the desktop shows of it
+void mira_win32::window::enable_transparency(HWND hwnd) { // the frame's alpha is what the desktop shows of it
     SetLayeredWindowAttributes(hwnd, RGB(0, 0, 0), BYTE(255), LWA_ALPHA);
     const MARGINS margin{ -1, -1, -1, -1 }; // the whole window composes with alpha
     DwmExtendFrameIntoClientArea(hwnd, &margin);
 }
 
-void celosia_win32::window::enable_blur(HWND hwnd, int accent) {
+void mira_win32::window::enable_blur(HWND hwnd, int accent) {
     struct accent_policy {
         int accent_state;
         int accent_flags;

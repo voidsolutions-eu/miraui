@@ -5,11 +5,11 @@
 // keys that are pressed together, the way they're shown to the user: "Ctrl+S", "Ctrl+Shift+F5", "Alt+Left", "Ctrl++". a letter or a sign
 // is the key that has it in the user's layout. input::shortcut() is for the app's window, platform::hotkey() also works while another program
 // is in front, and widgets::shortcut() lets the user pick them
-namespace celosia {
+namespace mira {
 	struct t_shortcut {
 		bool control = false, shift = false, alt = false;
 		bool super = false;    // the windows key, also called that
-		int key = 0;           // celosia::keys code, 0 for a sign: that isn't on the same key everywhere
+		int key = 0;           // mira::keys code, 0 for a sign: that isn't on the same key everywhere
 		unsigned int sign = 0; // unicode, a small letter when it's one
 		bool empty() const { return !key && !sign; }
 		bool operator==(const t_shortcut&) const = default;
@@ -21,7 +21,7 @@ namespace celosia {
 		t_shortcut read(std::string_view text); // empty when it isn't one. however it's written: "ctrl + s", "Control+S", "Delete" and "Del"
 		std::string written(const t_shortcut& keys);
 		bool fits(const t_shortcut& keys, const input::t_typed& typed); // that was pressed
-		int key_with(unsigned int sign, bool* shift); // celosia::keys code of the one it's on in the user's layout, and whether shift has to be held for it. 0 when there's none
+		int key_with(unsigned int sign, bool* shift); // mira::keys code of the one it's on in the user's layout, and whether shift has to be held for it. 0 when there's none
 		unsigned int sign_on(int key);                // without shift, 0 when it types nothing
 
 		bool picking();            // widgets::shortcut() waits for some, so the app's own don't do anything meanwhile

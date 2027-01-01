@@ -2,7 +2,7 @@
 #include <optional>
 #include "tokens.h"
 
-namespace celosia::style {
+namespace mira::style {
 	// how big the ui is drawn, 1 at 96 dpi. platform::create() sets it from the monitor the window opens on and set_scale()
 	// scales the sizes in here along, they're in pixels at scale 1 until then
 	inline float scale = 1.f;

@@ -3,16 +3,16 @@
 #include "types.h"
 #include <cmath>
 #if defined(__SSE2__) || defined(_M_X64)
-#define CELOSUI_SSE
+#define MIRAUI_SSE
 #include <emmintrin.h>
 #endif
 
 // four numbers at once where the processor can do that, a color or a rect's min and max. the results are the same as one after
 // the other. it's for what's done many times in every frame
 
-namespace celosia {
+namespace mira {
 	struct t_four {
-#ifdef CELOSUI_SSE
+#ifdef MIRAUI_SSE
 		__m128 n;
 		t_four(__m128 n) : n(n) {}
 		t_four(float a, float b, float c, float d) : n(_mm_setr_ps(a, b, c, d)) {} // from the registers they're in. read from where they were just written one by one the processor would have to wait for that
@@ -33,7 +33,7 @@ namespace celosia {
 	};
 
 	inline t_rgba packed(const t_four& color) { // the numbers a t_color makes of it
-#ifdef CELOSUI_SSE
+#ifdef MIRAUI_SSE
 		const __m128 inside = _mm_min_ps(_mm_max_ps(color.n, _mm_setzero_ps()), _mm_set1_ps(1.f));
 		const __m128i whole = _mm_cvttps_epi32(_mm_add_ps(_mm_mul_ps(inside, _mm_set1_ps(255.f)), _mm_set1_ps(0.5f)));
 		const __m128i half = _mm_packs_epi32(whole, whole);
@@ -44,7 +44,7 @@ namespace celosia {
 	}
 
 	inline bool closer_than(float by, const t_four& a, const t_four& b) { // all four of them
-#ifdef CELOSUI_SSE
+#ifdef MIRAUI_SSE
 		return _mm_movemask_ps(_mm_cmplt_ps(_mm_andnot_ps(_mm_set1_ps(-0.f), _mm_sub_ps(a.n, b.n)), _mm_set1_ps(by))) == 15;
 #else
 		return fabsf(a.n[0] - b.n[0]) < by && fabsf(a.n[1] - b.n[1]) < by && fabsf(a.n[2] - b.n[2]) < by && fabsf(a.n[3] - b.n[3]) < by;

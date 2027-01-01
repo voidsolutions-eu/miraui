@@ -5,8 +5,8 @@
 // numbers there say how many lines a part has, but one that was written by hand often has others. so a line that
 // can only be one of the part belongs to it either way
 
-using namespace celosia;
-using namespace celosia::code;
+using namespace mira;
+using namespace mira::code;
 
 namespace {
     struct t_reader {
@@ -212,7 +212,7 @@ namespace {
     };
 }
 
-int celosia::code::read_patch(std::string_view patch, std::vector<t_patched>* to) {
+int mira::code::read_patch(std::string_view patch, std::vector<t_patched>* to) {
     t_reader reader{ patch, *to };
     reader.read();
     return reader.files;

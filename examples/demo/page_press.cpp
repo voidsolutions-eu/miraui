@@ -1,6 +1,6 @@
 #include "press.h"
 
-using namespace celosia;
+using namespace mira;
 
 // the sheet on the press. what's typed becomes a sigil while it's typed, its thorns reach for the mouse, a click stamps a small
 // one next to it, and what's pulled at smears

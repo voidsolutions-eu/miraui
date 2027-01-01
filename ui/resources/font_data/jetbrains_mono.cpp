@@ -4284,5 +4284,5 @@ static const uint64_t bytes[] = {
     0x0300030002000100,0x0200010000000000,0x0000000002000300,0x0500030002000100,0x0200010000000000,0x0000000004000300,0x0100030003000100,0x0100000000000400,
     0x0000010003000100,0x0400010000006e00,0x0400010001000300,0x0500010000000000,0x0100010001000300,0x0000000000000400,
 };
-const unsigned char* const celosia::resources::font_data::jetbrains_mono = (const unsigned char*)bytes;
-const int celosia::resources::font_data::jetbrains_mono_size = 273900;
+const unsigned char* const mira::resources::font_data::jetbrains_mono = (const unsigned char*)bytes;
+const int mira::resources::font_data::jetbrains_mono_size = 273900;

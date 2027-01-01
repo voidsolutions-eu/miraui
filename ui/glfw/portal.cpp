@@ -4,8 +4,8 @@
 // what a desktop does for its programs, like a window to pick files in, is asked for at its portal, over the user's d-bus. that
 // looks like the rest of the desktop, and works for a program in a sandbox too
 
-using namespace celosia;
-using namespace celosia_glfw::dbus;
+using namespace mira;
+using namespace mira_glfw::dbus;
 
 static const char* const portal = "org.freedesktop.portal.Desktop", * const portal_path = "/org/freedesktop/portal/desktop";
 
@@ -58,10 +58,10 @@ static void opened(const t_message& message) { // the portal took the call, and 
         one->pick->shows = true;
         if (one->pick->state == state)
             return;
-        late = t_reader{ .bytes = message.body }.text(); // celosui's own is there instead
+        late = t_reader{ .bytes = message.body }.text(); // miraui's own is there instead
         requests.erase(one);
     }
-    if (t_connection* const desktop = celosia_glfw::desktop::connection())
+    if (t_connection* const desktop = mira_glfw::desktop::connection())
         desktop->send(call_to(portal, late, "org.freedesktop.portal.Request", "Close"));
 }
 
@@ -162,14 +162,14 @@ static t_writer as_values(const dialog::t_pick& pick, const std::string& token) 
     return out;
 }
 
-void celosia::platform::pick_files(const std::shared_ptr<dialog::t_pick>& pick) {
-    t_connection* desktop = celosia_glfw::desktop::connection();
+void mira::platform::pick_files(const std::shared_ptr<dialog::t_pick>& pick) {
+    t_connection* desktop = mira_glfw::desktop::connection();
     if (desktop) {
-        celosia_glfw::desktop::hear(take);
+        mira_glfw::desktop::hear(take);
         const std::lock_guard lock(guard); // the answer can be faster
-        t_request one = { .token = "celosui" + std::to_string(++last_token), .pick = pick };
+        t_request one = { .token = "miraui" + std::to_string(++last_token), .pick = pick };
         one.serial = desktop->send(call_to(portal, portal_path, "org.freedesktop.portal.FileChooser", pick->what == dialog::t_pick::save ? "SaveFile" : "OpenFile", "ssa{sv}", as_values(*pick, one.token)));
-        desktop = celosia_glfw::desktop::connection(); // when it went meanwhile nobody says so again
+        desktop = mira_glfw::desktop::connection(); // when it went meanwhile nobody says so again
         if (desktop)
             requests.push_back(std::move(one));
     }

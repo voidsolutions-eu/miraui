@@ -1439,5 +1439,5 @@ static const uint64_t bytes[] = {
     0xb500b500fe003101,0x1801ac00bd00bd00,0xff00ca0015019701,0xed00310151011601,0x000100010001f600,0x9501200195010001,0x5001ff00dc002001,0x4601250126014701,
     0xe501ba017301e800,0x16010901eb00e501,0x0cfef40100100100,0xe2fa0000a306e803,0x000001000000d305,0x0000000000000000,0x0000000001000000,
 };
-const unsigned char* const celosia::resources::font_data::noto_symbols = (const unsigned char*)bytes;
-const int celosia::resources::font_data::noto_symbols_size = 91828;
+const unsigned char* const mira::resources::font_data::noto_symbols = (const unsigned char*)bytes;
+const int mira::resources::font_data::noto_symbols_size = 91828;

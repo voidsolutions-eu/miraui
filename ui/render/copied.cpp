@@ -2,28 +2,28 @@
 #include "copied.h"
 #include <algorithm>
 
-using celosia::render::t_copy;
+using mira::render::t_copy;
 
-void celosia::render::fade(t_drawlist* list, int from, float alpha) {
+void mira::render::fade(t_drawlist* list, int from, float alpha) {
     for (int i = from; i < list->vertices.size(); i++)
         list->vertices[i].color = faded(list->vertices[i].color, alpha);
 }
 
-void celosia::render::fade(core::t_surface* surface, int from, int areas, float alpha) {
+void mira::render::fade(core::t_surface* surface, int from, int areas, float alpha) {
     fade(&surface->drawlist, from, alpha);
     for (size_t i = areas; i < surface->children.size(); i++)
         fade(surface->children[i], 0, 0, alpha);
 }
 
-static bool is_batched(const celosia::t_vertex& vertex) { return vertex.uv.x > celosia::effects::batched_uv - 0.5f; }
-static int batched_at(const celosia::t_vertex& vertex) { return (int)(vertex.uv.x - celosia::effects::batched_uv + 0.5f); }
+static bool is_batched(const mira::t_vertex& vertex) { return vertex.uv.x > mira::effects::batched_uv - 0.5f; }
+static int batched_at(const mira::t_vertex& vertex) { return (int)(vertex.uv.x - mira::effects::batched_uv + 0.5f); }
 
-static uint64_t version_of(celosia::t_texture texture) { // the fonts' changes with each new letter, that doesn't matter to those that are there
-    return texture == celosia::resources::fonts::atlas.texture ? 0 : celosia::platform::texture_version(texture);
+static uint64_t version_of(mira::t_texture texture) { // the fonts' changes with each new letter, that doesn't matter to those that are there
+    return texture == mira::resources::fonts::atlas.texture ? 0 : mira::platform::texture_version(texture);
 }
 
-static float fills(const celosia::t_vertex& vertex, bool from_fonts, const std::vector<celosia::effects::t_batched>& batch) { // how much something with that corner covers what's under it, 0 for a line or a letter
-    using namespace celosia;
+static float fills(const mira::t_vertex& vertex, bool from_fonts, const std::vector<mira::effects::t_batched>& batch) { // how much something with that corner covers what's under it, 0 for a line or a letter
+    using namespace mira;
     const float alpha = (float)(vertex.color >> 24) / 255.f;
     if (is_batched(vertex)) // of those only a gradient
         return vertex.uv.y < 0.5f ? alpha * batch[batched_at(vertex)].color_a.w : 0.f;
@@ -87,14 +87,14 @@ void t_copy::add(t_taking& now, const core::t_surface* surface, int first_vertex
             continue;
         if (by && effect < 0) {
             const auto which = (size_t)(intptr_t)by->data;
-            if (by->callback != platform::draw_effect || which >= celosia::effects::commands.size())
+            if (by->callback != platform::draw_effect || which >= mira::effects::commands.size())
                 continue;
-            t_effect one = { celosia::effects::commands[which] };
-            if (one.command.shader->uses & celosia::effects::uses_backdrop) // there's something else under it
+            t_effect one = { mira::effects::commands[which] };
+            if (one.command.shader->uses & mira::effects::uses_backdrop) // there's something else under it
                 continue;
-            for (int i = 0; i < celosia::effects::max_textures; i++)
+            for (int i = 0; i < mira::effects::max_textures; i++)
                 one.versions[i] = version_of(one.command.textures[i]);
-            const float* const values = &celosia::effects::constants[one.command.first];
+            const float* const values = &mira::effects::constants[one.command.first];
             const t_rect place = from_there(t_rect(values[0], values[1], values[2], values[3])); // they all begin with that
             one.command.first = (int)constants.size();
             constants.insert(constants.end(), values, values + one.command.floats);
@@ -121,12 +121,12 @@ void t_copy::add(t_taking& now, const core::t_surface* surface, int first_vertex
                 const int at = batched_at(vertex);
                 if (last != at) {
                     last = at;
-                    batch.push_back(celosia::effects::batch[at]);
+                    batch.push_back(mira::effects::batch[at]);
                     t_vec4& r = batch.back().rect;
                     const t_rect place = from_there(t_rect(r.x, r.y, r.z, r.w));
                     r = t_vec4(place.min.x, place.min.y, place.max.x, place.max.y);
                 }
-                vertex.uv.x = celosia::effects::batched_uv + (float)(batch.size() - 1);
+                vertex.uv.x = mira::effects::batched_uv + (float)(batch.size() - 1);
             }
             vertices.push_back(vertex);
         }
@@ -189,13 +189,13 @@ void t_copy::draw(t_drawlist* drawlist, t_vec2 pos, float alpha) const {
             continue;
         if (!there(part.texture, part.version) || (effect && !std::equal(std::begin(effect->versions), std::end(effect->versions), std::begin(effect->command.textures), [&](uint64_t version, t_texture texture) { return there(texture, version); })))
             continue;
-        celosia::effects::t_command command = effect ? effect->command : celosia::effects::t_command{};
-        if (command.memory && !celosia::effects::memories->again(command)) // it was forgotten
+        mira::effects::t_command command = effect ? effect->command : mira::effects::t_command{};
+        if (command.memory && !mira::effects::memories->again(command)) // it was forgotten
             continue;
         drawlist->push_clip(part.clip.min + pos, part.clip.max + pos, true);
         drawlist->push_texture(part.texture);
         if (effect)
-            celosia::effects::begin_again(drawlist, command, &constants[command.first], pos * pixels);
+            mira::effects::begin_again(drawlist, command, &constants[command.first], pos * pixels);
         const t_drawlist::t_room room = drawlist->reserve(part.indices, part.vertices);
         for (int i = 0; i < part.vertices; i++) {
             t_vertex& v = room.vertices[i] = vertices[from + i];
@@ -204,17 +204,17 @@ void t_copy::draw(t_drawlist* drawlist, t_vec2 pos, float alpha) const {
             if (is_batched(v)) {
                 int& at = again[batched_at(v)];
                 if (at == -2)
-                    at = celosia::effects::batch_again(drawlist, (int)(room.vertices - drawlist->vertices.data()) + i, batch[batched_at(v)], pos * pixels);
+                    at = mira::effects::batch_again(drawlist, (int)(room.vertices - drawlist->vertices.data()) + i, batch[batched_at(v)], pos * pixels);
                 if (at < 0)
                     shows = 0.f;
-                v.uv.x = celosia::effects::batched_uv + (float)larger(at, 0);
+                v.uv.x = mira::effects::batched_uv + (float)larger(at, 0);
             }
             v.color = render::faded(v.color, shows);
         }
         for (int i = 0; i < part.indices; i++)
             room.indices[i] = (t_index)(room.first + indices[first + i]);
         if (effect)
-            celosia::effects::end_again(drawlist);
+            mira::effects::end_again(drawlist);
         drawlist->pop_texture();
         drawlist->pop_clip();
     }

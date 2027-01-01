@@ -81,7 +81,7 @@ static void deflate(std::vector<unsigned char>& out, const std::vector<unsigned 
     bits.add(0, 7);
 }
 
-std::vector<unsigned char> celosia::resources::images::png(const std::vector<unsigned char>& rgba, int width, int height) {
+std::vector<unsigned char> mira::resources::images::png(const std::vector<unsigned char>& rgba, int width, int height) {
     if (width <= 0 || height <= 0 || rgba.size() != (size_t)width * height * 4)
         return {};
     std::vector<unsigned char> out = { 0x89, 'P', 'N', 'G', '\r', '\n', 0x1A, '\n' };
@@ -133,7 +133,7 @@ std::vector<unsigned char> celosia::resources::images::png(const std::vector<uns
     return out;
 }
 
-bool celosia::resources::images::save(const std::string& path, const std::vector<unsigned char>& rgba, int width, int height) {
+bool mira::resources::images::save(const std::string& path, const std::vector<unsigned char>& rgba, int width, int height) {
     const std::vector<unsigned char> bytes = png(rgba, width, height);
     if (bytes.empty())
         return false;

@@ -1,6 +1,6 @@
 #include "../ui.h"
 
-bool celosia::widgets::icon_button(const char* icon, const char* tip, float size) {
+bool mira::widgets::icon_button(const char* icon, const char* tip, float size) {
     const style::t_look::t_icon_button& look = style::themes::active.icon_button;
     const t_id id = core::id(icon);
     if (size <= 0.f)

@@ -7,8 +7,8 @@
 // ends. what's a type or a function shows in what's next to a name: t_vec2 size, vector<int>, draw(). pages, css, yaml and settings
 // have a reader each
 
-using namespace celosia;
-using namespace celosia::code;
+using namespace mira;
+using namespace mira::code;
 
 namespace {
     enum e_how : unsigned char { // t_state::how. the first ones are about the text or comment it's in
@@ -1700,7 +1700,7 @@ namespace {
     }
 }
 
-void celosia::code::read(std::string_view line, int language, t_state* state, int offset, std::vector<t_part>* to) {
+void mira::code::read(std::string_view line, int language, t_state* state, int offset, std::vector<t_part>* to) {
     if (language < 0)
         return;
     const t_words& known = words(language);
@@ -1721,7 +1721,7 @@ void celosia::code::read(std::string_view line, int language, t_state* state, in
     }
 }
 
-void celosia::code::read_all(std::string_view text, int language, int offset, std::vector<t_part>* to) {
+void mira::code::read_all(std::string_view text, int language, int offset, std::vector<t_part>* to) {
     t_state state;
     for (size_t at = 0; at <= text.size(); ) {
         const size_t end = smaller(text.find('\n', at), text.size());

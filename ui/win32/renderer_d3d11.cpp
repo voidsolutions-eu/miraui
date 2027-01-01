@@ -34,18 +34,18 @@ static ID3D11Buffer* make_buffer(size_t size, UINT bind) {
     desc.BindFlags = bind;
     desc.CPUAccessFlags = D3D11_CPU_ACCESS_WRITE;
     ID3D11Buffer* made = nullptr;
-    celosia_win32::d3d::device->CreateBuffer(&desc, nullptr, &made);
+    mira_win32::d3d::device->CreateBuffer(&desc, nullptr, &made);
     return made;
 }
 
-ID3D11Buffer* celosia_win32::renderer::create_constants(size_t size) { return make_buffer(size, D3D11_BIND_CONSTANT_BUFFER); }
+ID3D11Buffer* mira_win32::renderer::create_constants(size_t size) { return make_buffer(size, D3D11_BIND_CONSTANT_BUFFER); }
 
-void* celosia_win32::renderer::begin_writing(ID3D11Buffer* buffer) {
+void* mira_win32::renderer::begin_writing(ID3D11Buffer* buffer) {
     D3D11_MAPPED_SUBRESOURCE mapped;
     return SUCCEEDED(d3d::device_context->Map(buffer, 0, D3D11_MAP_WRITE_DISCARD, 0, &mapped)) ? mapped.pData : nullptr;
 }
 
-bool celosia_win32::renderer::create() {
+bool mira_win32::renderer::create() {
     ID3D11Device* const device = d3d::device;
     const D3D11_INPUT_ELEMENT_DESC parts[] = {
         { "POSITION", 0, DXGI_FORMAT_R32G32_FLOAT, 0, (UINT)offsetof(t_vertex, pos), D3D11_INPUT_PER_VERTEX_DATA, 0 },
@@ -90,7 +90,7 @@ bool celosia_win32::renderer::create() {
     return SUCCEEDED(device->CreateBlendState(&blend, &blended)) && SUCCEEDED(device->CreateRasterizerState(&raster, &cut_out)) && SUCCEEDED(device->CreateDepthStencilState(&depth, &flat));
 }
 
-void celosia_win32::renderer::destroy() {
+void mira_win32::renderer::destroy() {
     if (d3d::device_context)
         d3d::device_context->ClearState(); // it would keep them alive
     release(place);
@@ -108,15 +108,15 @@ void celosia_win32::renderer::destroy() {
     vertices.size = indices.size = 0;
 }
 
-void celosia_win32::renderer::blend(bool on) { d3d::device_context->OMSetBlendState(on ? blended : replacing, nullptr, 0xffffffff); }
+void mira_win32::renderer::blend(bool on) { d3d::device_context->OMSetBlendState(on ? blended : replacing, nullptr, 0xffffffff); }
 
-bool celosia_win32::renderer::is_mask(ID3D11ShaderResourceView* view) {
+bool mira_win32::renderer::is_mask(ID3D11ShaderResourceView* view) {
     D3D11_SHADER_RESOURCE_VIEW_DESC desc;
     view->GetDesc(&desc);
     return desc.Format == DXGI_FORMAT_A8_UNORM;
 }
 
-void celosia_win32::renderer::cover_begins() {
+void mira_win32::renderer::cover_begins() {
     ID3D11DeviceContext* const context = d3d::device_context;
     context->IASetInputLayout(nullptr); // cover.hlsl makes up its vertices
     context->IASetPrimitiveTopology(D3D11_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
@@ -125,22 +125,22 @@ void celosia_win32::renderer::cover_begins() {
     blend(false);
 }
 
-void celosia_win32::renderer::set_viewport(t_vec2 size) {
+void mira_win32::renderer::set_viewport(t_vec2 size) {
     const D3D11_VIEWPORT viewport = { 0.f, 0.f, size.x, size.y, 0.f, 1.f };
     d3d::device_context->RSSetViewports(1, &viewport);
 }
 
-void celosia_win32::renderer::vertices_begin() {
+void mira_win32::renderer::vertices_begin() {
     ID3D11DeviceContext* const context = d3d::device_context;
     context->OMSetRenderTargets(1, &d3d::canvas_view, nullptr);
-    set_viewport(celosia::core::draw_data()->size);
+    set_viewport(mira::core::draw_data()->size);
     context->IASetInputLayout(layout);
     context->VSSetShader(place, nullptr, 0);
 }
 
 static void begin() { // all there is to set, an app's own drawing may have changed any of it
-    ID3D11DeviceContext* const context = celosia_win32::d3d::device_context;
-    celosia_win32::renderer::vertices_begin();
+    ID3D11DeviceContext* const context = mira_win32::d3d::device_context;
+    mira_win32::renderer::vertices_begin();
     const UINT stride = sizeof(t_vertex), offset = 0;
     context->IASetVertexBuffers(0, 1, &vertices.buffer, &stride, &offset);
     context->IASetIndexBuffer(indices.buffer, sizeof(t_index) == 2 ? DXGI_FORMAT_R16_UINT : DXGI_FORMAT_R32_UINT, 0);
@@ -153,16 +153,16 @@ static void begin() { // all there is to set, an app's own drawing may have chan
     context->PSSetShader(drawing, nullptr, 0);
     context->PSSetSamplers(0, 1, &sampler);
     context->OMSetDepthStencilState(flat, 0);
-    celosia_win32::renderer::blend(true);
+    mira_win32::renderer::blend(true);
 }
 
 static bool write(t_growing& to, UINT bind, size_t size, size_t room, const std::vector<t_drawlist*>& lists, const auto& part) { // one of each list's buffers, behind each other
     if (to.size < size || !to.buffer) {
-        celosia_win32::release(to.buffer);
+        mira_win32::release(to.buffer);
         to.buffer = make_buffer(size + room, bind); // so that a frame with a little more in it doesn't need another one
         to.size = to.buffer ? size + room : 0;
     }
-    unsigned char* out = to.buffer ? (unsigned char*)celosia_win32::renderer::begin_writing(to.buffer) : nullptr;
+    unsigned char* out = to.buffer ? (unsigned char*)mira_win32::renderer::begin_writing(to.buffer) : nullptr;
     if (!out)
         return false;
     for (const t_drawlist* list : lists) {
@@ -172,11 +172,11 @@ static bool write(t_growing& to, UINT bind, size_t size, size_t room, const std:
             memcpy(out, from.data(), bytes);
         out += bytes;
     }
-    celosia_win32::d3d::device_context->Unmap(to.buffer, 0);
+    mira_win32::d3d::device_context->Unmap(to.buffer, 0);
     return true;
 }
 
-bool celosia_win32::renderer::draw(const t_draw_data& data) {
+bool mira_win32::renderer::draw(const t_draw_data& data) {
     ID3D11DeviceContext* const context = d3d::device_context;
     if (data.size.x <= 0.f || data.size.y <= 0.f)
         return true;
@@ -193,11 +193,11 @@ bool celosia_win32::renderer::draw(const t_draw_data& data) {
     bool effects_only = true; // since then
     bool ours = true, mask = false; // the shader is the renderer's, and which of the two
     ID3D11ShaderResourceView* bound = nullptr; // most steps have the texture of the one before
-    for (const celosia::core::drawing::t_step& step : celosia::core::drawing::steps) {
+    for (const mira::core::drawing::t_step& step : mira::core::drawing::steps) {
         if (step.callback) {
             if (step.callback->callback != reset_drawing) {
                 step.callback->callback(step.list, step.callback);
-                effects_only &= step.callback->callback == celosia::platform::draw_effect;
+                effects_only &= step.callback->callback == mira::platform::draw_effect;
                 ours = false;
             }
             else if (effects_only) { // they only change these two

@@ -2,7 +2,7 @@
 #include <numeric>
 
 // what widgets::list() remembers of one. ordered.cpp puts its rows in another order
-namespace celosia::lists {
+namespace mira::lists {
 	struct t_heights { // of the rows, a binary indexed tree: changing one, summing up to one and finding the one at a height take log n steps
 		struct t_node { // of the rows a power of two before it, up to it
 			double sum = 0.0;

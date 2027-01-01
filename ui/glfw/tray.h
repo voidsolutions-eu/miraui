@@ -4,8 +4,8 @@
 // the icon next to the clock on linux. today's panels ask the app about it over d-bus, see tray_dbus.cpp. older and small ones only have room
 // for a window of the app's, see tray_x11.cpp, and everything about it is the app's to draw then, see tray_menu_x11.cpp
 
-namespace celosia_glfw::tray {
-	using t_look = std::shared_ptr<const celosia::platform::t_tray_look>;
+namespace mira_glfw::tray {
+	using t_look = std::shared_ptr<const mira::platform::t_tray_look>;
 
 	// from any thread
 	void dock(const t_look& look);           // it goes into an older panel, once there is one. null takes it out of there

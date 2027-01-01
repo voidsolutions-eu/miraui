@@ -5,16 +5,16 @@
 // there's only as much of the window as they cover
 
 #ifdef _WIN32
-void celosia_glfw::tray::open_menu(const t_rect&) {}
-void celosia_glfw::tray::open_tip(const t_rect&) {}
-void celosia_glfw::tray::close_tip() {}
+void mira_glfw::tray::open_menu(const t_rect&) {}
+void mira_glfw::tray::open_tip(const t_rect&) {}
+void mira_glfw::tray::close_tip() {}
 #else
 #define GLFW_EXPOSE_NATIVE_X11
 #include <GLFW/glfw3native.h>
 #include <X11/Xatom.h>
 #include <X11/extensions/shape.h>
 
-using namespace celosia;
+using namespace mira;
 
 static const char* const menu_window = "##menu of the tray", * const tip_window = "##tip of the tray";
 static t_rect opened_at;     // the icon, on the screen
@@ -70,7 +70,7 @@ static void show_covered() { // the rest of the window isn't on the screen
     covered_before = covered;
     std::vector<XRectangle> parts;
     for (const t_rect& rect : covered)
-        for (const t_rect& row : celosia_glfw::x11::rows_of(core::in_window(rect), composited ? 0 : (int)style::general::rounding_popup)) // a compositor shows round corners the way they're drawn
+        for (const t_rect& row : mira_glfw::x11::rows_of(core::in_window(rect), composited ? 0 : (int)style::general::rounding_popup)) // a compositor shows round corners the way they're drawn
             parts.push_back({ (short)row.min.x, (short)row.min.y, (unsigned short)row.width(), (unsigned short)row.height() });
     XShapeCombineRectangles(glfwGetX11Display(), (Window)platform::native_window(), ShapeBounding, 0, 0, parts.data(), (int)parts.size(), ShapeSet, Unsorted);
 }
@@ -154,7 +154,7 @@ static void draw_tip() {
     window::end();
 }
 
-void celosia_glfw::tray::open_menu(const t_rect& icon) {
+void mira_glfw::tray::open_menu(const t_rect& icon) {
     const std::shared_ptr<const platform::t_tray_look> look = platform::tray_look();
     if (!look || look->entries.empty() || windows::is_open(menu_window))
         return;
@@ -165,7 +165,7 @@ void celosia_glfw::tray::open_menu(const t_rect& icon) {
     windows::open(menu_window, screen.size() / style::scale, draw_menu, { .pos = screen.min, .apart = true });
 }
 
-void celosia_glfw::tray::open_tip(const t_rect& icon) {
+void mira_glfw::tray::open_tip(const t_rect& icon) {
     const std::shared_ptr<const platform::t_tray_look> look = platform::tray_look();
     if (!look || look->tip.empty() || windows::is_open(tip_window) || windows::is_open(menu_window))
         return;
@@ -178,7 +178,7 @@ void celosia_glfw::tray::open_tip(const t_rect& icon) {
     windows::open(tip_window, (size + t_vec2(0.1f, 0.1f)) / style::scale, draw_tip, { .pos = whole(pos), .apart = true });
 }
 
-void celosia_glfw::tray::close_tip() { windows::close(tip_window); }
+void mira_glfw::tray::close_tip() { windows::close(tip_window); }
 
 static const ui::t_kept shared(ui::of_app, opened_at, opening, composited);
 static const ui::t_kept kept(holds, tries, covered, covered_before);

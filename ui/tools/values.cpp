@@ -3,10 +3,10 @@
 // what the pages change values with, all of them look and work the same: a row with what a value is called, what changes it and
 // an arrow that puts it back
 
-using namespace celosia;
+using namespace mira;
 using style::t_tone;
 
-float celosia::tools::scale_end(float value) {
+float mira::tools::scale_end(float value) {
     const float below = powf(10.f, floorf(log10f(value)));
     for (const float step : { 1.f, 1.5f, 2.f, 3.f, 4.f, 5.f, 6.f, 8.f })
         if (value <= below * step * 1.0001f)
@@ -14,16 +14,16 @@ float celosia::tools::scale_end(float value) {
     return below * 10.f;
 }
 
-int celosia::tools::digits_for(float most) { return most > 50.f ? 0 : most > 5.f ? 1 : most > 0.5f ? 2 : 3; }
+int mira::tools::digits_for(float most) { return most > 50.f ? 0 : most > 5.f ? 1 : most > 0.5f ? 2 : 3; }
 
-std::string celosia::tools::hex(const t_vec4& color, bool alpha) {
+std::string mira::tools::hex(const t_vec4& color, bool alpha) {
     const t_rgba c = packed(color);
     char text[16];
     snprintf(text, sizeof(text), alpha ? "#%02X%02X%02X%02X" : "#%02X%02X%02X", c & 0xFF, c >> 8 & 0xFF, c >> 16 & 0xFF, c >> 24);
     return text;
 }
 
-bool celosia::tools::value_name(std::string_view text, const char* about, const char* where) {
+bool mira::tools::value_name(std::string_view text, const char* about, const char* where) {
     t_rect rect(core::cursor(), core::cursor() + t_vec2(core::room().x, core::frame_height()));
     float hovered = 0.f;
     bool visible, held = false;
@@ -47,7 +47,7 @@ bool celosia::tools::value_name(std::string_view text, const char* about, const 
     return held;
 }
 
-bool celosia::tools::put_back(const std::string& name, bool other, const char* was) {
+bool mira::tools::put_back(const std::string& name, bool other, const char* was) {
     const float size = 20.f;
     if (!other) {
         core::layout(t_vec2(rounded(size * style::scale), core::frame_height()));
@@ -68,7 +68,7 @@ bool celosia::tools::put_back(const std::string& name, bool other, const char* w
     return w.pressed;
 }
 
-bool celosia::tools::value_slider(const std::string& name, float* value, float from, float to, int digits, float least) {
+bool mira::tools::value_slider(const std::string& name, float* value, float from, float to, int digits, float least) {
     bool changed = false;
     layout::row({ layout::grow(), layout::fixed(64.f) },
         [&] {
@@ -86,7 +86,7 @@ bool celosia::tools::value_slider(const std::string& name, float* value, float f
     return changed;
 }
 
-bool celosia::tools::begin_color(const std::string& name, const std::string& value, const t_vec4& color) {
+bool mira::tools::begin_color(const std::string& name, const std::string& value, const t_vec4& color) {
     const t_id popup_id = core::id("##colors");
     const float size = core::frame_height();
     const widgets::t_custom w = widgets::custom("##color", { .size = { size / style::scale, 0.f }, .role = accessibility::e_role::color,
@@ -102,7 +102,7 @@ bool celosia::tools::begin_color(const std::string& name, const std::string& val
     return popup::begin(popup_id, w.frame, style::general::padding);
 }
 
-int celosia::tools::theme_colors(std::span<const t_swatch> colors, int picked) {
+int mira::tools::theme_colors(std::span<const t_swatch> colors, int picked) {
     int out = -1;
     for (int i = 0; i < (int)colors.size(); i++) {
         if (i % 6 > 0)

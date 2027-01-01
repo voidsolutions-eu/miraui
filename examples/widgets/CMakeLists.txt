@@ -1,1 +1,1 @@
-celosui_app(celos_widgets main.cpp NAME "CelosUI widgets")
+miraui_app(mira_widgets main.cpp NAME "MiraUI widgets")

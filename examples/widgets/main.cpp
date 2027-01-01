@@ -3,7 +3,7 @@
 // what opens over the window and what shows that something is going on: menus, dialogs, tooltips, toasts, suggestions,
 // progress bars, tabs and icon buttons, and laying widgets out in rows
 
-using namespace celosia;
+using namespace mira;
 
 static void files() {
 	static bool hidden_files = false;
@@ -124,9 +124,9 @@ static void draw_window() {
 }
 
 int main() {
-	variables::title = { "celos", "Widgets" };
+	variables::title = { "mira", "Widgets" };
 	platform::resizable = true;
 	platform::min_size = t_vec2(600.f, 420.f);
 	style::titlebar::buttons = true;
-	return ui::run("CelosUI widgets", draw_window);
+	return ui::run("MiraUI widgets", draw_window);
 }

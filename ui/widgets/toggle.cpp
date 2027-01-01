@@ -3,7 +3,7 @@
 // toggle(): an on/off switch, a rounded track with a knob that slides across, the label after it. off, the track is faint
 // in the text color like a slider's; on, it fills in the accent and the knob takes the text color that stands out on it
 
-bool celosia::widgets::toggle(const char* label, bool* v) {
+bool mira::widgets::toggle(const char* label, bool* v) {
     const t_vec2 padding = style::frame::size_padding, inner = style::general::inner_spacing;
     const core::t_label name = core::label(label);
     const t_id id = name.id;
@@ -24,28 +24,28 @@ bool celosia::widgets::toggle(const char* label, bool* v) {
         *v = !*v;
 
     t_drawlist* drawlist = core::drawlist();
-    const float scale = celosia::style::scale;
+    const float scale = mira::style::scale;
     const t_rect track(t_vec2(pos.x, pos.y + (frame_height - height) * 0.5f), t_vec2(pos.x + width, pos.y + (frame_height + height) * 0.5f));
     const float radius = height * 0.5f;
 
-    const float on = celosia::animations::set(celosia::animations::key("toggle_on", id), *v ? 1.f : 0.f, look.speed);
+    const float on = mira::animations::set(mira::animations::key("toggle_on", id), *v ? 1.f : 0.f, look.speed);
     if (style::drawing::toggle) {
         t_item custom = item(id, label, total, track, hovered, held);
         custom.amount = on;
         style::drawing::toggle(custom);
         return pressed;
     }
-    const float hover = celosia::animations::set(celosia::animations::key("toggle_hover", id), hovered ? 1.f : 0.f, celosia::style::themes::active.color_speed);
+    const float hover = mira::animations::set(mira::animations::key("toggle_hover", id), hovered ? 1.f : 0.f, mira::style::themes::active.color_speed);
     const t_vec4 off_track = lerp(look.track.idle.get(), look.track.get(true, held).get(), hover);
-    if (on > 0.01f && !celosia::style::fills::accent.has_edge()) { // glows in the accent while it's on, a little more when hovered
+    if (on > 0.01f && !mira::style::fills::accent.has_edge()) { // glows in the accent while it's on, a little more when hovered
         t_vec4 glow = lerp(look.glow.get(), look.glow_hovered.get(), hover);
         glow.w *= on;
-        celosia::effects::glow(drawlist, track.min, track.max, t_color(glow), radius, look.glow_size * scale);
+        mira::effects::glow(drawlist, track.min, track.max, t_color(glow), radius, look.glow_size * scale);
     }
-    if (celosia::style::fills::accent) { // fades in over the faint track
+    if (mira::style::fills::accent) { // fades in over the faint track
         drawlist->fill_rect(track.min, track.max, t_color(off_track), radius);
         if (on > 0.01f)
-            celosia::effects::draw(drawlist, track.min, track.max, celosia::style::fills::accent, { radius, hover, held ? 1.f : 0.f, on, look.track_on.get() });
+            mira::effects::draw(drawlist, track.min, track.max, mira::style::fills::accent, { radius, hover, held ? 1.f : 0.f, on, look.track_on.get() });
     }
     else
         drawlist->fill_rect(track.min, track.max, t_color(lerp(off_track, look.track_on.get(), on)), radius);
@@ -56,7 +56,7 @@ bool celosia::widgets::toggle(const char* label, bool* v) {
     drawlist->fill_circle(knob, knob_radius * (held ? look.knob_held : 1.f), t_color(knob_color));
 
     if (name.size.x > 0.f)
-        celosia::render::text::draw(core::drawlist(), t_vec2(track.max.x + inner.x, pos.y + (frame_height - name.size.y) * 0.5f), look.text, label, name.end);
+        mira::render::text::draw(core::drawlist(), t_vec2(track.max.x + inner.x, pos.y + (frame_height - name.size.y) * 0.5f), look.text, label, name.end);
 
     return pressed;
 }

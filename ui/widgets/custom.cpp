@@ -2,12 +2,12 @@
 
 // custom(): what every widget starts with, for the ones an app makes itself. the built-in ones do the same by hand
 
-using celosia::widgets::t_custom;
+using mira::widgets::t_custom;
 
 static t_id turning = 0;                   // slide_turn: the item, and what it started from
 static float turn_value = 0.f, turn_mouse = 0.f;
 
-t_custom celosia::widgets::custom(const char* label, const t_custom_options& options) {
+t_custom mira::widgets::custom(const char* label, const t_custom_options& options) {
     const bool shows_only = options.shows_only;
     const t_id id = core::id(label);
     const t_vec2 label_size = options.label ? render::text::size(label, render::text::label_end(label)) : t_vec2();
@@ -74,4 +74,4 @@ bool t_custom::slide(float* v, e_slide how) {
     return true;
 }
 
-static const celosia::ui::t_kept kept(turning, turn_value, turn_mouse);
+static const mira::ui::t_kept kept(turning, turn_value, turn_mouse);

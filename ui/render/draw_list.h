@@ -14,7 +14,7 @@
 //   core::drawlist()->fill_rect(min, max, t_color(40, 40, 40), 8.f);
 //   core::drawlist()->circle(center, 20.f, white, 2.f);
 
-namespace celosia {
+namespace mira {
 	// like a vector, but what's new in it isn't filled in, it's written right after. it keeps its memory until free()
 	template<class T> struct t_buffer {
 		static_assert(std::is_trivially_copyable_v<T>);

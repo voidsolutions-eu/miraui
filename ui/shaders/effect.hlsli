@@ -1,5 +1,5 @@
-#ifndef CELOSUI_EFFECT
-#define CELOSUI_EFFECT
+#ifndef MIRAUI_EFFECT
+#define MIRAUI_EFFECT
 
 // shared by the effect pixel shaders. each one is compiled twice from the same source:
 // by fxc for d3d11, and by glslangValidator for vulkan, which defines VULKAN
@@ -24,8 +24,8 @@ struct ps_input { // what place.hlsl hands over
 #define effect_buffer cbuffer effect_block : register(b0)
 #endif
 
-#ifdef EFFECT_MAIN // a shader made of an effect_main(), its generated file defines what it has. see celosui_add_shader()
-effect_buffer { // matches celosia::effects::t_inputs, the parameters come after it
+#ifdef EFFECT_MAIN // a shader made of an effect_main(), its generated file defines what it has. see miraui_add_shader()
+effect_buffer { // matches mira::effects::t_inputs, the parameters come after it
     float4 effect_rect; // min x, min y, max x, max y in framebuffer pixels
     float2 size;        // of the shape in pixels
     float2 mouse;       // like uv: 0 to 1 across the shape, further away outside of it. (-10, -10) while it isn't over the window
@@ -38,7 +38,7 @@ effect_buffer { // matches celosia::effects::t_inputs, the parameters come after
     float effect_alpha;
     float right_to_left; // 1 in a ui that's laid out from the right. the shader isn't mirrored, lerp(uv.x, 1.0 - uv.x, right_to_left) is for one that begins at a side
     EFFECT_PARAMETERS
-#ifdef EFFECT_MEMORY // matches celosia::effects::t_step_inputs, the generated file fills up to where a float4 begins
+#ifdef EFFECT_MEMORY // matches mira::effects::t_step_inputs, the generated file fills up to where a float4 begins
     float2 mouse_was;       // where it was a step ago, like mouse
     float2 texel;           // from one pixel of the memory to the next: memory(uv + float2(texel.x, 0.0)) is the one to the right
     float2 effect_fit;      // from uv to where that is in the memory, it can be from when the shape had another size
@@ -51,11 +51,11 @@ effect_buffer { // matches celosia::effects::t_inputs, the parameters come after
 
 static float from_edge; // how far the pixel is from the edge of the shape in pixels, negative inside of it
 
-// declares a parameter, celosui_add_shader() reads these and makes the c++ side from them: parameter(type, name, default)
+// declares a parameter, miraui_add_shader() reads these and makes the c++ side from them: parameter(type, name, default)
 #define parameter(type, name, value)
 
 #elif !defined(EFFECT_NONE) // a shader with its own main(), like the ones in this folder. EFFECT_NONE is for one that's no effect
-struct effect_constants { // matches celosia::effects::t_constants
+struct effect_constants { // matches mira::effects::t_constants
     float4 rect;     // min x, min y, max x, max y in framebuffer pixels
     float4 color_a;
     float4 color_b;

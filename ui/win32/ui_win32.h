@@ -16,7 +16,7 @@
 #pragma comment(lib, "imm32.lib")
 #pragma comment(lib, "uiautomationcore.lib")
 
-namespace celosia_win32 {
+namespace mira_win32 {
 	template<class T> void release(T*& object) {
 		if (object)
 			object->Release();
@@ -24,9 +24,9 @@ namespace celosia_win32 {
 	}
 
 	// windows' own kind of icon, whoever gets one destroys it. see icons.cpp
-	HICON as_icon(const celosia::platform::t_icon& picture, int size); // null when it's empty
+	HICON as_icon(const mira::platform::t_icon& picture, int size); // null when it's empty
 	HICON own_icon(int size); // the .exe's, null when it has none
-	celosia::platform::t_icon picture_of(HICON icon); // empty when there's none
+	mira::platform::t_icon picture_of(HICON icon); // empty when there's none
 
 	namespace d3d {
 		inline ID3D11Device* device;
@@ -48,8 +48,8 @@ namespace celosia_win32 {
 		void resize(t_vec2 size); // when they're another size
 		bool ready(float seconds); // see platform::ready()
 		void begin_frame(); // plans it, and clears what's going to be drawn again
-		celosia::core::changes::t_region copy_frame(); // into the window's image, what's new in it. none: all of it
-		void present(const celosia::core::changes::t_region& changed);
+		mira::core::changes::t_region copy_frame(); // into the window's image, what's new in it. none: all of it
+		void present(const mira::core::changes::t_region& changed);
 		void finish(); // waits until the gpu has drawn everything
 		void look_for_loss(); // something failed, or a frame's done off-screen: platform::lose_device() when the device is gone
 		void begin_timer(); // around a frame, for platform::frame_stats.gpu_ms
@@ -70,15 +70,15 @@ namespace celosia_win32 {
 		void* begin_writing(ID3D11Buffer* buffer); // all of it, then Unmap(). null when the device is lost
 	}
 
-	namespace effect_renderer { // d3d11 side of celosia::effects, see effects_d3d11.cpp
+	namespace effect_renderer { // d3d11 side of mira::effects, see effects_d3d11.cpp
 		bool create(); // what all windows share
 		void destroy();
 		void update_backdrop(); // before each frame, keeps the window's backdrop the size of the canvas
 		void destroy_window(); // what a window has of its own
 		void upload_batch(); // before drawing a frame
-		void clear(const celosia::core::changes::t_region& parts); // of the image that's drawn into.
+		void clear(const mira::core::changes::t_region& parts); // of the image that's drawn into.
 		struct t_memories { // for shaders that have one, see memory_d3d11.cpp
-			void (*draw)(const celosia::effects::t_step& step, ID3D11PixelShader* shader); // cover.hlsl and its constants are set
+			void (*draw)(const mira::effects::t_step& step, ID3D11PixelShader* shader); // cover.hlsl and its constants are set
 			void (*destroy)();
 		};
 		inline const t_memories* memories = nullptr; // null when the app has no such shader
@@ -89,7 +89,7 @@ namespace celosia_win32 {
 	// the timeouts of windows' own functions can be 16 ms late, which is another frame
 	bool wait(HANDLE object, float seconds, bool messages);
 
-	namespace ui_automation { // celosia::accessibility for screen readers, see ui_automation.cpp. the first two are about the window being worked with
+	namespace ui_automation { // mira::accessibility for screen readers, see ui_automation.cpp. the first two are about the window being worked with
 		LRESULT asked(HWND hwnd, WPARAM w_param, LPARAM l_param); // WM_GETOBJECT, something wants to read the window
 		void destroy(HWND hwnd);
 		void refresh_preferences(); // platform::preferences()
@@ -97,7 +97,7 @@ namespace celosia_win32 {
 
 	namespace window {
 		// hidden. its messages are about that state from then on, null is the app's first window. it stays above the owner, when there's one
-		HWND create(LPCWSTR title, t_vec2 pos, t_vec2 size, DWORD extended_style, HWND owner, celosia::ui::t_state* state);
+		HWND create(LPCWSTR title, t_vec2 pos, t_vec2 size, DWORD extended_style, HWND owner, mira::ui::t_state* state);
 		void destroy(HWND hwnd);
 		HWND create_hidden(WNDPROC heard); // one that's never seen, for what the system only tells a window. destroyed along with the thread or by DestroyWindow()
 		void enable_transparency(HWND hwnd);
@@ -112,10 +112,10 @@ namespace celosia_win32 {
 		void to_front(HWND hwnd); // it's in front of the app's others now
 		inline LPCTSTR cursor = IDC_ARROW; // over the window
 		inline bool layouts = false; // windows has them for the maximize button, since 11
-		celosia::ui::t_state* state_of(HWND hwnd); // null for the app's first window
+		mira::ui::t_state* state_of(HWND hwnd); // null for the app's first window
 		inline void (*goes)(HWND hwnd) = nullptr;  // it's about to be destroyed. those two are given_win32.cpp's
 		inline void (*dropped)(HWND hwnd, HDROP files) = nullptr;
 
-		void show_preview(HWND over, const celosia::platform::t_preview& preview); // over: ours. see preview.cpp
+		void show_preview(HWND over, const mira::platform::t_preview& preview); // over: ours. see preview.cpp
 	}
 }

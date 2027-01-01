@@ -8,7 +8,7 @@ static int selected = 0, last_frame = -1;
 static bool hidden = false;  // by escape or a pick, until something is typed
 static t_vec2 mouse;         // the row under a mouse that isn't moved doesn't take over from the keys
 
-int celosia::widgets::suggestions(const char* label, const char* const items[], int count, int max_items, const char* const about[]) {
+int mira::widgets::suggestions(const char* label, const char* const items[], int count, int max_items, const char* const about[]) {
     const core::t_last box = core::last;
     const t_id id = core::id(label);
     if (box.id == 0 || !core::editing(box.id) || !input::focused())
@@ -106,4 +106,4 @@ int celosia::widgets::suggestions(const char* label, const char* const items[], 
     return picked;
 }
 
-static const celosia::ui::t_kept kept(open, selected, last_frame, hidden, mouse);
+static const mira::ui::t_kept kept(open, selected, last_frame, hidden, mouse);

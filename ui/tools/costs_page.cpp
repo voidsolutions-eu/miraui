@@ -4,7 +4,7 @@
 // what the window's last frames cost, what they were for and what makes the next one come. the frames are the ones of
 // core/costs.h, they're counted while this shows
 
-using namespace celosia;
+using namespace mira;
 using core::costs::t_frame;
 using style::t_tone;
 
@@ -330,7 +330,7 @@ void t_costs::map() { // where the window was drawn again, in the frame that's l
 std::string t_costs::report() { // all of it as text
     std::string out;
     const auto line = [&](const std::string& text) { out += text + "\n"; };
-#ifdef CELOSUI_DEBUG
+#ifdef MIRAUI_DEBUG
     const char* const kind = "a debug build, a release build is a lot faster";
 #else
     const char* const kind = "a release build";
@@ -393,4 +393,4 @@ void t_costs::draw() {
     }
 }
 
-std::unique_ptr<tools::t_page> celosia::tools::costs_page() { return std::make_unique<t_costs>(); }
+std::unique_ptr<tools::t_page> mira::tools::costs_page() { return std::make_unique<t_costs>(); }

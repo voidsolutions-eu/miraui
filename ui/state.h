@@ -12,14 +12,14 @@
 //
 //   ui::t_state preview; // a ui of its own, new
 //   {
-//       ui::within in(preview); // up to the end of the scope everything in celosia is about that one
+//       ui::within in(preview); // up to the end of the scope everything in mira is about that one
 //       ui::render(draw_preview);
 //   }
 //
 // the globals are the ui being worked with, so using them costs nothing extra. within() changes places with what's in the object.
 // for more windows see windows::open()
 
-namespace celosia::ui {
+namespace mira::ui {
 	class t_state {
 	public:
 		t_state() = default;

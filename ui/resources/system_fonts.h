@@ -5,7 +5,7 @@
 // characters none of the fonts compiled in has, from the ones the system has. windows reads and draws those itself
 // (directwrite), nothing in here opens a font file. elsewhere there are none
 
-namespace celosia::resources::system_fonts {
+namespace mira::resources::system_fonts {
 	struct t_drawn {
 		std::vector<unsigned char> pixels; // rgba, not multiplied by the alpha. white unless it's in color
 		int width = 0, height = 0;

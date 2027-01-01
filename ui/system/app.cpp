@@ -5,7 +5,7 @@
 #endif
 
 #ifdef _WIN32
-std::filesystem::path celosia::own_program() {
+std::filesystem::path mira::own_program() {
     std::wstring path(MAX_PATH, L'\0');
     DWORD size;
     while ((size = GetModuleFileNameW(nullptr, path.data(), (DWORD)path.size())) == path.size()) // there's more of it
@@ -14,7 +14,7 @@ std::filesystem::path celosia::own_program() {
     return path;
 }
 #else
-std::filesystem::path celosia::own_program() {
+std::filesystem::path mira::own_program() {
     std::error_code error;
     std::string path = std::filesystem::read_symlink("/proc/self/exe", error).string();
     if (constexpr std::string_view gone = " (deleted)"; path.ends_with(gone)) // there's a newer one in its place
@@ -23,9 +23,9 @@ std::filesystem::path celosia::own_program() {
 }
 #endif
 
-std::string celosia::platform::name_of_app() { return app_name.empty() ? opened_as : app_name; }
+std::string mira::platform::name_of_app() { return app_name.empty() ? opened_as : app_name; }
 
-std::string celosia::platform::id_of_app() {
+std::string mira::platform::id_of_app() {
     if (!app_id.empty())
         return app_id;
     std::string out;
@@ -36,11 +36,11 @@ std::string celosia::platform::id_of_app() {
     return out;
 }
 
-celosia::platform::t_icon::t_icon(const unsigned char* png, int png_size) {
+mira::platform::t_icon::t_icon(const unsigned char* png, int png_size) {
     rgba = resources::images::decode(png, png_size, &width, &height);
 }
 
-celosia::platform::t_icon celosia::platform::t_icon::sized(int size) const {
+mira::platform::t_icon mira::platform::t_icon::sized(int size) const {
     const int longer = larger(width, height);
     size = smaller(size, longer);
     t_icon out(std::vector<unsigned char>((size_t)size * size * 4), size, size);

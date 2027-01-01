@@ -14,12 +14,12 @@
 // where in the code something was called from. windows' own dbghelp.dll knows that from the .pdb next to a debug build, on linux
 // it's llvm-symbolizer or addr2line, one of which comes with every compiler
 
-using celosia::tools::t_code_place;
+using mira::tools::t_code_place;
 
 static constexpr int deepest = 128;
 
 #ifdef _WIN32
-std::vector<void*> celosia::tools::call_stack() {
+std::vector<void*> mira::tools::call_stack() {
     void* found[deepest];
     return std::vector<void*>(found, found + CaptureStackBackTrace(0, deepest, found, nullptr)); // with { } it would be a list of the two
 }
@@ -40,7 +40,7 @@ static std::string in_quotes(const std::string& text) { return '"' + text + '"';
 
 static std::string editor() {
     wchar_t command[1024] = {};
-    return (int)GetEnvironmentVariableW(L"CELOSUI_EDITOR", command, count(command)) < count(command) ? utf8(command) : "";
+    return (int)GetEnvironmentVariableW(L"MIRAUI_EDITOR", command, count(command)) < count(command) ? utf8(command) : "";
 }
 
 static void run(const std::string& command) { // it can be one of the .cmd files, only the prompt runs these
@@ -87,13 +87,13 @@ static std::vector<t_code_place> look_up(const std::vector<void*>& stack) {
     return out;
 }
 #elif __has_include(<execinfo.h>)
-std::vector<void*> celosia::tools::call_stack() {
+std::vector<void*> mira::tools::call_stack() {
     void* found[deepest];
     return std::vector<void*>(found, found + backtrace(found, deepest)); // with { } it would be a list of the two
 }
 
 static std::string editor() {
-    const char* const command = getenv("CELOSUI_EDITOR");
+    const char* const command = getenv("MIRAUI_EDITOR");
     return command ? command : "";
 }
 
@@ -123,7 +123,7 @@ static std::vector<t_code_place> look_up(const std::vector<void*>& stack) {
         }
     if (addresses.empty())
         return out;
-    std::string file = celosia::own_program().string(); // the name it was started by can be from another folder
+    std::string file = mira::own_program().string(); // the name it was started by can be from another folder
     if (program.dli_fname && (file.empty() || program.dli_fname[0] == '/')) // it can be one of the app's .so files, too
         file = program.dli_fname;
     const std::string which = in_quotes(file) + addresses;
@@ -153,7 +153,7 @@ static std::vector<t_code_place> look_up(const std::vector<void*>& stack) {
     return out;
 }
 #else
-std::vector<void*> celosia::tools::call_stack() { return {}; }
+std::vector<void*> mira::tools::call_stack() { return {}; }
 static std::string editor() { return ""; }
 static void run(const std::string&) {}
 static std::string in_quotes(const std::string& text) { return text; }
@@ -184,7 +184,7 @@ static std::string short_name(std::string name) {
     return out;
 }
 
-bool celosia::tools::open_in_editor(const t_code_place& place) {
+bool mira::tools::open_in_editor(const t_code_place& place) {
     std::string command = editor();
     if (command.empty())
         return false;
@@ -202,7 +202,7 @@ static bool same_path(std::string_view a, std::string_view b) { // windows' comp
     });
 }
 
-std::vector<t_code_place> celosia::tools::places_in_app(const std::vector<void*>& stack) {
+std::vector<t_code_place> mira::tools::places_in_app(const std::vector<void*>& stack) {
     std::vector<t_code_place> all = look_up(stack), out;
     if (all.empty())
         return out;

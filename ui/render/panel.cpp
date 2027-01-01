@@ -1,6 +1,6 @@
 #include "../ui.h"
 
-void celosia::render::panel(t_drawlist* drawlist, t_vec2 min, t_vec2 max, t_color color, float rounding) {
+void mira::render::panel(t_drawlist* drawlist, t_vec2 min, t_vec2 max, t_color color, float rounding) {
 	if (accessibility::more_contrast) {
 		drawlist->fill_rect(min, max, color, rounding);
 		drawlist->rect(min, max, style::t_tone(style::tones::text), rounding, larger(1.f, rounded(style::scale)));

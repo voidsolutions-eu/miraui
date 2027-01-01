@@ -10,7 +10,7 @@ widgets::color_edit("Color", color);               // float[4]
 widgets::image("cover", { 0, 0 }, 8.f);            // 0, 0 is the picture's own size, 8 how round its corners are
 widgets::text("Ready");
 ```
-Two with the same text need something to tell them apart: what's after a `##` isn't shown, `"Delete##2"`, and `core::push_id(i)` up to `core::pop_id()` is for all of them in a loop. What a widget remembers goes by that name, where it's scrolled to for example, and is still there when it comes back. Of thousands that don't only the last ones are remembered, so a name can be anything. There's also `progress()`, `spinner()`, `segmented()`, `underline_tabs()`, `icon_button()`, `swatches()`, `paragraph()` and more in `ui/widgets/widgets.h`. `examples/widgets/` (`build/celos_widgets`) shows most of them.
+Two with the same text need something to tell them apart: what's after a `##` isn't shown, `"Delete##2"`, and `core::push_id(i)` up to `core::pop_id()` is for all of them in a loop. What a widget remembers goes by that name, where it's scrolled to for example, and is still there when it comes back. Of thousands that don't only the last ones are remembered, so a name can be anything. There's also `progress()`, `spinner()`, `segmented()`, `underline_tabs()`, `icon_button()`, `swatches()`, `paragraph()` and more in `ui/widgets/widgets.h`. `examples/widgets/` (`build/mira_widgets`) shows most of them.
 
 A groupbox has some of them on a panel with a title, see [An app](app.md):
 ```cpp
@@ -124,7 +124,7 @@ That's all of it. Sort `cards`, take one out or put one in, draw them in a `layo
 * **Where:** in a `grid()`, a `flow()` or a `widgets::list()`, or one after the other. With `{ .anywhere = true }` it's told apart by its name alone, for one that goes from one list or area to another.
 * **In lists** the rows the user drags or moves with a key do this by themselves, unless it's `.glides = false`. For rows that the app sorts or filters it goes around what's in one, `layout::glides(song.id, [&] { ... })`.
 
-`glide.speed` in the theme is how fast that goes, at 0 or with less motion everything is there at once. `examples/cards/` (`build/celos_cards`) is what the picture shows, in 80 lines.
+`glide.speed` in the theme is how fast that goes, at 0 or with less motion everything is there at once. `examples/cards/` (`build/mira_cards`) is what the picture shows, in 80 lines.
 
 ## Dragging
 One line after a widget lets it be dragged, and one after another widget takes what's dropped on it:
@@ -150,7 +150,7 @@ A list that gets the rows themselves lets the user put them in another order:
 if (widgets::list("Songs", &songs, [](t_song& song) { widgets::text(song.name.c_str()); }))
     save(songs); // it's another one now
 ```
-Alt and the arrows move the row the keyboard is in, and a screen reader hears where it went. What's open or typed into in a row goes along with it. With `.shares = true` rows go from one list to another as well, and the list takes what `widgets::drags()` has of that type. `examples/board/` (`build/celos_board`) has columns with cards, made of that.
+Alt and the arrows move the row the keyboard is in, and a screen reader hears where it went. What's open or typed into in a row goes along with it. With `.shares = true` rows go from one list to another as well, and the list takes what `widgets::drags()` has of that type. `examples/board/` (`build/mira_board`) has columns with cards, made of that.
 
 Not everybody can drag something with a mouse, so what `takes()` does for a widget should be in a menu too.
 
@@ -178,7 +178,7 @@ if (table.opened >= 0) // a double click, or enter
 * **Rows that change:** they can be others in every frame. With `{ .key = true }` at a column that's different in each row, a path or a number of its own, what's picked stays picked when the rows go somewhere else, what the user looks at stays where it is, and only the rows that come or change are sorted in. In a million of them that takes a frame 1 to 5 ms. A table looks for what changed by itself, with many thousands that can take a while. Another `.version` says so right away.
 * **Many rows:** only the ones that show are asked for. While a million of them scroll by, a frame takes 0.1 ms to build, and they're sorted in 25 to 150 ms by another thread. An app with a database sorts by itself: `.order` says what the user wants, and `widgets::table("Files", count, ...)` only gives its functions the number of a row.
 
-`examples/table/` (`build/celos_table`) has a million files to try all of this with.
+`examples/table/` (`build/mira_table`) has a million files to try all of this with.
 
 ## A widget of your own
 `widgets::custom()` does what all widgets have in common: its place and its label, the mouse, the keyboard with its ring, being disabled, and what screen readers and tests are told. What's left is drawing it:
@@ -207,10 +207,10 @@ It works in rows, lists, popups and disabled scopes like the built-in ones.
 * **From right to left:** it's mirrored like the built-in ones. `core::from_left` keeps a part of it as it is, the arc of a knob for example, see [From right to left](text.md#from-right-to-left).
 * **Shaders:** `effects::draw(w.drawlist, w.frame.min, w.frame.max, shaders::plasma{}, { .rounding = 8.f, .hovered = w.hovered })`.
 
-Sizes you draw with are times `style::scale`. `examples/own_widgets/` (`build/celos_own`) has this lamp, a line of values, a rating with stars and a knob, with their test. What `custom()` is made of is in `core/core.h`, for widgets with more than one part like the color picker.
+Sizes you draw with are times `style::scale`. `examples/own_widgets/` (`build/mira_own`) has this lamp, a line of values, a rating with stars and a knob, with their test. What `custom()` is made of is in `core/core.h`, for widgets with more than one part like the color picker.
 
 ## Scrolling
 The wheel scrolls what's under the mouse, and stays with it for as long as it turns, also when another area comes by there. Its steps are eased. On a touchpad everything goes along with the fingers instead, and on by itself when they're lifted while they move, on Windows and Linux. `style::general::scroll_multiplier` is how far a notch goes, `scroll_speed` how fast that is and `scroll_friction` how soon a push ends. For a widget of your own, `input::wheel()` has all of it in notches, small parts of one from a touchpad, and `input::wheel_is_exact()` says that it's meant to go there at once.
 
 ## Surfaces
-Widgets go on surfaces (`ui/core/surfaces.cpp`): `window::begin()` is the window the UI fills, `scroll_area::begin()` a region in it that scrolls smoothly when its content doesn't fit, and `popup::begin()` a frosted popup under an anchor (above it when there's no room below), sized to what's in it. A click away from a popup or escape closes it. Items are clipped half a surface's padding in from its sides, the popup's frosted glass goes all the way to its edges. Underneath is `celosia::core` (`ui/core/core.h`): `core::id()` hashes a label with the ids pushed in the surface, `core::label()` does that and measures what shows of it in one go, `core::layout()` takes an item's room at the cursor and moves it to the next line (`core::same_line()` keeps it on this one), `core::add()` says whether the item can be seen and `core::button()` whether it's hovered, held or was clicked. The layout follows the rules ImGui's did, so items are on the same pixels they were when ImGui laid them out.
+Widgets go on surfaces (`ui/core/surfaces.cpp`): `window::begin()` is the window the UI fills, `scroll_area::begin()` a region in it that scrolls smoothly when its content doesn't fit, and `popup::begin()` a frosted popup under an anchor (above it when there's no room below), sized to what's in it. A click away from a popup or escape closes it. Items are clipped half a surface's padding in from its sides, the popup's frosted glass goes all the way to its edges. Underneath is `mira::core` (`ui/core/core.h`): `core::id()` hashes a label with the ids pushed in the surface, `core::label()` does that and measures what shows of it in one go, `core::layout()` takes an item's room at the cursor and moves it to the next line (`core::same_line()` keeps it on this one), `core::add()` says whether the item can be seen and `core::button()` whether it's hovered, held or was clicked. The layout follows the rules ImGui's did, so items are on the same pixels they were when ImGui laid them out.

@@ -5,7 +5,7 @@
 // emoji that are put together from several characters: families, flags, skin tones, the digits with a box around them. fonts.cpp
 // draws them as one when they're in color
 
-namespace celosia::resources::emoji {
+namespace mira::resources::emoji {
 	constexpr int longest = 16; // characters in one, a kiss with two skin tones has 10
 	bool may_start(unsigned int c);  // something put together, besides a digit
 	bool in_color(unsigned int c);   // on its own, others only are with a variation selector (U+FE0F) after them

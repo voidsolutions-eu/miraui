@@ -4,7 +4,7 @@
 // keys that work while another program is in front. windows tells a window about them, one that's only there for that. glfw's backend has them
 // from here as well
 
-using namespace celosia;
+using namespace mira;
 
 static HWND told = nullptr;
 static std::vector<t_id> had; // each one's number is where it is in here
@@ -37,10 +37,10 @@ static bool take(const t_shortcut& keys, int number) {
     return key && RegisterHotKey(told, number, held, (UINT)key);
 }
 
-void celosia::platform::take_keys(const std::vector<t_asked_keys>& all, bool picking) {
+void mira::platform::take_keys(const std::vector<t_asked_keys>& all, bool picking) {
     let_go();
     if (!told) {
-        const wchar_t* const name = L"CelosUI keys";
+        const wchar_t* const name = L"MiraUI keys";
         WNDCLASSW kind = {};
         kind.lpfnWndProc = hears;
         kind.hInstance = GetModuleHandleW(nullptr);

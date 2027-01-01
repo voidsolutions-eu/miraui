@@ -9,7 +9,7 @@
 // be undone and where the lines break. only the lines around what changed are worked out again, and only the ones that show are
 // drawn. so a megabyte costs about as much as a short text, also while it's typed in
 
-using namespace celosia;
+using namespace mira;
 
 namespace {
     // utf-8. an index into the text is always at the start of a character
@@ -883,7 +883,7 @@ namespace {
     }
 }
 
-std::pair<int, int> celosia::accessibility::word_at(const std::string& text, int at, bool letter) {
+std::pair<int, int> mira::accessibility::word_at(const std::string& text, int at, bool letter) {
     at = clamp(at, 0, (int)text.size());
     if (letter)
         return { at, right_of(text, at) };
@@ -1299,14 +1299,14 @@ static widgets::t_text_result edit_text(const char* label, std::string* text, in
     return editor.result;
 }
 
-void celosia::widgets::type(t_id text_box, std::string_view text) { put_in(text_box, types, text); }
+void mira::widgets::type(t_id text_box, std::string_view text) { put_in(text_box, types, text); }
 
-void celosia::widgets::complete(std::string_view with, bool space) {
+void mira::widgets::complete(std::string_view with, bool space) {
     if (const t_id box = core::edited())
         put_in(box, completes, with, space);
 }
 
-void celosia::widgets::text_items() {
+void mira::widgets::text_items() {
     const auto found = states.find(typed_last);
     const t_state* const state = found != states.end() && found->second.drawn >= core::frame() - 1 ? &found->second : nullptr;
     const bool writes = !state || !state->read_only, selected = state && state->cursor != state->anchor, copied = selected && !state->password;
@@ -1329,11 +1329,11 @@ void celosia::widgets::text_items() {
     item(text_words.select_all, "Ctrl+A", state && !state->text.empty(), selects_all);
 }
 
-widgets::t_text_result celosia::widgets::text_box(const char* label, std::string* text, const t_text_options& options) {
+widgets::t_text_result mira::widgets::text_box(const char* label, std::string* text, const t_text_options& options) {
     return edit_text(label, text, 0, options, holds_text);
 }
 
-widgets::t_text_result celosia::widgets::text_area(const char* label, std::string* text, int lines, const t_text_options& options) {
+widgets::t_text_result mira::widgets::text_area(const char* label, std::string* text, int lines, const t_text_options& options) {
     t_text_options in_lines = options;
     in_lines.password = false;
     if (lines <= 0)
@@ -1425,7 +1425,7 @@ static bool number_box(const char* label, T* v, T min, T max, T step, bool (*all
     return *v != old;
 }
 
-bool celosia::widgets::number(const char* label, float* v, float min, float max, float step, const char* format) {
+bool mira::widgets::number(const char* label, float* v, float min, float max, float step, const char* format) {
     return number_box(label, v, min, max, step,
         [](unsigned int c) { return (c >= '0' && c <= '9') || c == '.' || c == ',' || c == '-' || c == '+' || c == 'e' || c == 'E'; },
         [](const std::string& text, float* out) {
@@ -1444,7 +1444,7 @@ bool celosia::widgets::number(const char* label, float* v, float min, float max,
         });
 }
 
-bool celosia::widgets::number(const char* label, int* v, int min, int max, int step) {
+bool mira::widgets::number(const char* label, int* v, int min, int max, int step) {
     return number_box(label, v, min, max, step,
         [](unsigned int c) { return (c >= '0' && c <= '9') || c == '-' || c == '+'; },
         [](const std::string& text, int* out) {
@@ -1455,4 +1455,4 @@ bool celosia::widgets::number(const char* label, int* v, int min, int max, int s
         [](std::string& out, int value) { out = std::to_string(value); });
 }
 
-static const celosia::ui::t_kept kept(states, to_put_in, typed_last, formatted_given, typing, showing, formatted, typing_in, typing_frame);
+static const mira::ui::t_kept kept(states, to_put_in, typed_last, formatted_given, typing, showing, formatted, typing_in, typing_frame);

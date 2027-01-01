@@ -29,7 +29,7 @@ open(src/x11_window.c)
 # transparent framebuffer stays opaque on x11. this makes it pick a 32 bit visual with alpha for them, the way it does for glx
 put_before("    if (!visual)
     {
-        visual = DefaultVisual(_glfw.x11.display, _glfw.x11.screen);" "    if (!visual && fbconfig->transparent) // celosui: a visual with alpha for vulkan windows too
+        visual = DefaultVisual(_glfw.x11.display, _glfw.x11.screen);" "    if (!visual && fbconfig->transparent) // miraui: a visual with alpha for vulkan windows too
     {
         XVisualInfo wanted = {0};
         wanted.screen = _glfw.x11.screen;
@@ -53,22 +53,22 @@ put_before("    if (!visual)
 ")
 
 # window managers send windows more than glfw knows of, see ui/glfw/drag_x11.cpp, and touchpads tell more than it asks for, see ui/glfw/scroll_x11.cpp
-string(REPLACE "void (*celosui_x11_event)(GLFWwindow* window, const XEvent* event) = NULL; // celosui: sees a window's events first\n\n" "" source "${source}") # an older version's, from when it kept no copy
-string(REPLACE "    if (celosui_x11_event) // celosui\n        celosui_x11_event((GLFWwindow*) window, event);\n\n" "" source "${source}")
+string(REPLACE "void (*miraui_x11_event)(GLFWwindow* window, const XEvent* event) = NULL; // miraui: sees a window's events first\n\n" "" source "${source}") # an older version's, from when it kept no copy
+string(REPLACE "    if (miraui_x11_event) // miraui\n        miraui_x11_event((GLFWwindow*) window, event);\n\n" "" source "${source}")
 put_before("// Process the specified X event
 //
-static void processEvent(XEvent *event)" "int (*celosui_x11_event)(GLFWwindow* window, const XEvent* event) = NULL; // celosui: sees a window's events first, true when glfw has nothing to do with it
+static void processEvent(XEvent *event)" "int (*miraui_x11_event)(GLFWwindow* window, const XEvent* event) = NULL; // miraui: sees a window's events first, true when glfw has nothing to do with it
 
 ")
 put_before("    switch (event->type)
     {
-        case ReparentNotify:" "    if (celosui_x11_event && celosui_x11_event((GLFWwindow*) window, event)) // celosui
+        case ReparentNotify:" "    if (miraui_x11_event && miraui_x11_event((GLFWwindow*) window, event)) // miraui
         return;
 
 ")
 put_before("    if (event->type == GenericEvent)
     {
-        if (_glfw.x11.xi.available)" "    if (event->type == GenericEvent && celosui_x11_event && celosui_x11_event(NULL, event)) // celosui: a touchpad's, for no window
+        if (_glfw.x11.xi.available)" "    if (event->type == GenericEvent && miraui_x11_event && miraui_x11_event(NULL, event)) // miraui: a touchpad's, for no window
         return;
 
 ")
@@ -78,24 +78,24 @@ put_before("    if (event->type == GenericEvent)
 put_before("// Process the specified X event
 //
 static void processEvent(XEvent *event)" "static void processEvent(XEvent *event);
-int (*celosui_x11_key)(GLFWwindow* window, XEvent* event, int* filtered) = NULL; // celosui: sees keys before the input method, true when it has the key
-void celosui_x11_process(XEvent* event) { processEvent(event); }
-XIC (*celosui_x11_create_ic)(GLFWwindow* window, XIM method, XIMCallback* destroyed) = NULL; // celosui: null for glfw's own
-XIC celosui_x11_ic(GLFWwindow* window) { return ((_GLFWwindow*) window)->x11.ic; }
+int (*miraui_x11_key)(GLFWwindow* window, XEvent* event, int* filtered) = NULL; // miraui: sees keys before the input method, true when it has the key
+void miraui_x11_process(XEvent* event) { processEvent(event); }
+XIC (*miraui_x11_create_ic)(GLFWwindow* window, XIM method, XIMCallback* destroyed) = NULL; // miraui: null for glfw's own
+XIC miraui_x11_ic(GLFWwindow* window) { return ((_GLFWwindow*) window)->x11.ic; }
 
 ")
 put_before("    filtered = XFilterEvent(event, None);
-" "    if ((event->type == KeyPress || event->type == KeyRelease) && celosui_x11_key) // celosui
+" "    if ((event->type == KeyPress || event->type == KeyRelease) && miraui_x11_key) // miraui
     {
         _GLFWwindow* pressed_in = NULL;
         XFindContext(_glfw.x11.display, event->xany.window, _glfw.x11.context, (XPointer*) &pressed_in);
-        if (celosui_x11_key((GLFWwindow*) pressed_in, event, &filtered))
+        if (miraui_x11_key((GLFWwindow*) pressed_in, event, &filtered))
             return;
     }
     else
 ")
-put_before("    window->x11.ic = XCreateIC(_glfw.x11.im," "    if (celosui_x11_create_ic) // celosui
-        window->x11.ic = celosui_x11_create_ic((GLFWwindow*) window, _glfw.x11.im, &callback);
+put_before("    window->x11.ic = XCreateIC(_glfw.x11.im," "    if (miraui_x11_create_ic) // miraui
+        window->x11.ic = miraui_x11_create_ic((GLFWwindow*) window, _glfw.x11.im, &callback);
     if (!window->x11.ic)
 ")
 
@@ -103,8 +103,8 @@ file(WRITE ${file} "${source}")
 
 # starting glfw reads all of x11's accents and looks for an input method, which is a good part of the time an app takes to start
 open(src/x11_init.c)
-put_before("int _glfwInitX11(void)" "int celosui_x11_input_method_later = 0; // celosui: glfwInit() leaves it to this
-void celosui_x11_open_input_method(const char* modifiers)
+put_before("int _glfwInitX11(void)" "int miraui_x11_input_method_later = 0; // miraui: glfwInit() leaves it to this
+void miraui_x11_open_input_method(const char* modifiers)
 {
     if (_glfw.x11.im || !XSupportsLocale() || !_glfw.x11.xlib.utf8)
         return;
@@ -115,6 +115,6 @@ void celosui_x11_open_input_method(const char* modifiers)
 ")
 put_before("    if (XSupportsLocale() && _glfw.x11.xlib.utf8)
     {
-        XSetLocaleModifiers(\"\");" "    if (!celosui_x11_input_method_later) // celosui
+        XSetLocaleModifiers(\"\");" "    if (!miraui_x11_input_method_later) // miraui
 ")
 file(WRITE ${file} "${source}")

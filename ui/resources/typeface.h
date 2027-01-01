@@ -7,7 +7,7 @@
 // a font at a size, from resources::fonts::get(). text is measured and wrapped here the way it's drawn: render::text and
 // core::drawlist()->text() are what widgets use
 
-namespace celosia {
+namespace mira {
 	struct t_character { // where it is in the fonts' texture, and how it's drawn at the font's size
 		float advance = 0.f;    // to the next one
 		t_vec2 min, max;        // from where the pen is, and the top of the line

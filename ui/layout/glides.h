@@ -1,7 +1,7 @@
 #pragma once
 
 // what glides() is made of, for the layouts and lists that things can change places in
-namespace celosia::layout {
+namespace mira::layout {
 	class t_group { // the places of what's added up to its end are counted from where it begins: a flow, a grid, a list
 	public:
 		t_group();                              // it begins at the cursor

@@ -5,7 +5,7 @@
 static ID3D11InfoQueue* info_queue = nullptr; // debug layer messages, only there when the layer is installed
 #endif
 
-void celosia_win32::d3d::report_debug_messages() {
+void mira_win32::d3d::report_debug_messages() {
 #ifdef _DEBUG
     if (!info_queue)
         return;
@@ -22,7 +22,7 @@ void celosia_win32::d3d::report_debug_messages() {
 #endif
 }
 
-using celosia_win32::release;
+using mira_win32::release;
 
 // a frame is only drawn where it's different from the last one, which the canvas still has. the window has a few images that take
 // turns, so the one that's next shows a frame from a while ago. it's given what's new in this one, and windows makes up for the rest
@@ -32,7 +32,7 @@ static IDXGISwapChain1* takes_parts = nullptr;  // the window's swapchain, when 
 static bool all_of_it = true;                   // the next frame goes to the window as a whole, there's no telling what its image has
 
 static bool create() { // the device
-    using namespace celosia_win32;
+    using namespace mira_win32;
     UINT flags = 0;
 #ifdef _DEBUG
     flags |= D3D11_CREATE_DEVICE_DEBUG;
@@ -58,7 +58,7 @@ static bool create() { // the device
     return true;
 }
 
-bool celosia_win32::d3d::create_canvas(t_vec2 size) {
+bool mira_win32::d3d::create_canvas(t_vec2 size) {
     D3D11_TEXTURE2D_DESC desc = {};
     desc.Width = (UINT)size.x;
     desc.Height = (UINT)size.y;
@@ -79,7 +79,7 @@ namespace {
 static t_timer timers[4]; // the window's
 static int timer = 0;
 
-void celosia_win32::d3d::begin_timer() {
+void mira_win32::d3d::begin_timer() {
     timer = (timer + 1) % count(timers);
     t_timer& t = timers[timer];
     if (!t.disjoint) {
@@ -97,14 +97,14 @@ void celosia_win32::d3d::begin_timer() {
             return res == S_OK;
         };
         if (wait(t.disjoint, &frequency, sizeof(frequency)) && wait(t.start, &start, sizeof(start)) && wait(t.end, &end, sizeof(end)) && !frequency.Disjoint)
-            celosia::platform::frame_stats.gpu_ms = (float)((double)(end - start) * 1000.0 / (double)frequency.Frequency);
+            mira::platform::frame_stats.gpu_ms = (float)((double)(end - start) * 1000.0 / (double)frequency.Frequency);
     }
     device_context->Begin(t.disjoint);
     device_context->End(t.start);
     t.running = true;
 }
 
-void celosia_win32::d3d::end_timer() {
+void mira_win32::d3d::end_timer() {
     t_timer& t = timers[timer];
     if (!t.running)
         return;
@@ -119,16 +119,16 @@ static t_vec2 size_of(ID3D11Texture2D* texture) {
 }
 
 static bool fit_canvas() { // to the window's images
-    return SUCCEEDED(celosia_win32::d3d::swapchain->GetBuffer(0, IID_PPV_ARGS(&window_image))) && celosia_win32::d3d::create_canvas(size_of(window_image));
+    return SUCCEEDED(mira_win32::d3d::swapchain->GetBuffer(0, IID_PPV_ARGS(&window_image))) && mira_win32::d3d::create_canvas(size_of(window_image));
 }
 
 static void destroy_canvas() {
     release(window_image);
-    release(celosia_win32::d3d::canvas_view);
-    release(celosia_win32::d3d::canvas);
+    release(mira_win32::d3d::canvas_view);
+    release(mira_win32::d3d::canvas);
 }
 
-void celosia_win32::d3d::resize(t_vec2 size) {
+void mira_win32::d3d::resize(t_vec2 size) {
     DXGI_SWAP_CHAIN_DESC desc;
     if (!swapchain || size.x <= 0.f || size.y <= 0.f || FAILED(swapchain->GetDesc(&desc)) || (desc.BufferDesc.Width == (UINT)size.x && desc.BufferDesc.Height == (UINT)size.y))
         return;
@@ -136,8 +136,8 @@ void celosia_win32::d3d::resize(t_vec2 size) {
     if (FAILED(swapchain->ResizeBuffers(0, (UINT)size.x, (UINT)size.y, DXGI_FORMAT_UNKNOWN, desc.Flags)))
         std::cerr << "[d3d11] the swapchain couldn't be resized to " << size.x << "x" << size.y << std::endl;
     if (!fit_canvas())
-        celosia::platform::lose_device("the window's frames couldn't be resized");
-    celosia::ui::redraw();
+        mira::platform::lose_device("the window's frames couldn't be resized");
+    mira::ui::redraw();
 }
 
 // the windows' frames go through directcomposition, the newer way of showing them (flip) can't be see-through otherwise
@@ -156,7 +156,7 @@ namespace {
         IDXGIFactory* factory = nullptr;
         IDXGIFactory2* factory2 = nullptr;
         t_dxgi() {
-            if (FAILED(celosia_win32::d3d::device->QueryInterface(IID_PPV_ARGS(&device))) || FAILED(device->GetAdapter(&adapter)) || FAILED(adapter->GetParent(IID_PPV_ARGS(&factory))))
+            if (FAILED(mira_win32::d3d::device->QueryInterface(IID_PPV_ARGS(&device))) || FAILED(device->GetAdapter(&adapter)) || FAILED(adapter->GetParent(IID_PPV_ARGS(&factory))))
                 return;
             factory->QueryInterface(IID_PPV_ARGS(&factory2));
         }
@@ -171,7 +171,7 @@ namespace {
     };
 }
 
-bool celosia_win32::d3d::create_device(bool compose) {
+bool mira_win32::d3d::create_device(bool compose) {
     if (!create())
         return false;
     const t_dxgi dxgi;
@@ -179,25 +179,25 @@ bool celosia_win32::d3d::create_device(bool compose) {
         composition = nullptr; // wine has none
     DXGI_ADAPTER_DESC card;
     if (char name[256]; dxgi.adapter && SUCCEEDED(dxgi.adapter->GetDesc(&card)) && WideCharToMultiByte(CP_UTF8, 0, card.Description, -1, name, sizeof(name), nullptr, nullptr))
-        celosia::platform::gpu_name = name;
+        mira::platform::gpu_name = name;
     return true;
 }
 
-bool celosia_win32::d3d::composed() { return composition != nullptr; }
+bool mira_win32::d3d::composed() { return composition != nullptr; }
 
 static bool create_composed(t_vec2 size) {
-    using namespace celosia_win32;
+    using namespace mira_win32;
     DXGI_SWAP_CHAIN_DESC1 desc = {};
     desc.Width = (UINT)larger(size.x, 1.f);
     desc.Height = (UINT)larger(size.y, 1.f);
     desc.Format = DXGI_FORMAT_R8G8B8A8_UNORM;
     desc.SampleDesc.Count = 1;
     desc.BufferUsage = DXGI_USAGE_RENDER_TARGET_OUTPUT;
-    desc.BufferCount = celosia::platform::low_latency ? 2 : 3;
+    desc.BufferCount = mira::platform::low_latency ? 2 : 3;
     desc.Scaling = DXGI_SCALING_STRETCH; // the only one there is for composition
     desc.SwapEffect = DXGI_SWAP_EFFECT_FLIP_SEQUENTIAL;
     desc.AlphaMode = DXGI_ALPHA_MODE_PREMULTIPLIED;
-    desc.Flags = celosia::platform::low_latency ? DXGI_SWAP_CHAIN_FLAG_FRAME_LATENCY_WAITABLE_OBJECT : 0;
+    desc.Flags = mira::platform::low_latency ? DXGI_SWAP_CHAIN_FLAG_FRAME_LATENCY_WAITABLE_OBJECT : 0;
     const t_dxgi dxgi;
     IDXGISwapChain1* created = nullptr;
     if (FAILED(dxgi.factory2->CreateSwapChainForComposition(dxgi.device, &desc, nullptr, &created)))
@@ -205,7 +205,7 @@ static bool create_composed(t_vec2 size) {
     d3d::swapchain = takes_parts = created;
     if (FAILED(composition->CreateVisual(&composition_visual)) || FAILED(composition_visual->SetContent(created)))
         return false;
-    if (IDXGISwapChain2* waitable = nullptr; celosia::platform::low_latency && SUCCEEDED(created->QueryInterface(IID_PPV_ARGS(&waitable)))) {
+    if (IDXGISwapChain2* waitable = nullptr; mira::platform::low_latency && SUCCEEDED(created->QueryInterface(IID_PPV_ARGS(&waitable)))) {
         waitable->SetMaximumFrameLatency(1);
         frame_shown = waitable->GetFrameLatencyWaitableObject();
         frames_waiting = 1; // it starts with room for one
@@ -214,18 +214,18 @@ static bool create_composed(t_vec2 size) {
     return true;
 }
 
-bool celosia_win32::d3d::create_frames(t_vec2 size) {
+bool mira_win32::d3d::create_frames(t_vec2 size) {
     if (!composition || create_composed(size)) // the older ones need the window, show_frames() makes them
         return true;
     destroy_frames();
-    if (celosia::platform::on_screen()) // the others go through it
+    if (mira::platform::on_screen()) // the others go through it
         return false;
     release(composition);
     return true;
 }
 
 static bool create_older(HWND hwnd) {
-    using namespace celosia_win32;
+    using namespace mira_win32;
     DXGI_SWAP_CHAIN_DESC desc = {};
     desc.BufferCount = 2;
     desc.BufferDesc.Format = DXGI_FORMAT_R8G8B8A8_UNORM;
@@ -237,34 +237,34 @@ static bool create_older(HWND hwnd) {
     const t_dxgi dxgi;
     if (!dxgi.factory || FAILED(dxgi.factory->CreateSwapChain(d3d::device, &desc, &d3d::swapchain)))
         return false;
-    if (celosia::platform::low_latency)
+    if (mira::platform::low_latency)
         dxgi.device->SetMaximumFrameLatency(1);
     return true;
 }
 
-bool celosia_win32::d3d::show_frames(HWND hwnd) {
+bool mira_win32::d3d::show_frames(HWND hwnd) {
     if (!composition)
         return create_older(hwnd) && fit_canvas();
     return SUCCEEDED(composition->CreateTargetForHwnd(hwnd, TRUE, &composition_target)) && SUCCEEDED(composition_target->SetRoot(composition_visual)) && SUCCEEDED(composition->Commit()) && fit_canvas();
 }
 
-bool celosia_win32::d3d::ready(float seconds) {
+bool mira_win32::d3d::ready(float seconds) {
     const float longest = 0.1f; // a window that's covered may never show its frame, events still have to be handled
     const float left = longest - std::chrono::duration<float>(std::chrono::steady_clock::now() - presented_at).count();
     while (frame_shown && frames_waiting > 0) {
         if (!wait(frame_shown, clamp(seconds, 0.f, larger(left, 0.f)), false))
-            return left <= 0.f || celosia::platform::device_lost;
+            return left <= 0.f || mira::platform::device_lost;
         frames_waiting--;
     }
     return true;
 }
 
-void celosia_win32::d3d::begin_frame() {
-    using namespace celosia::core;
+void mira_win32::d3d::begin_frame() {
+    using namespace mira::core;
     changes::t_region changed = changes::to_draw();
     changed.whole |= std::exchange(blank, false);
     drawing::plan(draw_data(), changed);
-    if (!celosia::effects::steps.empty())
+    if (!mira::effects::steps.empty())
         effect_renderer::draw_steps();
 
     const float nothing[4] = {};
@@ -275,8 +275,8 @@ void celosia_win32::d3d::begin_frame() {
         effect_renderer::clear(drawing::to_clear);
 }
 
-celosia::core::changes::t_region celosia_win32::d3d::copy_frame() {
-    celosia::core::changes::t_region changed = celosia::core::changes::to_draw();
+mira::core::changes::t_region mira_win32::d3d::copy_frame() {
+    mira::core::changes::t_region changed = mira::core::changes::to_draw();
     changed.clip(t_rect(t_vec2(0.f, 0.f), size_of(canvas)));
     if (all_of_it || changed.whole || changed.empty() || !takes_parts) { // empty: it's the same frame once more
         changed.clear();
@@ -290,20 +290,20 @@ celosia::core::changes::t_region celosia_win32::d3d::copy_frame() {
     return changed;
 }
 
-void celosia_win32::d3d::present(const celosia::core::changes::t_region& changed) { // with vsync
-    RECT rects[celosia::core::changes::t_region::most];
+void mira_win32::d3d::present(const mira::core::changes::t_region& changed) { // with vsync
+    RECT rects[mira::core::changes::t_region::most];
     for (int i = 0; i < changed.count; i++)
         rects[i] = { (LONG)changed.rects[i].min.x, (LONG)changed.rects[i].min.y, (LONG)changed.rects[i].max.x, (LONG)changed.rects[i].max.y };
     DXGI_PRESENT_PARAMETERS parts = { (UINT)changed.count, changed.count > 0 ? rects : nullptr }; // without any it's all new
     const HRESULT res = takes_parts ? takes_parts->Present1(1, 0, &parts) : swapchain->Present(1, 0);
     if (res == DXGI_ERROR_DEVICE_REMOVED || res == DXGI_ERROR_DEVICE_RESET)
-        celosia::platform::lose_device("the gpu's driver says so");
+        mira::platform::lose_device("the gpu's driver says so");
     all_of_it = res != S_OK; // it may not have been shown
     frames_waiting++;
     presented_at = std::chrono::steady_clock::now();
 }
 
-void celosia_win32::d3d::finish() {
+void mira_win32::d3d::finish() {
     const D3D11_QUERY_DESC desc = { D3D11_QUERY_EVENT, 0 };
     ID3D11Query* query = nullptr;
     if (FAILED(device->CreateQuery(&desc, &query)))
@@ -314,12 +314,12 @@ void celosia_win32::d3d::finish() {
     query->Release();
 }
 
-void celosia_win32::d3d::look_for_loss() {
+void mira_win32::d3d::look_for_loss() {
     if (FAILED(device->GetDeviceRemovedReason()))
-        celosia::platform::lose_device("the gpu's driver says so");
+        mira::platform::lose_device("the gpu's driver says so");
 }
 
-void celosia_win32::d3d::destroy_frames() {
+void mira_win32::d3d::destroy_frames() {
     for (t_timer& t : timers) {
         release(t.disjoint);
         release(t.start);
@@ -341,7 +341,7 @@ void celosia_win32::d3d::destroy_frames() {
         device_context->Flush(); // what's released only goes with the next commands
 }
 
-void celosia_win32::d3d::destroy_device() { // once the windows' frames are gone
+void mira_win32::d3d::destroy_device() { // once the windows' frames are gone
     release(composition);
     release(device_context);
 #ifdef _DEBUG
@@ -356,4 +356,4 @@ void celosia_win32::d3d::destroy_device() { // once the windows' frames are gone
     release(device);
 }
 
-static const celosia::ui::t_kept kept(celosia::ui::of_window, celosia_win32::d3d::swapchain, celosia_win32::d3d::canvas, celosia_win32::d3d::canvas_view, window_image, takes_parts, celosia_win32::d3d::blank, all_of_it, composition_target, composition_visual, frame_shown, frames_waiting, presented_at, timers, timer);
+static const mira::ui::t_kept kept(mira::ui::of_window, mira_win32::d3d::swapchain, mira_win32::d3d::canvas, mira_win32::d3d::canvas_view, window_image, takes_parts, mira_win32::d3d::blank, all_of_it, composition_target, composition_visual, frame_shown, frames_waiting, presented_at, timers, timer);

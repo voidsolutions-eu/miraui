@@ -3,23 +3,23 @@
 // the box's border in the text color, faint, so an unchecked box shows over the os blur and on both themes. checked, the border
 // and the mark ease into the accent, unchecked the mark fades out
 static void render_check_mark_animated(t_id id, bool active, bool hovered, bool held, t_drawlist* drawlist, t_rect check_bb, float pad, float square_sz) {
-    const celosia::style::t_look::t_checkbox& look = celosia::style::themes::active.checkbox;
+    const mira::style::t_look::t_checkbox& look = mira::style::themes::active.checkbox;
     const t_vec4 border = active ? look.border_on.get() : look.border.get(hovered, held).get();
     t_vec4 mark = look.mark.get();
     if (!active)
         mark.w = 0.f;
 
-    const t_color border_animated = celosia::animations::set(celosia::animations::key("checkbox_border", id), border, celosia::style::themes::active.color_speed);
-    const t_color mark_animated = celosia::animations::set(celosia::animations::key("checkbox", id), mark, celosia::style::themes::active.color_speed);
+    const t_color border_animated = mira::animations::set(mira::animations::key("checkbox_border", id), border, mira::style::themes::active.color_speed);
+    const t_color mark_animated = mira::animations::set(mira::animations::key("checkbox", id), mark, mira::style::themes::active.color_speed);
 
-    if (!celosia::render::icon(drawlist, celosia::style::themes::active.icons.check, check_bb.center(), square_sz - pad, mark_animated)) {
-        const celosia::core::from_left as_it_is(check_bb.min.x, check_bb.max.x);
-        celosia::render::check_mark(drawlist, check_bb.min + t_vec2(pad, pad), square_sz - pad * 2.0f, mark_animated);
+    if (!mira::render::icon(drawlist, mira::style::themes::active.icons.check, check_bb.center(), square_sz - pad, mark_animated)) {
+        const mira::core::from_left as_it_is(check_bb.min.x, check_bb.max.x);
+        mira::render::check_mark(drawlist, check_bb.min + t_vec2(pad, pad), square_sz - pad * 2.0f, mark_animated);
     }
-    celosia::widgets::render_frame_border_color(check_bb.min, check_bb.max, border_animated, (float)celosia::style::general::rounding);
+    mira::widgets::render_frame_border_color(check_bb.min, check_bb.max, border_animated, (float)mira::style::general::rounding);
 }
 
-bool celosia::widgets::checkbox(const char* label, bool* v) {
+bool mira::widgets::checkbox(const char* label, bool* v) {
     const t_vec2 padding = style::frame::size_padding, inner = style::general::inner_spacing;
     const core::t_label name = core::label(label);
     const t_id id = name.id;
@@ -54,9 +54,9 @@ bool celosia::widgets::checkbox(const char* label, bool* v) {
 
     t_vec2 label_pos = t_vec2(check_bb.max.x + inner.x, pos.y + whole((row_height - name.size.y) * 0.5f));
     if (name.size.x > 0.0f)
-        celosia::render::text::draw(core::drawlist(), label_pos, celosia::style::themes::active.checkbox.text, label, name.end);
+        mira::render::text::draw(core::drawlist(), label_pos, mira::style::themes::active.checkbox.text, label, name.end);
 
     return pressed;
 }
 
-bool celosia::widgets::checkbox_map(const char* label) { return checkbox(label, &celosia::variables::config::bools[label]); }
+bool mira::widgets::checkbox_map(const char* label) { return checkbox(label, &mira::variables::config::bools[label]); }

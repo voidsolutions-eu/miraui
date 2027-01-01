@@ -1,6 +1,6 @@
 # downloads a file, unless the one with that sha256 is already there. github turns downloads away when many come from one
 # address, like from its own build servers, so it tries more than once
-function(celosui_download url file hash)
+function(miraui_download url file hash)
     if(EXISTS ${file})
         file(SHA256 ${file} found)
         if(found STREQUAL hash)

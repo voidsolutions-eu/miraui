@@ -6,7 +6,7 @@
 struct _XDisplay;
 union _XEvent;
 
-namespace celosia_glfw::x11 {
+namespace mira_glfw::x11 {
 	// a connection of the app's own to the x server, with a thread that waits for what comes in there. for things that have nothing to do with
 	// the app's windows, or that can't wait for the ui
 	class t_listener {

@@ -11,11 +11,11 @@
 #include <sys/stat.h>
 #endif
 
-using namespace celosia;
+using namespace mira;
 namespace fs = std::filesystem;
 
 static void read_entries(const std::string& path, t_folder& out);
-t_folder celosia::read_folder(const std::string& path) {
+t_folder mira::read_folder(const std::string& path) {
     t_folder found, out;
     read_entries(path, found);
     out.readable = found.readable;
@@ -45,7 +45,7 @@ static void add_place(std::vector<t_place>& places, const std::string& name, con
         places.push_back({ name, text, apart });
 }
 
-std::vector<t_place> celosia::find_places(const char* home_name, const char* computer_name) {
+std::vector<t_place> mira::find_places(const char* home_name, const char* computer_name) {
     std::vector<t_place> out;
     add_place(out, home_name, path_of(home_folder()));
     add_users(out);
@@ -63,7 +63,7 @@ static void read_entries(const std::string& path, t_folder& out) {
         return;
     const auto whole_one = [](DWORD high, DWORD low) { return (uint64_t)high << 32 | low; };
     do {
-        std::string name = celosia_win32::narrow(found.cFileName);
+        std::string name = mira_win32::narrow(found.cFileName);
         if (name == "." || name == "..")
             continue;
         const bool folder = (found.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) != 0, hidden = (found.dwFileAttributes & FILE_ATTRIBUTE_HIDDEN) != 0 || name.starts_with('.');
@@ -81,7 +81,7 @@ static void add_users(std::vector<t_place>& places) { // they can be elsewhere, 
             continue;
         wchar_t* name = nullptr, * path = nullptr;
         if (SUCCEEDED(item->GetDisplayName(SIGDN_NORMALDISPLAY, &name)) && SUCCEEDED(item->GetDisplayName(SIGDN_FILESYSPATH, &path)))
-            add_place(places, celosia_win32::narrow(name), path);
+            add_place(places, mira_win32::narrow(name), path);
         CoTaskMemFree(name);
         CoTaskMemFree(path);
         item->Release();

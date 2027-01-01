@@ -5,8 +5,8 @@
 // turned as well. while the mouse is over one of the app's windows this does, and leaves out the clicks that come with it
 
 #ifdef _WIN32
-void celosia_glfw::x11::wheel_over(GLFWwindow*) {}
-void celosia_glfw::x11::wheel_left(GLFWwindow*) {}
+void mira_glfw::x11::wheel_over(GLFWwindow*) {}
+void mira_glfw::x11::wheel_left(GLFWwindow*) {}
 #else
 #define GLFW_EXPOSE_NATIVE_X11
 #include <GLFW/glfw3native.h>
@@ -141,22 +141,22 @@ static bool scrolled(const XEvent* event) {
             if (device.touchpad || !of_wheel(down) || !of_wheel(right))
                 device.fingers = raw.time;
             const bool fingers = device.fingers != 0 && raw.time - device.fingers < 500; // some of theirs are even by chance
-            const celosia::ui::meanwhile in((celosia::ui::t_state*)glfwGetWindowUserPointer(over));
-            celosia::windows::happened();
+            const mira::ui::meanwhile in((mira::ui::t_state*)glfwGetWindowUserPointer(over));
+            mira::windows::happened();
             clicked = raw.time;
             if (down == 0.0 && right == 0.0) { // they were lifted
                 const t_vec2 push = speed(raw.time) * of_ours;
                 if (fingers)
-                    celosia::input::add_fingers_up(push.y, push.x);
+                    mira::input::add_fingers_up(push.y, push.x);
                 moved.clear();
             }
             else if (fingers) {
                 std::erase_if(moved, [&](const t_moved& step) { return raw.time - step.time > 100; });
                 moved.push_back({ raw.time, t_vec2((float)-right, (float)-down) });
-                celosia::input::add_fingers((float)-down * of_ours, (float)-right * of_ours);
+                mira::input::add_fingers((float)-down * of_ours, (float)-right * of_ours);
             }
             else
-                celosia::input::add_wheel((float)-down, (float)-right);
+                mira::input::add_wheel((float)-down, (float)-right);
         }
     }
     XFreeEventData(display, &cookie);
@@ -169,7 +169,7 @@ static bool wheel_event(const XEvent* event) {
     return (event->type == ButtonPress || event->type == ButtonRelease) && event->xbutton.button >= 4 && event->xbutton.button <= 7 && clicked != 0 && event->xbutton.time == clicked;
 }
 
-void celosia_glfw::x11::wheel_over(GLFWwindow* window) {
+void mira_glfw::x11::wheel_over(GLFWwindow* window) {
     if (glfwGetPlatform() != GLFW_PLATFORM_X11 || !listen() || !load(glfwGetX11Display()))
         return;
     wheel = [](const void* event) { return wheel_event((const XEvent*)event); };
@@ -180,7 +180,7 @@ void celosia_glfw::x11::wheel_over(GLFWwindow* window) {
     moved.clear();
 }
 
-void celosia_glfw::x11::wheel_left(GLFWwindow* window) {
+void mira_glfw::x11::wheel_left(GLFWwindow* window) {
     if (over != window || !over)
         return;
     ask(false);

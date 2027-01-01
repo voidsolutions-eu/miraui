@@ -9,7 +9,7 @@
 // of the last frame, those are the ones that show. of several under the mouse it's the smallest: a box in a window that takes files
 // too gets its own
 
-using namespace celosia;
+using namespace mira;
 
 namespace {
     struct t_place {
@@ -59,7 +59,7 @@ static bool takes(const t_place& place, const given::t_offer& offer, const std::
     return offer.paths.empty() && std::any_of(offer.names.begin(), offer.names.end(), [&](const std::string& name) { return fits(place, name, false); });
 }
 
-std::string celosia::given::only_name(std::string_view name) {
+std::string mira::given::only_name(std::string_view name) {
     const size_t slash = name.find_last_of("/\\");
     std::string out(slash == name.npos ? name : name.substr(slash + 1));
     for (char& c : out)
@@ -92,7 +92,7 @@ static const t_place* under_drag(int since) { // of the places that were there s
     return found;
 }
 
-bool celosia::given::drag(t_vec2 pos, const t_offer& offer) {
+bool mira::given::drag(t_vec2 pos, const t_offer& offer) {
     const bool another = !dragged.on || dragged.offer.paths != offer.paths || dragged.offer.names != offer.names;
     if (another)
         dragged = { .on = true, .offer = offer, .folders = folders_of(offer.paths) };
@@ -102,12 +102,12 @@ bool celosia::given::drag(t_vec2 pos, const t_offer& offer) {
     return under_drag(core::frame()) != nullptr;
 }
 
-void celosia::given::drag_ends() {
+void mira::given::drag_ends() {
     dragged = {};
     windows::happened();
 }
 
-bool celosia::given::drop(const std::shared_ptr<t_contents>& contents) {
+bool mira::given::drop(const std::shared_ptr<t_contents>& contents) {
     const t_place* const place = under_drag(core::frame());
     if (place)
         arrives(*place, dragged.offer, dragged.folders, contents);
@@ -115,7 +115,7 @@ bool celosia::given::drop(const std::shared_ptr<t_contents>& contents) {
     return place != nullptr;
 }
 
-std::shared_ptr<given::t_contents> celosia::given::just(std::vector<unsigned char> file) {
+std::shared_ptr<given::t_contents> mira::given::just(std::vector<unsigned char> file) {
     const auto out = std::make_shared<t_contents>();
     out->files.push_back(std::move(file));
     out->there = true;
@@ -173,7 +173,7 @@ static std::vector<widgets::t_file> take(t_id id) {
     return out;
 }
 
-std::vector<widgets::t_file> celosia::widgets::takes_files(const t_takes_options& options) {
+std::vector<widgets::t_file> mira::widgets::takes_files(const t_takes_options& options) {
     if (core::measuring() || core::disabled || core::popup_level() != core::popup_count()) // it's under a popup
         return {};
     if (!core::trial)

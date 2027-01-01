@@ -1,1 +1,1 @@
-celosui_app(celos_markdown main.cpp NAME "CelosUI Markdown")
+miraui_app(mira_markdown main.cpp NAME "MiraUI Markdown")

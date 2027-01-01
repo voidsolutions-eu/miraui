@@ -2,8 +2,8 @@
 
 // picture(). resources::pictures reads them, here is how large they are and what shows until they're there
 
-using namespace celosia;
-using namespace celosia::resources;
+using namespace mira;
+using namespace mira::resources;
 
 static bool show(const pictures::t_from& from, t_id number, std::string_view file_name, t_vec2 size, const widgets::t_picture_options& options) {
     const auto& look = style::themes::active.picture;
@@ -84,9 +84,9 @@ static bool show(const pictures::t_from& from, t_id number, std::string_view fil
     return pressed;
 }
 
-bool celosia::widgets::picture(std::string_view path, t_vec2 size, const t_picture_options& options) { return show(path, hash(path), path, size, options); }
+bool mira::widgets::picture(std::string_view path, t_vec2 size, const t_picture_options& options) { return show(path, hash(path), path, size, options); }
 
-bool celosia::widgets::picture(const t_file& file, t_vec2 size, const t_picture_options& options) {
+bool mira::widgets::picture(const t_file& file, t_vec2 size, const t_picture_options& options) {
     if (!file.path.empty())
         return picture(std::string_view(file.path), size, options);
     return show(file, hash_number((uint32_t)file.contents.size(), hash(file.name)), file.name, size, options);

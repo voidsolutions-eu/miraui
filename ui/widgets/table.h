@@ -17,7 +17,7 @@
 // the arrows, page up and down, home and end go through the rows, enter opens one, ctrl+c copies the picked ones. a menu::context() after
 // it is about the row that was clicked, which is picked then.
 // rows can come, go and change from one frame to the next, but not while they're drawn: what a button in a row deletes goes after it
-namespace celosia::widgets {
+namespace mira::widgets {
 	struct t_table_text { // returned by a column whose texts aren't all alike
 		std::string text;
 		style::t_tone color = style::tones::text;

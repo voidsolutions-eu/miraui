@@ -7,10 +7,10 @@
 // in parts. glfw does that for text, but then the app stands still for as long as the other program doesn't answer
 
 #ifdef _WIN32
-bool celosia_glfw::x11::copied_text(std::string&) { return false; }
-void celosia_glfw::x11::copies() {}
-std::string celosia_glfw::x11::selected_text() { return {}; }
-void celosia_glfw::x11::selects(const std::string&) {}
+bool mira_glfw::x11::copied_text(std::string&) { return false; }
+void mira_glfw::x11::copies() {}
+std::string mira_glfw::x11::selected_text() { return {}; }
+void mira_glfw::x11::selects(const std::string&) {}
 #else
 #define GLFW_EXPOSE_NATIVE_X11
 #include <GLFW/glfw3native.h>
@@ -20,7 +20,7 @@ void celosia_glfw::x11::selects(const std::string&) {}
 #include <poll.h>
 #include <utility>
 
-using celosia_glfw::x11::t_selection;
+using mira_glfw::x11::t_selection;
 
 static constexpr size_t most = 1u << 30; // bytes, nobody means to copy more than that
 
@@ -31,7 +31,7 @@ t_selection::t_selection(const char* name, unsigned long time) : display(XOpenDi
     window = XCreateSimpleWindow(display, DefaultRootWindow(display), 0, 0, 1, 1, 0, 0, 0);
     XSelectInput(display, window, PropertyChangeMask);
     selection = XInternAtom(display, name, False);
-    property = XInternAtom(display, "CELOSUI_SELECTION", False);
+    property = XInternAtom(display, "MIRAUI_SELECTION", False);
 }
 
 t_selection::~t_selection() {
@@ -150,15 +150,15 @@ static bool text_in(const char* name, std::string& to) {
     return true;
 }
 
-bool celosia_glfw::x11::copied_it() { return is_own(clipboard_name); }
-bool celosia_glfw::x11::copied_text(std::string& to) { return text_in(clipboard_name, to); }
+bool mira_glfw::x11::copied_it() { return is_own(clipboard_name); }
+bool mira_glfw::x11::copied_text(std::string& to) { return text_in(clipboard_name, to); }
 
-void celosia_glfw::x11::copies() {
+void mira_glfw::x11::copies() {
     if (glfwGetPlatform() == GLFW_PLATFORM_X11)
         owner = owner_of(clipboard_name);
 }
 
-std::string celosia_glfw::x11::selected_text() {
+std::string mira_glfw::x11::selected_text() {
     std::string out;
     if (glfwGetPlatform() == GLFW_PLATFORM_X11 && desktop::preferences().middle_pastes && !text_in(selected_name, out))
         if (const char* const own = glfwGetX11SelectionString())
@@ -166,7 +166,7 @@ std::string celosia_glfw::x11::selected_text() {
     return out;
 }
 
-void celosia_glfw::x11::selects(const std::string& text) {
+void mira_glfw::x11::selects(const std::string& text) {
     if (glfwGetPlatform() != GLFW_PLATFORM_X11)
         return;
     glfwSetX11SelectionString(text.c_str());

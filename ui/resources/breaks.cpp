@@ -2,7 +2,7 @@
 #include "breaks.h"
 #include <algorithm>
 
-using namespace celosia::resources;
+using namespace mira::resources;
 
 // what a character does to a line, the classes of uax #14. ones that hardly show up in a ui count as letters
 namespace {

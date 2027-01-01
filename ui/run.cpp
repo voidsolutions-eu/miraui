@@ -11,16 +11,16 @@
 
 // there's no window. why is on the console, but most people don't start an app from there
 #ifdef _WIN32
-static void say_so(const char* title) { MessageBoxW(nullptr, celosia_win32::wide(celosia::platform::no_window).c_str(), celosia_win32::wide(title).c_str(), MB_ICONERROR); }
+static void say_so(const char* title) { MessageBoxW(nullptr, mira_win32::wide(mira::platform::no_window).c_str(), mira_win32::wide(title).c_str(), MB_ICONERROR); }
 #else
 static void say_so(const char* title) { // like any other notification, see glfw/notices_dbus.cpp
-    using namespace celosia_glfw::dbus;
+    using namespace mira_glfw::dbus;
     t_writer values;
-    values.text(celosia::platform::name_of_app());
+    values.text(mira::platform::name_of_app());
     values.number(0u);
-    values.text(celosia::platform::app_id); // its icon has that name, when it's installed
+    values.text(mira::platform::app_id); // its icon has that name, when it's installed
     values.text(title);
-    values.text(celosia::platform::no_window);
+    values.text(mira::platform::no_window);
     values.end_array(values.begin_array(4)); // no buttons
     const t_writer::t_array hints = values.begin_array(8);
     values.align(8);
@@ -40,7 +40,7 @@ static void say_so(const char* title) { // like any other notification, see glfw
 }
 #endif
 
-int celosia::ui::run(const char* title, void (*window)()) {
+int mira::ui::run(const char* title, void (*window)()) {
 #ifdef _WIN32
     SetDefaultDllDirectories(platform::own_dlls ? LOAD_LIBRARY_SEARCH_DEFAULT_DIRS : LOAD_LIBRARY_SEARCH_SYSTEM32); // never from the folder it was started in
     SetProcessDpiAwarenessContext(DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2); // platform::create() scales the ui, windows would stretch the picture of it

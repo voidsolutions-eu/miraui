@@ -1,7 +1,7 @@
 #include "../ui.h"
 
-void celosia::widgets::image(const char* name, t_vec2 size, float rounding) {
-    const celosia::resources::images::t_image image = celosia::resources::images::get(name); // a copy, it's a pointer and a size
+void mira::widgets::image(const char* name, t_vec2 size, float rounding) {
+    const mira::resources::images::t_image image = mira::resources::images::get(name); // a copy, it's a pointer and a size
     if (!image.texture)
         return;
     if (size.x <= 0.f || size.y <= 0.f)

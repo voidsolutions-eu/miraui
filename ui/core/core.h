@@ -4,7 +4,7 @@
 // window, scroll areas in it and popups over it, see widgets.h), each with its own draw list. ui::begin() starts a frame
 // with new_frame(), ui::end() finishes it with end_frame() and hands draw_data() to the platform.
 // positions are in units of ui::size from the window's top left, like the draw lists
-namespace celosia::core {
+namespace mira::core {
 	void new_frame();        // after input::new_frame(): what the mouse is over
 	int frame();             // counts up with new_frame()
 	void end_frame();        // popups clicked away from close, the keyboard moves, the draw lists go into draw_data()
@@ -124,7 +124,7 @@ namespace celosia::core {
 	void hover(t_id id); // hovered whatever button() said, for one dragged outside of itself (the scrollbar)
 
 	// what items remember between frames, by an id. a number, a position or something as small
-	void once_a_second(void (*f)()); // f is called about that often after a frame, by parts of celosui that an app may not have: to let go of what isn't there anymore, see forget.h
+	void once_a_second(void (*f)()); // f is called about that often after a frame, by parts of miraui that an app may not have: to let go of what isn't there anymore, see forget.h
 	void keep_bytes(t_id id, uint64_t bytes);
 	bool kept_bytes(t_id id, uint64_t* bytes);
 	template<class T> void keep(t_id id, const T& value) {

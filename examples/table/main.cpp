@@ -5,7 +5,7 @@
 // a table with a million rows. only the ones that show are drawn, and sorting or searching all of them goes on next to the frames.
 // how the user has the columns is kept in the settings
 
-using namespace celosia;
+using namespace mira;
 
 struct t_file {
 	std::string name;
@@ -89,10 +89,10 @@ static void draw_window() {
 }
 
 int main() {
-	variables::title = { "celos", "Table" };
+	variables::title = { "mira", "Table" };
 	platform::resizable = true;
 	platform::min_size = t_vec2(500.f, 300.f);
 	style::titlebar::buttons = true;
 	make(1000000);
-	return ui::run("CelosUI table", draw_window);
+	return ui::run("MiraUI table", draw_window);
 }

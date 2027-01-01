@@ -1,7 +1,7 @@
 #include "../ui.h"
 #include "emoji.h"
 
-using namespace celosia::resources;
+using namespace mira::resources;
 
 static bool flag_half(unsigned int c) { return c >= 0x1F1E6 && c <= 0x1F1FF; }
 static bool skin_tone(unsigned int c) { return c >= 0x1F3FB && c <= 0x1F3FF; }

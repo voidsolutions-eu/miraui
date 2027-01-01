@@ -16,14 +16,14 @@
 // see system/given.h. what's dragged comes as an object that can be asked for it, and the clipboard is one as well. either has the
 // paths of files, or files that aren't on the computer yet: a name for each of them and what's in it, or just a picture
 
-using namespace celosia;
+using namespace mira;
 
 namespace {
     template<class T> struct t_com { // lets go of it at the end of the scope
         T* object = nullptr;
         t_com() = default;
         t_com(const t_com&) = delete;
-        ~t_com() { celosia_win32::release(object); }
+        ~t_com() { mira_win32::release(object); }
         T* operator->() const { return object; }
     };
     struct t_ole { // for a thread
@@ -88,7 +88,7 @@ static std::vector<std::string> paths_in(HDROP files) {
     for (UINT i = 0; i < DragQueryFileW(files, 0xFFFFFFFF, nullptr, 0); i++) {
         std::wstring path(DragQueryFileW(files, i, nullptr, 0), L'\0');
         DragQueryFileW(files, i, path.data(), (UINT)path.size() + 1);
-        out.push_back(celosia_win32::narrow(path.data(), (int)path.size()));
+        out.push_back(mira_win32::narrow(path.data(), (int)path.size()));
     }
     return out;
 }
@@ -103,7 +103,7 @@ static std::vector<t_promised> promised(IDataObject* data) {
         FILEDESCRIPTORW file;
         memcpy(&file, bytes.data() + offsetof(FILEGROUPDESCRIPTORW, fgd) + i * sizeof(file), sizeof(file));
         file.cFileName[MAX_PATH - 1] = 0;
-        const std::string name = celosia_win32::narrow(file.cFileName);
+        const std::string name = mira_win32::narrow(file.cFileName);
         const bool folder = file.dwFlags & FD_ATTRIBUTES && file.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY; // what's in it is there too
         if (!folder && !name.ends_with(".url")) // a browser makes one of a link
             out.push_back({ (LONG)i, name, file.dwFlags & FD_FILESIZE && !file.nFileSizeHigh ? file.nFileSizeLow : 0 });
@@ -216,7 +216,7 @@ static std::shared_ptr<given::t_contents> later(std::function<t_files()> read) {
 
 static DWORD copies = 0; // how often something was put there up to in_clipboard()
 
-given::t_offer celosia::given::in_clipboard() {
+given::t_offer mira::given::in_clipboard() {
     if (!platform::on_screen())
         return offscreen;
     t_ole ole;
@@ -225,7 +225,7 @@ given::t_offer celosia::given::in_clipboard() {
     return ole.on && SUCCEEDED(OleGetClipboard(&data.object)) ? offer_of(data.object) : t_offer { .text = true };
 }
 
-std::shared_ptr<given::t_contents> celosia::given::copied(const t_offer&) {
+std::shared_ptr<given::t_contents> mira::given::copied(const t_offer&) {
     if (!platform::on_screen())
         return just(offscreen_file);
     return later([copies = copies] {
@@ -290,7 +290,7 @@ namespace {
             return S_OK;
         }
         HRESULT STDMETHODCALLTYPE DragLeave() override {
-            const ui::meanwhile in(celosia_win32::window::state_of(window));
+            const ui::meanwhile in(mira_win32::window::state_of(window));
             given::drag_ends();
             if (picture.object)
                 picture->DragLeave();
@@ -300,7 +300,7 @@ namespace {
             const bool taken = over(pos, effect);
             if (POINT at = { pos.x, pos.y }; picture.object)
                 picture->Drop(data, &at, *effect);
-            const ui::meanwhile in(celosia_win32::window::state_of(window));
+            const ui::meanwhile in(mira_win32::window::state_of(window));
             if (taken)
                 given::drop(offer.paths.empty() ? dropped(data) : nullptr);
             else
@@ -311,7 +311,7 @@ namespace {
     private:
         ~t_target() = default;
         bool over(POINTL pos, DWORD* effect) { // what may be done with it, and what is
-            const ui::meanwhile in(celosia_win32::window::state_of(window));
+            const ui::meanwhile in(mira_win32::window::state_of(window));
             POINT at = { pos.x, pos.y };
             ScreenToClient(window, &at);
             const DWORD can = *effect & DROPEFFECT_COPY ? DROPEFFECT_COPY : *effect & DROPEFFECT_LINK; // it stays where it is
@@ -328,7 +328,7 @@ namespace {
 }
 
 static void take_files(HWND window, HDROP files) { // a program that uses windows' objects from several threads only gets those, and only once they're dropped
-    const ui::meanwhile in(celosia_win32::window::state_of(window));
+    const ui::meanwhile in(mira_win32::window::state_of(window));
     POINT at = {};
     DragQueryPoint(files, &at);
     given::drag(t_vec2((float)at.x, (float)at.y), { .paths = paths_in(files) });
@@ -339,12 +339,12 @@ static void take_files(HWND window, HDROP files) { // a program that uses window
 
 static std::vector<HWND> takes; // these do
 
-void celosia::given::take_drops() {
+void mira::given::take_drops() {
     const HWND window = (HWND)platform::native_window();
     if (!window)
         return;
     if (FAILED(OleInitialize(nullptr))) {
-        celosia_win32::window::dropped = take_files;
+        mira_win32::window::dropped = take_files;
         DragAcceptFiles(window, TRUE);
         return;
     }
@@ -354,7 +354,7 @@ void celosia::given::take_drops() {
     else // the app has one of its own
         OleUninitialize();
     target->Release();
-    celosia_win32::window::goes = [](HWND window) {
+    mira_win32::window::goes = [](HWND window) {
         if (!std::erase(takes, window))
             return;
         RevokeDragDrop(window);

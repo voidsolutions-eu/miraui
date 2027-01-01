@@ -30,7 +30,7 @@
     <VCProjectVersion>17.0</VCProjectVersion>
     <Keyword>Win32Proj</Keyword>
     <ProjectGuid>{fe517587-f30b-421a-b3fc-5359db3286ec}</ProjectGuid>
-    <RootNamespace>cUI</RootNamespace>
+    <RootNamespace>miraUI</RootNamespace>
     <WindowsTargetPlatformVersion>10.0</WindowsTargetPlatformVersion>
   </PropertyGroup>
   <PropertyGroup Label="FreeType">
@@ -106,12 +106,12 @@
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">
     <OutDir>.\output\</OutDir>
     <IntDir>.\intermediate\</IntDir>
-    <TargetName>cUI</TargetName>
+    <TargetName>miraUI</TargetName>
   </PropertyGroup>
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='DebugNoConsole|x64'">
     <OutDir>.\output\</OutDir>
     <IntDir>.\intermediate\</IntDir>
-    <TargetName>cUI</TargetName>
+    <TargetName>miraUI</TargetName>
   </PropertyGroup>
   <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">
     <ClCompile>
@@ -243,7 +243,7 @@
     <ClCompile>
       <!-- the shaders below are compiled into headers in $(IntDir)shaders\, the ones of an app's own include <ui/ui.h> -->
       <AdditionalIncludeDirectories>$(IntDir);$(ProjectDir);%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
-      <PreprocessorDefinitions Condition="$(Configuration.StartsWith('Debug'))">CELOSUI_SHADER_RELOAD;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <PreprocessorDefinitions Condition="$(Configuration.StartsWith('Debug'))">MIRAUI_SHADER_RELOAD;%(PreprocessorDefinitions)</PreprocessorDefinitions>
     </ClCompile>
     <FxCompile>
       <EntryPointName>main</EntryPointName>
@@ -549,7 +549,7 @@
     <ClInclude Include="ui\win32\utf16.h" />
   </ItemGroup>
   <ItemGroup Label="FreeType">
-    <!-- only the modules CelosUI uses, the same list as CMakeLists.txt. external\freetype_config\ holds the ftmodule.h that registers them -->
+    <!-- only the modules MiraUI uses, the same list as CMakeLists.txt. external\freetype_config\ holds the ftmodule.h that registers them -->
     <ClCompile Include="$(FreeTypeDir)src\base\ftsystem.c;$(FreeTypeDir)src\base\ftinit.c;$(FreeTypeDir)src\base\ftdebug.c;$(FreeTypeDir)src\base\ftbase.c;$(FreeTypeDir)src\base\ftbbox.c;$(FreeTypeDir)src\base\ftglyph.c;$(FreeTypeDir)src\base\ftbitmap.c;$(FreeTypeDir)src\base\ftsynth.c;$(FreeTypeDir)src\base\ftmm.c;$(FreeTypeDir)src\gzip\ftgzip.c;$(FreeTypeDir)src\sfnt\sfnt.c;$(FreeTypeDir)src\truetype\truetype.c;$(FreeTypeDir)src\cff\cff.c;$(FreeTypeDir)src\psaux\psaux.c;$(FreeTypeDir)src\pshinter\pshinter.c;$(FreeTypeDir)src\psnames\psnames.c;$(FreeTypeDir)src\smooth\smooth.c;$(FreeTypeDir)src\autofit\autofit.c">
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
       <ForcedIncludeFiles></ForcedIncludeFiles>
@@ -572,7 +572,7 @@
     <ClInclude Include="ui\tools\theme_values.h" />
     <ClInclude Include="ui\tools\tools.h" />
   </ItemGroup>
-  <!-- what celosui_add_shader() does in the cmake build. a shader made of an effect_main() only has to be in the project: from
+  <!-- what miraui_add_shader() does in the cmake build. a shader made of an effect_main() only has to be in the project: from
        plasma.hlsl the script makes shaders\plasma.h, the struct c++ draws it with, and what's compiled in its place -->
   <Target Name="ReadShaders" BeforeTargets="FxCompile">
     <PropertyGroup>
@@ -612,12 +612,12 @@
 #include "$(ProjectDir)ui\ui.h"
 @(EffectShader->'#include "shaders/%(Filename)_dxbc.h"', '%0A')
 @(EffectMain->'#include "shaders/%(Filename)_dxbc.h"%0A#include "shaders/%(Filename).h"', '%0A')
-namespace celosia::effects::shaders {
+namespace mira::effects::shaders {
 @(EffectShader->'extern const t_shader %(Filename)%3B
 const t_shader %(Filename)("%(Filename)", %(Filename)_dxbc, sizeof(%(Filename)_dxbc), %(Uses))%3B', '%0A')
 }
-namespace celosia {
-@(EffectMain->'#ifdef CELOSUI_SHADER_RELOAD
+namespace mira {
+@(EffectMain->'#ifdef MIRAUI_SHADER_RELOAD
 static const effects::t_reload %(Filename)_reload[] = { { shaders::%(Filename)::files, count(shaders::%(Filename)::files),
     R"~("$(FxcExe)" /nologo /T ps_4_0 /E main /I "%(RootDir)%(Directory)." /I "$(ProjectDir)ui\shaders" /Fo "@output@" "@output@.hlsl")~",
     R"~($(ReloadFolder)\%(Filename).reload)~" } }%3B

@@ -6,7 +6,7 @@
 #include "effect.hlsli"
 #include "batched.hlsli"
 
-struct batched { // matches celosia::effects::t_batched
+struct batched { // matches mira::effects::t_batched
     float4 rect;
     float4 color_a;
     float4 color_b;
@@ -18,7 +18,7 @@ struct batched { // matches celosia::effects::t_batched
 cbuffer batch : register(b1) // b0 is for an effect with its own shader
 #endif
 {
-    batched effects[256]; // celosia::effects::max_batched
+    batched effects[256]; // mira::effects::max_batched
 };
 
 // how much of the pixel is in a round corner, see t_drawlist::round(): the texture coordinate is how far it's into it, 1 at the
@@ -42,7 +42,7 @@ float4 main(ps_input input) : SV_Target
     if (input.uv.x < -512.0)
         return float4(input.col.rgb, input.col.a * round_corner(input.uv, sqrt(max(dot(right, right), dot(down, down)))));
     [branch]
-    if (input.uv.x < 65535.5) { // celosia::effects::batched_uv
+    if (input.uv.x < 65535.5) { // mira::effects::batched_uv
         float4 texel = source_texture.SampleLevel(source_sampler, input.uv, 0); // there's only the one, and Sample() can't be in a branch
 #ifdef MASK
         texel.rgb = 1.0; // it's black there

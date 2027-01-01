@@ -15,7 +15,7 @@ public:
     std::mutex mutex; // of what's known about the apps
 
     t_test_bus() {
-        char folder[] = "/tmp/celosui_XXXXXX";
+        char folder[] = "/tmp/miraui_XXXXXX";
         path = std::string(mkdtemp(folder)) + "/bus";
     }
     ~t_test_bus() { rmdir(path.substr(0, path.rfind('/')).c_str()); }
@@ -40,9 +40,9 @@ public:
     }
 
 protected:
-    using t_message = celosia_glfw::dbus::t_message;
-    using t_writer = celosia_glfw::dbus::t_writer;
-    using t_reader = celosia_glfw::dbus::t_reader;
+    using t_message = mira_glfw::dbus::t_message;
+    using t_writer = mira_glfw::dbus::t_writer;
+    using t_reader = mira_glfw::dbus::t_reader;
 
     // on the bus' thread, with the mutex. socket is one of an app's connections
     virtual void hear(int socket, const t_message& message) = 0;
@@ -50,7 +50,7 @@ protected:
 
     uint32_t tell(int socket, t_message message) { // its serial
         message.serial = ++serial;
-        send(socket, celosia_glfw::dbus::pack(message));
+        send(socket, mira_glfw::dbus::pack(message));
         return serial;
     }
     void answer(int socket, const t_message& call, const char* signature, const t_writer& values) {
@@ -165,7 +165,7 @@ private:
                 send(app.socket, "OK 0123456789abcdef0123456789abcdef\r\n");
         }
         t_message message;
-        for (size_t length; app.greeted && (length = celosia_glfw::dbus::unpack(app.in, message)) != 0; app.in.erase(0, length)) {
+        for (size_t length; app.greeted && (length = mira_glfw::dbus::unpack(app.in, message)) != 0; app.in.erase(0, length)) {
             if (length == std::string::npos)
                 return false;
             const std::lock_guard lock(mutex);

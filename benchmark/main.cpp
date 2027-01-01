@@ -23,17 +23,17 @@
 // most scenes draw all of every frame, which is what the first one of a window takes. in an app only what changed is drawn after
 // that, the ones that say "in parts" do the same
 //
-//   celosui_benchmark                    a table
-//   celosui_benchmark --window           the same in a real window, with what asking the window system costs. leave the mouse alone
-//   celosui_benchmark --start            how long an app takes from being started to its first frame, in a window
-//   celosui_benchmark --check limits.txt fails when a count went over its limit
-//   celosui_benchmark --save limits.txt  writes the counts as the new limits
-//   celosui_benchmark --capture dir      saves a picture of each scene, to compare before and after a change
-//   celosui_benchmark --frames n         how many frames to measure, 60 without it
-//   celosui_benchmark --shaders          how long each shader takes the gpu to cover the window once, with its default parameters
-//   celosui_benchmark --cpu              leaves out drawing, for machines without a gpu
+//   miraui_benchmark                    a table
+//   miraui_benchmark --window           the same in a real window, with what asking the window system costs. leave the mouse alone
+//   miraui_benchmark --start            how long an app takes from being started to its first frame, in a window
+//   miraui_benchmark --check limits.txt fails when a count went over its limit
+//   miraui_benchmark --save limits.txt  writes the counts as the new limits
+//   miraui_benchmark --capture dir      saves a picture of each scene, to compare before and after a change
+//   miraui_benchmark --frames n         how many frames to measure, 60 without it
+//   miraui_benchmark --shaders          how long each shader takes the gpu to cover the window once, with its default parameters
+//   miraui_benchmark --cpu              leaves out drawing, for machines without a gpu
 
-using namespace celosia;
+using namespace mira;
 using t_clock = std::chrono::steady_clock;
 
 static double ms(t_clock::time_point from, t_clock::time_point to) {
@@ -481,7 +481,7 @@ struct t_start { // in ms
 	double all() const { return program + window + build + show; }
 };
 
-static std::filesystem::path start_file() { return std::filesystem::temp_directory_path() / "celosui_start.txt"; }
+static std::filesystem::path start_file() { return std::filesystem::temp_directory_path() / "miraui_start.txt"; }
 
 static int first_frame(t_clock::time_point started) { // what an app and ui::run() do, in a program of its own that start_costs() starts
 	t_start times;
@@ -493,7 +493,7 @@ static int first_frame(t_clock::time_point started) { // what an app and ui::run
 	times.program = step();
 	gallery::images();
 	initialize::fonts();
-	if (!platform::create("CelosUI benchmark", platform::in_the_middle, ui::size))
+	if (!platform::create("MiraUI benchmark", platform::in_the_middle, ui::size))
 		return 1;
 	times.window = step();
 	platform::poll();
@@ -510,7 +510,7 @@ static int first_frame(t_clock::time_point started) { // what an app and ui::run
 static bool start_again(const char* program) { // with --first and the time, waits for it
 	const std::string time = std::to_string(t_clock::now().time_since_epoch().count());
 #ifdef _WIN32
-	return _spawnl(_P_WAIT, program, "celosui_benchmark", "--first", time.c_str(), nullptr) == 0;
+	return _spawnl(_P_WAIT, program, "miraui_benchmark", "--first", time.c_str(), nullptr) == 0;
 #else
 	const char* const arguments[] = { program, "--first", time.c_str(), nullptr };
 	pid_t child;
@@ -554,7 +554,7 @@ int main(int argc, char** argv) {
 		else if (arg == "--save" && value) { save_path = value; i++; }
 		else if (arg == "--capture" && value) { capture_dir = value; i++; }
 		else {
-			fprintf(stderr, "celosui_benchmark [--start] [--window] [--shaders] [--cpu] [--frames n] [--check file] [--save file] [--capture dir]\n");
+			fprintf(stderr, "miraui_benchmark [--start] [--window] [--shaders] [--cpu] [--frames n] [--check file] [--save file] [--capture dir]\n");
 			return 2;
 		}
 	}
@@ -568,7 +568,7 @@ int main(int argc, char** argv) {
 #endif
 	if (started != t_clock::time_point())
 		return first_frame(started);
-	if (!(windowed ? platform::create("CelosUI benchmark", t_vec2(0, 0), ui::size) : platform::create_offscreen(ui::size)))
+	if (!(windowed ? platform::create("MiraUI benchmark", t_vec2(0, 0), ui::size) : platform::create_offscreen(ui::size)))
 		return 1;
 	initialize::fonts();
 	gallery::images();

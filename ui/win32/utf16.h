@@ -4,7 +4,7 @@
 #include <string_view>
 
 // windows' own text is utf-16. this is on its own because glfw's backend can be built on windows too
-namespace celosia_win32 {
+namespace mira_win32 {
 	inline std::wstring wide(std::string_view text) {
 		std::wstring out((size_t)MultiByteToWideChar(CP_UTF8, 0, text.data(), (int)text.size(), nullptr, 0), L'\0');
 		MultiByteToWideChar(CP_UTF8, 0, text.data(), (int)text.size(), out.data(), (int)out.size());

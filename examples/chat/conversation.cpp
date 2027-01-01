@@ -95,10 +95,10 @@ widgets::list("Messages", (int)messages.size(), [](int i) {
 `/again` shows all of it once more.)" } },
 };
 
-static std::vector<t_plan> about(const std::vector<celosia::widgets::t_file>& files) {
+static std::vector<t_plan> about(const std::vector<mira::widgets::t_file>& files) {
 	std::string text = files.size() == 1 ? "Got it, that's " : "Got them:\n";
-	for (const celosia::widgets::t_file& file : files) {
-		const celosia::t_vec2 size = file.folder ? celosia::t_vec2() : celosia::resources::pictures::get(file).size; // 0 when it isn't a picture
+	for (const mira::widgets::t_file& file : files) {
+		const mira::t_vec2 size = file.folder ? mira::t_vec2() : mira::resources::pictures::get(file).size; // 0 when it isn't a picture
 		text += (files.size() == 1 ? "`" : "\n- `") + file.name + "`" + (file.folder ? ", a folder" : size.x > 0.f ? ", " + std::to_string((int)size.x) + " x " + std::to_string((int)size.y) + " pixels" : "");
 	}
 	return { { { .text = text + (files.size() == 1 ? ". " : "\n\n") + "I'm made up, so I can't look into " + (files.size() == 1 ? "it" : "them") + "." } } };
@@ -111,12 +111,12 @@ static int next_id = 1;
 
 static void plan(const std::vector<t_plan>& steps) {
 	coming.assign(steps.rbegin(), steps.rend());
-	began = celosia::ui::time;
+	began = mira::ui::time;
 }
 
 bool conversation::busy() { return !coming.empty(); }
 
-void conversation::say(const std::string& text, std::vector<celosia::widgets::t_file> files) {
+void conversation::say(const std::string& text, std::vector<mira::widgets::t_file> files) {
 	stop();
 	plan(!files.empty() ? about(files) : text.find("preview") != text.npos ? preview : anything);
 	messages.push_back({ .id = next_id++, .mine = true, .text = text, .files = std::move(files) });
@@ -154,8 +154,8 @@ void conversation::update() {
 	const bool begins = steps.empty() || steps.back().done;
 	if (!begins && steps.back().kind == t_step::asks)
 		return; // until there's an answer the window can rest
-	celosia::ui::animate();
-	const double passed = celosia::ui::time - began - 0.4;
+	mira::ui::animate();
+	const double passed = mira::ui::time - began - 0.4;
 	if (passed < 0.0)
 		return;
 	const t_plan& now = coming.back();
@@ -179,6 +179,6 @@ void conversation::update() {
 		return;
 	if (step.done && step.kind != t_step::asks) {
 		coming.pop_back();
-		began = celosia::ui::time;
+		began = mira::ui::time;
 	}
 }

@@ -11,7 +11,7 @@
 
 // the tools' window (tools::open()), about an app that does what they have to find out
 
-using namespace celosia;
+using namespace mira;
 using testing::check;
 
 static bool from_the_right = false;
@@ -74,7 +74,7 @@ static void costs() {
     bool counts = true;
     app.use([&] { counts = core::costs::counting; });
     check(!counts && !app.is_open(tools::title), "nothing is counted until somebody wants to know");
-#ifdef CELOSUI_DEBUG
+#ifdef MIRAUI_DEBUG
     app.press(tools::key);
     const bool opened = app.is_open(tools::title);
     app.press(tools::key);
@@ -314,7 +314,7 @@ static void look() {
     check(in_app("size.padding") == "10 3", "a size with two numbers has two");
 
     // to a file
-    const std::filesystem::path path = std::filesystem::temp_directory_path() / "celosui_tools.theme";
+    const std::filesystem::path path = std::filesystem::temp_directory_path() / "miraui_tools.theme";
     const std::u8string full = path.u8string();
     const std::string file(full.begin(), full.end());
     std::filesystem::remove(path);
@@ -388,7 +388,7 @@ static void shaded() {
         return out;
     };
     std::vector<std::string> all = groups();
-#ifdef CELOSUI_SHADER_RELOAD // a release build doesn't know where they're from
+#ifdef MIRAUI_SHADER_RELOAD // a release build doesn't know where they're from
     check(all.size() == 2 && all[0].starts_with("tried: tools.cpp, line ") && all[0].ends_with(", once") && all[1].starts_with("tried: tools.cpp, line ") && all[1].ends_with(", 2 times") && all[0] != all[1], "the page has the app's shaders by where they get their parameters");
 #else
     check(all.size() == 1 && all[0] == "tried: 3 times", "the page has the app's shaders");
@@ -401,7 +401,7 @@ static void shaded() {
     const bool darker = shows(150.f, 250.f, rgba(128, 0, 0));
     tools.fill("tint", "#0000FF");
     check(before && darker && shows(150.f, 250.f, rgba(0, 0, 128)), "another value shows in the app right away");
-#ifdef CELOSUI_SHADER_RELOAD
+#ifdef MIRAUI_SHADER_RELOAD
     check(shows(350.f, 250.f, rgba(0, 128, 0)) && shows(470.f, 250.f, rgba(0, 128, 0)), "but not in the ones from another line of code");
 #endif
     tools.fill("tint", "#0000F");
@@ -423,7 +423,7 @@ static void shaded() {
     std::string code;
     tools.click("Copy as code");
     tools.use([&] { code = platform::clipboard(); });
-#ifdef CELOSUI_SHADER_RELOAD
+#ifdef MIRAUI_SHADER_RELOAD
     check(code == "shaders::tried{ .two = t_vec2(0.5f, 1.f), .steps = 8 }", "what they are now can be copied as code");
 #endif
     tools.click("turned");
@@ -521,7 +521,7 @@ static void shaded() {
     app.use([] { platform::destroy_texture(photo); });
 }
 
-#ifdef CELOSUI_SHADER_RELOAD
+#ifdef MIRAUI_SHADER_RELOAD
 static void changed_window() {
     in_window([] {
         if (widgets::button("Tools"))
@@ -774,7 +774,7 @@ static void pointed() {
     tools.use([&] { tools_rest = ui::idle(); });
     check(tools.has("groupbox.fill") && tried > 20 && tried < 300 && tried == before_rest && state_of_app() == before && app.picture() == picture, "finding it out leaves nothing behind");
     check(rests && tools_rest, "and then both windows rest");
-#ifdef CELOSUI_DEBUG
+#ifdef MIRAUI_DEBUG
     tools.click(row("Wifi"));
     const std::string place = "tools.cpp:" + std::to_string(line_of_wifi);
     if (check(tools.has({ place, accessibility::e_role::link }), "in a debug build it says where in the code it's made")) {
@@ -783,13 +783,13 @@ static void pointed() {
         tools.use([&] { copied = platform::clipboard(); });
         check(copied.ends_with(place) && copied.size() > place.size() + 5, "with its folders to copy");
 
-        const std::filesystem::path file = std::filesystem::temp_directory_path() / "celosui_opened.txt";
+        const std::filesystem::path file = std::filesystem::temp_directory_path() / "miraui_opened.txt";
         std::filesystem::remove(file);
         const std::string editor = "echo {line} {file} > \"" + file.string() + "\"";
 #ifdef _WIN32
-        _putenv_s("CELOSUI_EDITOR", editor.c_str());
+        _putenv_s("MIRAUI_EDITOR", editor.c_str());
 #else
-        setenv("CELOSUI_EDITOR", editor.c_str(), 1);
+        setenv("MIRAUI_EDITOR", editor.c_str(), 1);
 #endif
         tools.click({ place, accessibility::e_role::link });
         std::string opened;
@@ -817,7 +817,7 @@ int main(int argc, char** argv) {
     pointed();
     look();
     shaded();
-#ifdef CELOSUI_SHADER_RELOAD
+#ifdef MIRAUI_SHADER_RELOAD
     changing_shaders();
 #endif
     return testing::finish();

@@ -1,6 +1,6 @@
 # writes the files in font_data/ and the shader gallery's image_data.cpp from the files in assets/, so the ui never parses font or image files from disk at runtime
 # rerun after changing one: cmake -P ui/resources/embed_resources.cmake
-# they're in the repository because the visual studio project can't run cmake. an app's own fonts are embedded as it's built, see cmake/celosui_embed_font.cmake
+# they're in the repository because the visual studio project can't run cmake. an app's own fonts are embedded as it's built, see cmake/miraui_embed_font.cmake
 include(${CMAKE_CURRENT_LIST_DIR}/../../cmake/embed_file.cmake)
 set(root ${CMAKE_CURRENT_LIST_DIR}/../..)
 
@@ -18,10 +18,10 @@ foreach(font
     string(REPLACE "=" ";" font ${font})
     list(GET font 0 name)
     list(GET font 1 file)
-    celosui_write_embedded(${root}/ui/resources/font_data/${name}.cpp ${root}/assets/${file} celosia::resources::font_data::${name}
+    miraui_write_embedded(${root}/ui/resources/font_data/${name}.cpp ${root}/assets/${file} mira::resources::font_data::${name}
         "#include \"../../ui.h\"\n" "assets/${file}, written by ui/resources/embed_resources.cmake, don't edit by hand")
 endforeach()
-celosui_write_embedded(${root}/examples/shaders/image_data.cpp ${root}/assets/images/test.png gallery::image_data::test
+miraui_write_embedded(${root}/examples/shaders/image_data.cpp ${root}/assets/images/test.png gallery::image_data::test
     "#include \"gallery.h\"\n" "assets/images/test.png, written by ui/resources/embed_resources.cmake, don't edit by hand")
 
 # what the demo shows of its shaders, as text

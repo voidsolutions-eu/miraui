@@ -1,4 +1,4 @@
-The fonts in this folder, which are also compiled into CelosUI (ui/resources/font_data/):
+The fonts in this folder, which are also compiled into MiraUI (ui/resources/font_data/):
 
 Poppins (Regular, Italic, Bold, Light)
 Copyright 2020 The Poppins Project Authors (https://github.com/itfoundry/Poppins)
@@ -6,7 +6,7 @@ Copyright 2020 The Poppins Project Authors (https://github.com/itfoundry/Poppins
 JetBrains Mono
 Copyright 2020 The JetBrains Mono Project Authors (https://github.com/JetBrains/JetBrainsMono)
 
-Noto Sans, reduced to the characters CelosUI's other fonts don't have
+Noto Sans, reduced to the characters MiraUI's other fonts don't have
 Copyright 2022 The Noto Project Authors (https://github.com/notofonts/latin-greek-cyrillic)
 
 Noto Sans Math, reduced to arrows and operators
@@ -18,7 +18,7 @@ Copyright 2022 The Noto Project Authors (https://github.com/notofonts/symbols)
 Noto Emoji, the regular weight
 Copyright 2013 Google LLC
 
-Noto Sans for more scripts, in scripts/ (only compiled in with CELOSUI_SCRIPTS)
+Noto Sans for more scripts, in scripts/ (only compiled in with MIRAUI_SCRIPTS)
 Copyright 2022 The Noto Project Authors (https://github.com/notofonts/arabic)
 Copyright 2022 The Noto Project Authors (https://github.com/notofonts/bengali)
 Copyright 2022 The Noto Project Authors (https://github.com/notofonts/devanagari)

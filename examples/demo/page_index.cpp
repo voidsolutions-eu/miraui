@@ -1,6 +1,6 @@
 #include "press.h"
 
-using namespace celosia;
+using namespace mira;
 
 // a table with a million sigils. none of them is kept anywhere: a row is worked out from its number when it shows, and so is
 // the print next to it

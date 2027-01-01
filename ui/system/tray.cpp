@@ -4,7 +4,7 @@
 
 // the icon next to the clock, the way the app sees it: there as long as it's asked for. the platform gets to know when it changes
 
-using namespace celosia;
+using namespace mira;
 
 static std::shared_ptr<const platform::t_tray_look> shown; // null while there's no icon
 static struct {
@@ -33,7 +33,7 @@ static void look_for_it() { // after a frame of any window
 
 static bool keeps_running() { return shown && last.keeps_running && platform::has_tray(); }
 
-bool celosia::platform::tray(const t_tray& options, const layout::t_cell* menu) {
+bool mira::platform::tray(const t_tray& options, const layout::t_cell* menu) {
     menu::t_outside in;
     if (core::trial)
         return false;
@@ -72,20 +72,20 @@ bool celosia::platform::tray(const t_tray& options, const layout::t_cell* menu) 
     return was_clicked;
 }
 
-bool celosia::platform::has_tray() { return shown && (there || !on_screen()); }
-std::shared_ptr<const platform::t_tray_look> celosia::platform::tray_look() { return shown; }
+bool mira::platform::has_tray() { return shown && (there || !on_screen()); }
+std::shared_ptr<const platform::t_tray_look> mira::platform::tray_look() { return shown; }
 
-void celosia::platform::tray_clicked() {
+void mira::platform::tray_clicked() {
     clicked = true;
     ui::wake();
 }
 
-void celosia::platform::tray_picked(t_id entry) {
+void mira::platform::tray_picked(t_id entry) {
     picked = entry;
     ui::wake();
 }
 
-void celosia::platform::tray_there(bool now) {
+void mira::platform::tray_there(bool now) {
     if (there.exchange(now) != now)
         ui::wake();
 }

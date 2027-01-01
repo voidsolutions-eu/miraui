@@ -8,8 +8,8 @@
 // notifications on linux: every desktop has a program that shows them, small ones have dunst or the like. it's asked over the user's
 // d-bus, and says there when one is clicked. what can't be shown there comes up in the app's window
 
-using namespace celosia;
-using namespace celosia_glfw::dbus;
+using namespace mira;
+using namespace mira_glfw::dbus;
 
 static const char* const shows_them = "org.freedesktop.Notifications", * const its_path = "/org/freedesktop/Notifications";
 
@@ -166,7 +166,7 @@ static void take_click(const t_known& one, std::string_view button) {
     if (!on_it && index >= (int)shown->notice.buttons.size())
         return;
     ui::call([shown, index, on_it, by = std::exchange(token, "")] {
-        celosia_glfw::x11::user_asked(by);
+        mira_glfw::x11::user_asked(by);
         platform::answer(*shown, index);
         if (on_it && shown->notice.to_front)
             platform::focus();
@@ -177,7 +177,7 @@ static void take(t_message& message) {
     std::vector<std::shared_ptr<platform::t_shown>> missed;
     {
         const std::lock_guard lock(guard);
-        t_connection* const desktop = celosia_glfw::desktop::connection();
+        t_connection* const desktop = mira_glfw::desktop::connection();
         t_reader in = { .bytes = message.body };
         const bool answers = message.type == t_message::answer || message.type == t_message::error;
         const bool comes_or_goes = message.type == t_message::signal && message.member == "NameOwnerChanged" && in.text() == shows_them;
@@ -249,15 +249,15 @@ static void end() { // one that was sent right before the app ends still shows
     });
 }
 
-void celosia::platform::show_notice(const std::shared_ptr<t_shown>& shown) {
+void mira::platform::show_notice(const std::shared_ptr<t_shown>& shown) {
     if (shown->notice.picture.empty() && !icon.rgba.empty() && (app_id.empty() || !installed()))
         shown->icon = icon.sized(128);
-    t_connection* desktop = celosia_glfw::desktop::connection();
+    t_connection* desktop = mira_glfw::desktop::connection();
     if (desktop) {
         at_end(end);
-        celosia_glfw::desktop::hear(take);
+        mira_glfw::desktop::hear(take);
         const std::lock_guard lock(guard); // the answer can be faster
-        desktop = celosia_glfw::desktop::connection(); // when it went meanwhile nobody says so again
+        desktop = mira_glfw::desktop::connection(); // when it went meanwhile nobody says so again
         if (desktop && !std::exchange(listens, true)) {
             desktop->watch("interface='org.freedesktop.Notifications'");
             desktop->watch_name(shows_them);
@@ -275,9 +275,9 @@ void celosia::platform::show_notice(const std::shared_ptr<t_shown>& shown) {
         miss(shown);
 }
 
-void celosia::platform::hide_notice(std::string_view name) {
+void mira::platform::hide_notice(std::string_view name) {
     const std::lock_guard lock(guard);
-    t_connection* const desktop = celosia_glfw::desktop::connection();
+    t_connection* const desktop = mira_glfw::desktop::connection();
     std::erase_if(waiting, [name](const auto& one) { return one->name == name; });
     const auto one = std::find_if(known.begin(), known.end(), [name](const t_known& one) { return one.shown->name == name; });
     if (one == known.end() || !desktop)

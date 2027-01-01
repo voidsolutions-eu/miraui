@@ -4,7 +4,7 @@
 // draws soft dots, thousands of them with one draw call: all of them are pieces of the same small picture.
 // nothing else may be drawn into the same list while there's one of these
 namespace demo {
-	using namespace celosia;
+	using namespace mira;
 
 	void glow_images();
 

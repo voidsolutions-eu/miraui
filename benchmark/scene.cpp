@@ -3,10 +3,10 @@
 // the window most scenes are of: a tab with a lot of widgets, and one with settings. it stays as it is, so what's measured can be
 // compared with what it was before
 
-static float color[4] = { celosia::style::general::main_color.value.x, celosia::style::general::main_color.value.y, celosia::style::general::main_color.value.z, celosia::style::general::main_color.value.w };
+static float color[4] = { mira::style::general::main_color.value.x, mira::style::general::main_color.value.y, mira::style::general::main_color.value.z, mira::style::general::main_color.value.w };
 
 static void widgets_tab() {
-    using namespace celosia;
+    using namespace mira;
     render::groupbox::begin("Buttons", "", render::groupbox::e_group_layout::four);
     for (int i = 0; i < 20; i++)
         if (widgets::button(("Button " + std::to_string(i)).c_str()))
@@ -38,7 +38,7 @@ static void widgets_tab() {
 }
 
 static void appearance_tab() {
-    using namespace celosia;
+    using namespace mira;
     render::groupbox::begin("Style", "Theme, accent, titles, grain, the keyboard and the direction");
     const char* themes[] = { "Dark", "Light", "Graphite" };
     const style::themes::t_theme* const all[] = { &style::themes::dark, &style::themes::light, &style::themes::graphite };
@@ -97,7 +97,7 @@ static void appearance_tab() {
 }
 
 static void sidebar() {
-    using namespace celosia;
+    using namespace mira;
     t_drawlist* drawlist_window = core::drawlist();
     render::panel(drawlist_window, t_vec2(0, style::titlebar::height), t_vec2(style::sidebar::width, ui::size.y), style::themes::active.background_darker, style::window::rounding());
     core::set_cursor(t_vec2(style::general::padding.x, style::titlebar::height));
@@ -109,10 +109,10 @@ static void sidebar() {
 }
 
 void scene::window() {
-    using namespace celosia;
+    using namespace mira;
     const t_vec2 pos(0.f, 0.f);
-    variables::title = { "celos", "UI" };
-    celosia::window::begin(variables::title.name.c_str(), pos, ui::size);
+    variables::title = { "mira", "UI" };
+    mira::window::begin(variables::title.name.c_str(), pos, ui::size);
 
     render::background();
     render::titlebar();
@@ -126,5 +126,5 @@ void scene::window() {
         appearance_tab();
     render::end_tab_content();
 
-    celosia::window::end();
+    mira::window::end();
 }

@@ -12146,5 +12146,5 @@ static const uint64_t bytes[] = {
     0x1903190319030f03,0x1903190319030f03,0x9a019a011a031a03,0x9a019a019a019a01,0x9a019a019a019a01,0x0010010000009a01,0x280a00000cfe6c07,0x01006f09b9007e00,
     0x0000000000000000,0x0100000000000000,
 };
-const unsigned char* const celosia::resources::font_data::noto_emoji = (const unsigned char*)bytes;
-const int celosia::resources::font_data::noto_emoji_size = 777040;
+const unsigned char* const mira::resources::font_data::noto_emoji = (const unsigned char*)bytes;
+const int mira::resources::font_data::noto_emoji_size = 777040;

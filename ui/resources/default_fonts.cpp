@@ -1,14 +1,14 @@
 #include "../ui.h"
 #include "breaks.h"
-#if __has_include(<celosui_fonts/optional.h>) // written by cmake, for CELOSUI_CJK, CELOSUI_SCRIPTS and CELOSUI_COLOR_EMOJI
-#include <celosui_fonts/optional.h>
+#if __has_include(<miraui_fonts/optional.h>) // written by cmake, for MIRAUI_CJK, MIRAUI_SCRIPTS and MIRAUI_COLOR_EMOJI
+#include <miraui_fonts/optional.h>
 #else
 static void add_optional_fonts() {}
 #endif
 
 // in a file of its own, so an app that adds its own fonts instead doesn't have these linked into it
 
-void celosia::initialize::fonts() {
+void mira::initialize::fonts() {
     using namespace resources::font_data;
     namespace fonts = resources::fonts;
     fonts::add("default", { poppins_regular, poppins_regular_size, 16.f }); // what everything without a font uses

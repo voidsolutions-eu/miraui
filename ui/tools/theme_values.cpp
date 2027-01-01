@@ -2,7 +2,7 @@
 #include <algorithm>
 #include <charconv>
 
-using namespace celosia;
+using namespace mira;
 namespace themes = style::themes;
 using style::t_tone;
 using themes::t_theme;

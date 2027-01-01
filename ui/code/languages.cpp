@@ -9,8 +9,8 @@
 
 // the languages: what their words are and how they differ. one that's used for the first time gets a table to look a word up in
 
-using namespace celosia;
-using namespace celosia::code;
+using namespace mira;
+using namespace mira::code;
 
 namespace {
     constexpr std::string_view c_comment = "//", c_long_comment = "/* */", three_quotes = "\"\"\" \"\"\"", python_quotes = "\"\"\" \"\"\" ''' '''", one_quote = "\" \"", both_quotes = "\" \" ' '";
@@ -465,7 +465,7 @@ const t_words::t_entry* t_words::look_up(std::string_view word) const {
     return nullptr;
 }
 
-const t_words& celosia::code::words(int language) {
+const t_words& mira::code::words(int language) {
     auto& all = made();
     if ((size_t)language >= all.size())
         all.resize(language + 1);
@@ -477,14 +477,14 @@ const t_words& celosia::code::words(int language) {
     return *all[language];
 }
 
-int celosia::code::add(const t_language& language) {
+int mira::code::add(const t_language& language) {
     const int number = (int)(std::size(known) + added().size());
     added().push_back(language);
     take(names(), language.names, number);
     return number;
 }
 
-int celosia::code::find(std::string_view name) {
+int mira::code::find(std::string_view name) {
     const auto look = [](std::string_view in, std::string_view ends) { // up to one of those
         const auto at = names().find(in.substr(0, in.find_first_of(ends)));
         return at != names().end() ? at->second : -1;

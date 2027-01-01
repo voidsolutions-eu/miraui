@@ -6,7 +6,7 @@ struct _XDisplay;
 
 // what another program has to give, "CLIPBOARD" or what it drags. it's asked for on a connection of its own, so another thread can do
 // it, and a program that hangs is only waited for as long as it says here
-namespace celosia_glfw::x11 {
+namespace mira_glfw::x11 {
 	class t_selection {
 	public:
 		explicit t_selection(const char* name, unsigned long time = 0); // time: of the message it's about, x11's

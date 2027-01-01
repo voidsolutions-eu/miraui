@@ -3,7 +3,7 @@
 
 // what screen readers read apps with on linux (at-spi), see atspi.cpp
 
-namespace celosia_glfw::atspi {
+namespace mira_glfw::atspi {
 	void follow(int windows);            // whether the user turned them on. between two frames, the first time once a window shows
 	void describe(GLFWwindow* window);   // the window's new accessibility::tree() is there
 	void typed_at(GLFWwindow* window, const t_rect* cursor); // where text is typed in it, null when it isn't

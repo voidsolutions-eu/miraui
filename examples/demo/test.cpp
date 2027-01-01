@@ -8,7 +8,7 @@
 #include <iterator>
 #include <thread>
 
-using namespace celosia;
+using namespace mira;
 using testing::check;
 
 static std::string without_returns(std::string text) { // git may write files with \r\n on windows
@@ -20,7 +20,7 @@ int main() {
 	if (!testing::start({ 1240.f, 780.f }))
 		return 1;
 	{ // all of a sigil comes from the number alone
-		check(demo::name_of(1) == "Ythirax the Sharp" && demo::seed_of("Celosia") == demo::seed_of("celosia") && demo::seed_of("77777") == 77777, "a word or a number is always the same sigil");
+		check(demo::name_of(1) == "Ythirax the Sharp" && demo::seed_of("Mira") == demo::seed_of("mira") && demo::seed_of("77777") == 77777, "a word or a number is always the same sigil");
 		demo::t_sigil one, again;
 		bool fine = true;
 		for (uint32_t seed = 1; seed <= (uint32_t)demo::sigil_count; seed += 9973) {

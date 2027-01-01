@@ -2,7 +2,7 @@
 
 #include <shaders/press.h>
 
-using namespace celosia;
+using namespace mira;
 
 static const ui::t_kept kept(demo::press);
 

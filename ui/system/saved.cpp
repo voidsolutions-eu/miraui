@@ -17,7 +17,7 @@
 #include <unistd.h>
 #endif
 
-using namespace celosia;
+using namespace mira;
 using t_clock = std::chrono::steady_clock;
 
 namespace {
@@ -66,16 +66,16 @@ static bool read_whole(const std::filesystem::path& path, std::string* text) { /
     return until_it_works([&] { return read_file(utf8_of(path), text) || (!std::filesystem::exists(path, error) && !error); });
 }
 
-std::string celosia::saved::path(e_file file) {
+std::string mira::saved::path(e_file file) {
     std::string& path = files[file].path; // it stays where it was read
     if (path.empty())
         path = tidy(path_of(platform::folder_for(file == settings ? platform::for_settings : platform::for_state)) / (file == settings ? "settings.txt" : "windows.txt"));
     return path;
 }
 
-void celosia::saved::in_memory(bool now) { only_memory = now; }
-const std::string& celosia::saved::memory(e_file file) { return files[file].memory; }
-void celosia::saved::start_with(e_file file, std::string text) { files[file] = { .memory = std::move(text) }; }
+void mira::saved::in_memory(bool now) { only_memory = now; }
+const std::string& mira::saved::memory(e_file file) { return files[file].memory; }
+void mira::saved::start_with(e_file file, std::string text) { files[file] = { .memory = std::move(text) }; }
 
 static t_file& read(saved::e_file file) {
     t_file& from = files[file];
@@ -93,18 +93,18 @@ static t_file& read(saved::e_file file) {
     return from;
 }
 
-const std::string* celosia::saved::find(e_file file, std::string_view name) {
+const std::string* mira::saved::find(e_file file, std::string_view name) {
     const t_file& in = read(file);
     const auto it = in.values.find(name);
     return it != in.values.end() ? &it->second : nullptr;
 }
 
-void celosia::saved::each(e_file file, const std::function<void(const std::string& name, const std::string& value)>& f) {
+void mira::saved::each(e_file file, const std::function<void(const std::string& name, const std::string& value)>& f) {
     for (const auto& [name, value] : read(file).values)
         f(name, value);
 }
 
-std::string celosia::saved::changed(std::string text, std::string_view name, const std::string* value) {
+std::string mira::saved::changed(std::string text, std::string_view name, const std::string* value) {
     const bool windows_ends = text.find("\r\n") != text.npos;
     std::string line;
     if (value) {
@@ -199,7 +199,7 @@ static void write_files() { // the thread
     writer.running = false;
 }
 
-void celosia::saved::set(e_file file, std::string_view name, const std::string* value) {
+void mira::saved::set(e_file file, std::string_view name, const std::string* value) {
     t_file& in = read(file);
     if (value)
         in.values[name] = *value;
@@ -228,7 +228,7 @@ void celosia::saved::set(e_file file, std::string_view name, const std::string* 
     platform::at_end(write_now);
 }
 
-void celosia::saved::write_now() {
+void mira::saved::write_now() {
     bool again = false;
     {
         const std::lock_guard lock(writer.guard);

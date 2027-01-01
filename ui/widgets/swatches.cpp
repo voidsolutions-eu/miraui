@@ -15,7 +15,7 @@ static std::array<char, 8> hex(t_color color) { // what it's called
     return out;
 }
 
-bool celosia::widgets::swatches(const char* label, float col[4], const t_color* colors, int count) {
+bool mira::widgets::swatches(const char* label, float col[4], const t_color* colors, int count) {
     if (count <= 0)
         return false;
 
@@ -36,7 +36,7 @@ bool celosia::widgets::swatches(const char* label, float col[4], const t_color* 
 
     t_drawlist* drawlist = core::drawlist();
     const style::t_look::t_swatch& look = style::themes::active.swatch;
-    const float scale = celosia::style::scale;
+    const float scale = mira::style::scale;
     bool changed = false;
     for (int i = 0; i < count; i++) {
         const t_rect rect(t_vec2(pos.x + (size + gap) * i, pos.y), t_vec2(pos.x + (size + gap) * i + size, pos.y + size));
@@ -57,11 +57,11 @@ bool celosia::widgets::swatches(const char* label, float col[4], const t_color* 
 
         const t_vec4 color = colors[i].value;
         const t_vec2 center = rect.center();
-        const float picked = celosia::animations::set(celosia::animations::key("swatch_picked", item), same_color(col, colors[i]) ? 1.f : 0.f, celosia::style::themes::active.color_speed);
-        const float glow = celosia::animations::set(celosia::animations::key("swatch_glow", item), hovered ? 1.f : 0.f);
+        const float picked = mira::animations::set(mira::animations::key("swatch_picked", item), same_color(col, colors[i]) ? 1.f : 0.f, mira::style::themes::active.color_speed);
+        const float glow = mira::animations::set(mira::animations::key("swatch_glow", item), hovered ? 1.f : 0.f);
         const float radius = size * 0.5f - look.ring_gap * scale * picked; // shrinks inside the ring once it's picked
         if (glow > 0.01f)
-            celosia::effects::glow(drawlist, center - t_vec2(radius, radius), center + t_vec2(radius, radius), t_color(color.x, color.y, color.z, look.glow * glow * style::opacity), radius, look.glow_size * scale);
+            mira::effects::glow(drawlist, center - t_vec2(radius, radius), center + t_vec2(radius, radius), t_color(color.x, color.y, color.z, look.glow * glow * style::opacity), radius, look.glow_size * scale);
         drawlist->fill_circle(center, radius, t_color(color.x, color.y, color.z, style::opacity));
         if (picked > 0.01f) {
             t_vec4 ring = look.ring.get();
@@ -72,7 +72,7 @@ bool celosia::widgets::swatches(const char* label, float col[4], const t_color* 
     accessibility::end();
     accessibility::drawing(id);
     if (name.size.x > 0.f)
-        celosia::render::text::draw(core::drawlist(), t_vec2(pos.x + row + gap, pos.y + (size - name.size.y) * 0.5f), look.text, label, name.end);
+        mira::render::text::draw(core::drawlist(), t_vec2(pos.x + row + gap, pos.y + (size - name.size.y) * 0.5f), look.text, label, name.end);
 
     core::last = whole;
     return changed;

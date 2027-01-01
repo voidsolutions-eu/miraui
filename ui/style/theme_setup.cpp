@@ -1,13 +1,13 @@
 #include "../ui.h"
 #include <tuple>
 
-static celosia::style::themes::t_theme target; // what set() was last given, active eases towards it
+static mira::style::themes::t_theme target; // what set() was last given, active eases towards it
 
 // the theme with a few strong colors in place of its own, its sizes stay. black and white, whichever way around is closer to it,
 // or the colors the system has for this
-static void raise_contrast(celosia::style::themes::t_theme& theme) {
-	using namespace celosia::style;
-	const auto& system = celosia::platform::preferences();
+static void raise_contrast(mira::style::themes::t_theme& theme) {
+	using namespace mira::style;
+	const auto& system = mira::platform::preferences();
 	const bool own = system.high_contrast && system.text.value.w > 0.f;
 	const bool light = themes::luminance(theme.background) > 0.4f;
 	theme.background = own ? system.background : light ? t_color(255, 255, 255) : t_color(0, 0, 0);
@@ -55,16 +55,16 @@ static void raise_contrast(celosia::style::themes::t_theme& theme) {
 	theme.disabled = larger(theme.disabled, 0.6f);
 }
 
-static const celosia::style::themes::t_theme& goal_theme() {
-	static celosia::style::themes::t_theme contrast;
-	if (!celosia::accessibility::more_contrast)
+static const mira::style::themes::t_theme& goal_theme() {
+	static mira::style::themes::t_theme contrast;
+	if (!mira::accessibility::more_contrast)
 		return target;
 	contrast = target;
 	raise_contrast(contrast);
 	return contrast;
 }
 
-void celosia::style::themes::initialize() {
+void mira::style::themes::initialize() {
 	dark.name = "dark";
 	dark.text = t_color(255, 255, 255, 255);
 	dark.background = t_color(12, 12, 12, 180);
@@ -113,15 +113,15 @@ void celosia::style::themes::initialize() {
 }
 
 static const bool there = [] { // the themes, before main() begins
-	using namespace celosia::style::themes;
+	using namespace mira::style::themes;
 	initialize();
 	set(dark, true);
 	return true;
 }();
 
 // puts the sizes that are different from before where the widgets read them
-static void use_sizes(const celosia::style::themes::t_sizes& now, const celosia::style::themes::t_sizes& before) {
-	using namespace celosia::style;
+static void use_sizes(const mira::style::themes::t_sizes& now, const mira::style::themes::t_sizes& before) {
+	using namespace mira::style;
 	const auto round_to = [](int& to, float size, float last) { if (size != last) to = (int)rounded(size * scale); };
 	const auto use = [](float& to, float size, float last) { if (size != last) to = size * scale; };
 	const auto cut = [](float& to, float size, float last) { if (size != last) to = whole(size * scale + 0.001f); }; // like set_scale() does
@@ -144,11 +144,11 @@ static void use_sizes(const celosia::style::themes::t_sizes& now, const celosia:
 	use(groupbox::height, now.groupbox_title, before.groupbox_title);
 }
 
-static celosia::style::themes::t_fills apps; // what the app had in style::fills where the theme has its own now
+static mira::style::themes::t_fills apps; // what the app had in style::fills where the theme has its own now
 
 // the same with the shaders
-static void use_fills(const celosia::style::themes::t_fills& now, const celosia::style::themes::t_fills& before) {
-	using namespace celosia;
+static void use_fills(const mira::style::themes::t_fills& now, const mira::style::themes::t_fills& before) {
+	using namespace mira;
 	for (const auto& [name, at, used] : style::themes::all_fills) {
 		const std::optional<effects::t_fill>& to = now.*at, & last = before.*at;
 		if (to ? last && effects::same(*to, *last) : !last)
@@ -165,9 +165,9 @@ static void use_fills(const celosia::style::themes::t_fills& now, const celosia:
 	}
 }
 
-t_typeface* celosia::style::themes::t_font::get() const { return size > 0.f ? resources::fonts::get(name, size) : resources::fonts::get(name); }
+t_typeface* mira::style::themes::t_font::get() const { return size > 0.f ? resources::fonts::get(name, size) : resources::fonts::get(name); }
 
-void celosia::style::themes::set(const t_theme& theme, bool instant) {
+void mira::style::themes::set(const t_theme& theme, bool instant) {
 	target = theme;
 	version++;
 	active.name = theme.name;
@@ -183,17 +183,17 @@ void celosia::style::themes::set(const t_theme& theme, bool instant) {
 		active = goal_theme();
 }
 
-const celosia::style::themes::t_theme& celosia::style::themes::chosen() { return target; }
+const mira::style::themes::t_theme& mira::style::themes::chosen() { return target; }
 
 static auto in_use() { // everything that set() and update() change
-	using namespace celosia::style;
+	using namespace mira::style;
 	return std::tie(target, themes::active, general::main_color, general::accent, general::rounding, general::rounding_window, general::rounding_popup, general::padding, general::spacing, general::inner_spacing,
 		frame::size_padding, frame::border_size, scrollbar::width, layout::gap, titlebar::height, sidebar::width, groupbox::height,
 		fills::window, fills::panel, fills::popup, fills::title, fills::button, fills::tab, fills::frame, fills::accent, apps);
 }
 template<class... T> static std::tuple<T...> copy(const std::tuple<T&...>& values) { return values; }
 
-void celosia::style::themes::try_out(const std::function<void()>& f) {
+void mira::style::themes::try_out(const std::function<void()>& f) {
 	const auto before = copy(in_use());
 	f();
 	in_use() = before;
@@ -201,14 +201,14 @@ void celosia::style::themes::try_out(const std::function<void()>& f) {
 	apply();
 }
 
-namespace celosia::style::themes {
+namespace mira::style::themes {
 	static constexpr t_color t_theme::* eased[] = { // these colors take a while to change, the rest switches at once
 		&t_theme::background, &t_theme::background_darker, &t_theme::frame_border, &t_theme::frame_fill,
 		&t_theme::idle, &t_theme::held, &t_theme::hovered, &t_theme::active, &t_theme::text,
 	};
 }
 
-void celosia::style::themes::swap(t_theme& a, t_theme& b) {
+void mira::style::themes::swap(t_theme& a, t_theme& b) {
 	struct t_all { t_look look; std::string name; t_color colors[std::size(eased) + 1]; t_sizes sizes; t_fonts fonts; t_icons icons; t_fills fills; float glass_floor; };
 	static_assert(sizeof(t_all) == sizeof(t_theme), "what's new in a theme has to change places too");
 	using std::swap;
@@ -231,7 +231,7 @@ void celosia::style::themes::swap(t_theme& a, t_theme& b) {
 
 static int arrived = -1; // the version whose look is there, nothing has to be compared then: it's 27 kB
 
-void celosia::style::themes::update() {
+void mira::style::themes::update() {
 	reload_changed();
 	const t_theme& target = goal_theme();
 	const scoped who(core::costs::because, "the theme");
@@ -274,16 +274,16 @@ void celosia::style::themes::update() {
 	apply();
 }
 
-float celosia::style::window::glass_cover() {
+float mira::style::window::glass_cover() {
 	return lerp(themes::active.glass_floor, 1.f, glass_opacity);
 }
 
-float celosia::style::window::glass_alpha(float alpha) {
+float mira::style::window::glass_alpha(float alpha) {
 	const float glass = themes::active.effects.glass;
 	return glass >= 1.f ? alpha : lerp(1.f, alpha, larger(glass, 0.f));
 }
 
-t_color celosia::style::window::background_color() {
+t_color mira::style::window::background_color() {
 	t_color color = themes::active.background;
 	if (background == blur) // the theme's alpha alone hides most of the blurred desktop
 		color.value.w *= glass_cover();
@@ -291,7 +291,7 @@ t_color celosia::style::window::background_color() {
 	return color;
 }
 
-void celosia::style::keep_in_limits() {
+void mira::style::keep_in_limits() {
 	window::glass_blur = clamp(window::glass_blur, limits::glass_blur_min * scale, limits::glass_blur_max * scale);
 	window::glass_opacity = clamp(window::glass_opacity, limits::glass_opacity_min, 1.f);
 	window::noise = clamp(window::noise, 0.f, limits::noise_max);
@@ -304,7 +304,7 @@ void celosia::style::keep_in_limits() {
 	color.w = 1.f; // never see-through, the titles and checkmarks would fade into what's behind them
 }
 
-void celosia::style::apply() {
+void mira::style::apply() {
 	keep_in_limits();
 	const auto& system = platform::preferences();
 	if (!accessibility::more_contrast)
@@ -329,7 +329,7 @@ void celosia::style::apply() {
 	tones::colors[tones::window.index] = window::background_color();
 }
 
-float celosia::style::window::rounding() {
+float mira::style::window::rounding() {
 	return platform::window_state() == platform::window_normal ? (float)general::rounding_window : 0.f;
 }
 
@@ -344,7 +344,7 @@ struct t_scaled { // a size that follows the scale
 	void set(float to) const { size ? (void)(*size = to) : (void)(*pixels = (int)to); }
 };
 namespace {
-	using namespace celosia::style;
+	using namespace mira::style;
 	constexpr t_scaled scaled[] = { // shared by the windows of an app
 		general::rounding, general::rounding_window, general::rounding_popup, general::padding.x, general::padding.y, general::spacing.x, general::spacing.y,
 		{ general::inner_spacing.x, t_scaled::cut }, { general::inner_spacing.y, t_scaled::cut }, { general::popup_margin, t_scaled::cut },
@@ -352,7 +352,7 @@ namespace {
 		titlebar::height, titlebar::button_size, titlebar::padding, sidebar::width, frame::size_padding.x, frame::size_padding.y, frame::border_size,
 		frame::tab_switch_animation_max, groupbox::height, groupbox::padding,
 	};
-	constexpr t_scaled scaled_window[] = { { celosia::ui::size.x, t_scaled::rounded }, { celosia::ui::size.y, t_scaled::rounded } };
+	constexpr t_scaled scaled_window[] = { { mira::ui::size.x, t_scaled::rounded }, { mira::ui::size.y, t_scaled::rounded } };
 }
 
 // for a size in whole pixels: what it was before rounding, so going to another scale and back ends where it started. one that
@@ -373,7 +373,7 @@ static void scale_size(const t_scaled& size, t_exact& exact, float factor) {
 	size.set(exact.whole);
 }
 
-void celosia::style::set_scale(float new_scale) {
+void mira::style::set_scale(float new_scale) {
 	if (new_scale <= 0.f || new_scale == scale)
 		return;
 	const float factor = new_scale / scale;
@@ -401,7 +401,7 @@ static t_sizes_at sizes_now(float scale) {
 	return now;
 }
 
-void celosia::style::follow_scale(float from) {
+void mira::style::follow_scale(float from) {
 	if (scale == from)
 		return;
 	const t_sizes_at now = sizes_now(from);
@@ -417,5 +417,5 @@ void celosia::style::follow_scale(float from) {
 	last_scaled = sizes_now(scale);
 }
 
-static const celosia::ui::t_kept shared(celosia::ui::of_look, target, apps, celosia::style::themes::version, exact, last_set, last_scaled, exact_set, arrived);
-static const celosia::ui::t_kept kept(exact_window);
+static const mira::ui::t_kept shared(mira::ui::of_look, target, apps, mira::style::themes::version, exact, last_set, last_scaled, exact_set, arrived);
+static const mira::ui::t_kept kept(exact_window);

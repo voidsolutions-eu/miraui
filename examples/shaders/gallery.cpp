@@ -17,11 +17,11 @@
 #include <shaders/water.h>
 #include <shaders/wave.h>
 
-// what a shader can do in CelosUI: be the background of the window, fill the widgets and text, draw a picture, bend what's behind it,
+// what a shader can do in MiraUI: be the background of the window, fill the widgets and text, draw a picture, bend what's behind it,
 // lead from one look of the window to another. the ones on the second page remember what they were a step ago.
 // save one of the files in shaders/ while a debug build runs and the window shows the change
 
-using namespace celosia;
+using namespace mira;
 
 static t_rect tile(float height) { // room for a shader as wide as the groupbox
 	const t_vec2 min = core::cursor(), size(core::available().x - style::general::padding.x, height * style::scale);

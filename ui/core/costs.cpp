@@ -1,7 +1,7 @@
 #include "../ui.h"
 #include <algorithm>
 
-namespace costs = celosia::core::costs;
+namespace costs = mira::core::costs;
 
 static std::vector<costs::t_frame> kept_frames;
 static costs::t_frame now;       // the one that's being built
@@ -121,4 +121,4 @@ void costs::add_cause(float in) {
 		now.causes[now.cause_count++] = cause;
 }
 
-static const celosia::ui::t_kept kept(costs::counting, costs::describing, costs::different, kept_frames, now, started, running, measured, left_out, items, items_before);
+static const mira::ui::t_kept kept(costs::counting, costs::describing, costs::different, kept_frames, now, started, running, measured, left_out, items, items_before);

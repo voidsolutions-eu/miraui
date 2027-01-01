@@ -13,7 +13,7 @@
 // still in use come back into it. fonts only come from memory compiled into the binary, the font parser isn't safe to run
 // on files someone else could have placed. what they don't have windows can draw (system_fonts.h)
 
-using namespace celosia::resources::fonts;
+using namespace mira::resources::fonts;
 
 namespace {
     struct t_face { // a font file. fonts with the same one share it, whatever their size
@@ -64,7 +64,7 @@ namespace {
         bool on = false;
         t_face* face = nullptr;   // null is windows' own
         float scale = 1.f;
-        celosia::resources::emoji::t_joined joined;
+        mira::resources::emoji::t_joined joined;
     } colors;
     constexpr unsigned int first_joined = last_character + 1;
     constexpr size_t most_joined = 4096;
@@ -73,7 +73,7 @@ namespace {
         FT_UInt index;            // in colors.face
     };
     std::vector<t_together> together;
-    celosia::t_by_name<unsigned int> together_by_text; // the same as numbers, plus one
+    mira::t_by_name<unsigned int> together_by_text; // the same as numbers, plus one
 
     // glyphs that shaping.cpp picked have numbers after those
     constexpr unsigned int first_shaped = first_joined + most_joined;
@@ -84,7 +84,7 @@ namespace {
     };
     std::vector<t_shaped> shaped;
     std::unordered_map<unsigned long long, unsigned int> shaped_by_index;
-    celosia::t_by_name<unsigned int> shaped_by_word; // 0 when windows can't
+    mira::t_by_name<unsigned int> shaped_by_word; // 0 when windows can't
     constexpr size_t most_words = 4096; // then it starts over
 }
 
@@ -142,7 +142,7 @@ static void clear_texture() { // empties it, but for what the draw lists need to
     shaped.clear();
     shaped_by_index.clear();
     shaped_by_word.clear();
-    celosia::resources::shaping::clear();
+    mira::resources::shaping::clear();
 
     const t_vec2 texel(1.f / width, 1.f / height);
     int x = 0, y = 0;
@@ -161,7 +161,7 @@ static void clear_texture() { // empties it, but for what the draw lists need to
     atlas.white = t_vec2((x + 0.5f) * texel.x, (y + 0.5f) * texel.y);
 
     send_all = true;
-    celosia::ui::redraw(); // the same place in it isn't the same picture anymore
+    mira::ui::redraw(); // the same place in it isn't the same picture anymore
 }
 
 static void all_sent() {
@@ -197,7 +197,7 @@ static void set_size(t_face* face, float size) { // the height of a line, or the
     FT_Request_Size(face->face, &request);
 }
 
-static float size_now(const t_added* font) { return larger(1.f, whole(font->font.size * celosia::style::scale)); } // whole pixels, lines are laid out on them
+static float size_now(const t_added* font) { return larger(1.f, whole(font->font.size * mira::style::scale)); } // whole pixels, lines are laid out on them
 
 static void measure(t_added* font) { // for its size at the current scale
     font->size = size_now(font);
@@ -242,7 +242,7 @@ static void put(t_added* font, t_character* glyph, int w, int h, int left, int t
         return;
     if (!place(w, h, &x, &y)) { // it keeps its room, and shows once there's a bigger texture
         full = true;
-        celosia::ui::redraw();
+        mira::ui::redraw();
         return;
     }
     if (glyph->colored && bytes == 1)
@@ -276,7 +276,7 @@ static void put(t_added* font, t_character* glyph, FT_GlyphSlot slot) { // what 
 }
 
 static bool draw_system(t_added* font, std::string_view text, bool color, t_character* glyph) { // windows does
-    using namespace celosia::resources;
+    using namespace mira::resources;
     system_fonts::t_drawn drawn;
     if (!system_fonts::draw({ .text = text, .em = font->em * (color ? colors.scale : 1.f), .bold = font->font.bold || (font->face->face->style_flags & FT_STYLE_FLAG_BOLD) != 0,
             .italic = font->font.italic || (font->face->face->style_flags & FT_STYLE_FLAG_ITALIC) != 0, .color = color }, &drawn))
@@ -294,7 +294,7 @@ static bool draw_emoji(t_added* font, unsigned int c, t_character* glyph) { // i
     const t_together* several = c >= first_joined ? &together[c - first_joined] : nullptr;
     char alone[4];
     if (!colors.face)
-        return draw_system(font, several ? std::string_view(several->text) : celosia::resources::emoji::utf8(c, alone), true, glyph);
+        return draw_system(font, several ? std::string_view(several->text) : mira::resources::emoji::utf8(c, alone), true, glyph);
     const FT_Face face = colors.face->face;
     const FT_UInt index = several ? several->index : FT_Get_Char_Index(face, c);
     if (index == 0)
@@ -308,7 +308,7 @@ static bool draw_emoji(t_added* font, unsigned int c, t_character* glyph) { // i
 
 static FT_UInt index_together(const unsigned int* codes, int count) { // in colors.face. fonts don't agree on whether the variation selectors are part of it
     const FT_Face face = colors.face->face;
-    unsigned int glyphs[celosia::resources::emoji::longest];
+    unsigned int glyphs[mira::resources::emoji::longest];
     for (const bool selectors : { true, false }) {
         int n = 0;
         bool all = true;
@@ -327,8 +327,8 @@ static FT_UInt index_together(const unsigned int* codes, int count) { // in colo
     return 0;
 }
 
-int celosia::resources::fonts::join(const char* text, const char* end, unsigned int* c) {
-    using namespace celosia::resources;
+int mira::resources::fonts::join(const char* text, const char* end, unsigned int* c) {
+    using namespace mira::resources;
     unsigned int codes[emoji::longest];
     int count;
     const int length = (int)(emoji::sequence(text, end, codes, &count) - text);
@@ -396,7 +396,7 @@ static bool draw_shaped(t_added* font, const t_shaped& what, t_character* glyph)
     return draw(font, face, fallback_with(font, face), what.index, glyph);
 }
 
-celosia::resources::shaping::t_source celosia::resources::shaping::source(t_typeface* im, unsigned int c) {
+mira::resources::shaping::t_source mira::resources::shaping::source(t_typeface* im, unsigned int c) {
     const t_added* font = static_cast<t_added*>(im);
     const t_face* face = FT_Get_Char_Index(font->face->face, c) ? font->face : nullptr;
     for (size_t i = 0; !face && i < fallbacks.size(); i++)
@@ -411,7 +411,7 @@ celosia::resources::shaping::t_source celosia::resources::shaping::source(t_type
     return { number, face->data, face->data_size, font->em * (fallback ? fallback->scale : 1.f), font->font.bold || (fallback && (font->face->face->style_flags & FT_STYLE_FLAG_BOLD)) };
 }
 
-unsigned int celosia::resources::shaping::glyph(int face, unsigned int index) {
+unsigned int mira::resources::shaping::glyph(int face, unsigned int index) {
     unsigned int& number = shaped_by_index[(unsigned long long)face << 32 | index];
     if (number == 0) {
         shaped.push_back({ face, index, {} });
@@ -420,7 +420,7 @@ unsigned int celosia::resources::shaping::glyph(int face, unsigned int index) {
     return number;
 }
 
-unsigned int celosia::resources::shaping::word(t_typeface* im, std::string_view text) {
+unsigned int mira::resources::shaping::word(t_typeface* im, std::string_view text) {
     if (!system_fonts::available())
         return 0;
     const auto known = shaped_by_word.find(text);
@@ -436,7 +436,7 @@ unsigned int celosia::resources::shaping::word(t_typeface* im, std::string_view 
     return shaped_by_word[text] = drawn ? number : 0;
 }
 
-void celosia::resources::fonts::load(t_typeface* im, unsigned int c) {
+void mira::resources::fonts::load(t_typeface* im, unsigned int c) {
     t_added* font = static_cast<t_added*>(im);
     t_character glyph;
     if (c == '\t')
@@ -445,11 +445,11 @@ void celosia::resources::fonts::load(t_typeface* im, unsigned int c) {
         if (c - first_shaped < shaped.size())
             draw_shaped(font, shaped[c - first_shaped], &glyph);
     }
-    else if (colors.on && (c >= first_joined || celosia::resources::emoji::in_color(c)) && draw_emoji(font, c, &glyph))
+    else if (colors.on && (c >= first_joined || mira::resources::emoji::in_color(c)) && draw_emoji(font, c, &glyph))
         ;
     else if (takes_no_room(c) || (c < first_joined && draw(font, c, &glyph)))
         ;
-    else if (char text[4]; c > 32 && c < first_joined && draw_system(font, celosia::resources::emoji::utf8(c, text), false, &glyph))
+    else if (char text[4]; c > 32 && c < first_joined && draw_system(font, mira::resources::emoji::utf8(c, text), false, &glyph))
         ;
     else if (c != no_character && c != '?') // the replacement character, a question mark if there's none either
         glyph = font->character(no_character);
@@ -470,7 +470,7 @@ static t_typeface* add_new(const std::string& name, const t_font& font, t_face* 
     return added;
 }
 
-t_typeface* celosia::resources::fonts::add(const std::string& name, const t_font& font) {
+t_typeface* mira::resources::fonts::add(const std::string& name, const t_font& font) {
     t_face* face = open(font.data, font.data_size);
     if (!face) {
         std::cerr << "[fonts] \"" << name << "\" isn't a font that can be used" << std::endl;
@@ -501,7 +501,7 @@ t_typeface* celosia::resources::fonts::add(const std::string& name, const t_font
     return made;
 }
 
-t_typeface* celosia::resources::fonts::get(std::string_view name) {
+t_typeface* mira::resources::fonts::get(std::string_view name) {
     for (const auto& font : list)
         if (font->name == name)
             return font.get();
@@ -509,7 +509,7 @@ t_typeface* celosia::resources::fonts::get(std::string_view name) {
     return list[0].get();
 }
 
-t_typeface* celosia::resources::fonts::get(std::string_view name, float size) {
+t_typeface* mira::resources::fonts::get(std::string_view name, float size) {
     const t_added* named = static_cast<t_added*>(get(name));
     for (const auto& font : list)
         if (font->font.size == size && font->name == named->name)
@@ -519,11 +519,11 @@ t_typeface* celosia::resources::fonts::get(std::string_view name, float size) {
     return add_new(named->name, font, named->face);
 }
 
-bool celosia::resources::fonts::has(std::string_view name) {
+bool mira::resources::fonts::has(std::string_view name) {
     return std::any_of(list.begin(), list.end(), [name](const auto& font) { return font->name == name; });
 }
 
-std::vector<std::string_view> celosia::resources::fonts::names() {
+std::vector<std::string_view> mira::resources::fonts::names() {
     std::vector<std::string_view> all;
     for (const auto& font : list) // the same at other sizes and the ones of styled() are in there too
         if (std::find(all.begin(), all.end(), font->name) == all.end() && font->name.find("##") == std::string::npos)
@@ -531,7 +531,7 @@ std::vector<std::string_view> celosia::resources::fonts::names() {
     return all;
 }
 
-t_typeface* celosia::resources::fonts::styled(const t_typeface* of, float size, bool bold, bool italic) {
+t_typeface* mira::resources::fonts::styled(const t_typeface* of, float size, bool bold, bool italic) {
     const t_added* const from = static_cast<const t_added*>(of);
     const std::string_view name = from->name;
     const char* const as = bold && italic ? "##bold italic" : bold ? "##bold" : italic ? "##italic" : "";
@@ -545,11 +545,11 @@ t_typeface* celosia::resources::fonts::styled(const t_typeface* of, float size, 
     return add_new(from->name + as, font, from->face);
 }
 
-float celosia::resources::fonts::size_of(const t_typeface* font) { return static_cast<const t_added*>(font)->font.size; }
-float celosia::resources::fonts::line_height(const t_typeface* font) { return font->size; }
-float celosia::resources::fonts::baseline(const t_typeface* font) { return static_cast<const t_added*>(font)->ascent; }
+float mira::resources::fonts::size_of(const t_typeface* font) { return static_cast<const t_added*>(font)->font.size; }
+float mira::resources::fonts::line_height(const t_typeface* font) { return font->size; }
+float mira::resources::fonts::baseline(const t_typeface* font) { return static_cast<const t_added*>(font)->ascent; }
 
-bool celosia::resources::fonts::add_fallback(const unsigned char* data, int data_size, float scale, e_hinting hinting) {
+bool mira::resources::fonts::add_fallback(const unsigned char* data, int data_size, float scale, e_hinting hinting) {
     t_face* face = open(data, data_size);
     if (!face) {
         std::cerr << "[fonts] a fallback isn't a font that can be used" << std::endl;
@@ -563,7 +563,7 @@ bool celosia::resources::fonts::add_fallback(const unsigned char* data, int data
     return true;
 }
 
-bool celosia::resources::fonts::use_emoji(const unsigned char* data, int data_size, float scale) {
+bool mira::resources::fonts::use_emoji(const unsigned char* data, int data_size, float scale) {
     t_face* face = data ? open(data, data_size) : nullptr;
     if (data ? !face || !FT_HAS_COLOR(face->face) : !system_fonts::available())
         return false;
@@ -585,7 +585,7 @@ bool celosia::resources::fonts::use_emoji(const unsigned char* data, int data_si
     return true;
 }
 
-void celosia::resources::fonts::new_frame() {
+void mira::resources::fonts::new_frame() {
     for (const auto& font : list)
         if (font->size != size_now(font.get()))
             change_size(font.get());
@@ -616,7 +616,7 @@ void celosia::resources::fonts::new_frame() {
     all_sent();
 }
 
-void celosia::resources::fonts::upload() {
+void mira::resources::fonts::upload() {
     if (!atlas.texture)
         return;
     if (new_format) { // the draw lists that are done already show the same texture
@@ -634,7 +634,7 @@ void celosia::resources::fonts::upload() {
             shelf.sent = shelf.used;
 }
 
-celosia::resources::fonts::t_mask celosia::resources::fonts::mask(std::string_view text, const t_typeface* font) {
+mira::resources::fonts::t_mask mira::resources::fonts::mask(std::string_view text, const t_typeface* font) {
     t_mask mask;
     const char* const end = text.data() + text.size();
     mask.width = (int)font->measure(text.data(), end).x;
@@ -660,9 +660,9 @@ celosia::resources::fonts::t_mask celosia::resources::fonts::mask(std::string_vi
     return mask;
 }
 
-void celosia::resources::fonts::restore() { send_all = true; }
+void mira::resources::fonts::restore() { send_all = true; }
 
-void celosia::resources::fonts::release() {
+void mira::resources::fonts::release() {
     if (atlas.texture)
         platform::destroy_texture(atlas.texture);
     atlas.texture = nullptr;

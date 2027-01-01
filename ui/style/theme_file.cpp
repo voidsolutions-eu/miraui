@@ -8,8 +8,8 @@
 
 // themes as text, a value a line: "button.fill.hovered = accent alpha 0.3". see docs/look.md
 
-using namespace celosia;
-using namespace celosia::style;
+using namespace mira;
+using namespace mira::style;
 using effects::t_fill, effects::t_shader, effects::t_parameter;
 using themes::t_theme;
 
@@ -457,7 +457,7 @@ namespace {
     } file_watched;
 }
 
-bool celosia::style::themes::read(t_theme& theme, std::string_view text, std::string* error) {
+bool mira::style::themes::read(t_theme& theme, std::string_view text, std::string* error) {
     t_theme out = theme;
     bool started = false; // something was set, base would take it back
     if (text.starts_with("\xEF\xBB\xBF")) // some editors start a file with it
@@ -485,7 +485,7 @@ bool celosia::style::themes::read(t_theme& theme, std::string_view text, std::st
     return true;
 }
 
-std::string celosia::style::themes::write(const t_theme& theme, const t_theme& base) {
+std::string mira::style::themes::write(const t_theme& theme, const t_theme& base) {
     std::string out;
     const auto line = [&](std::string_view key, const std::string& value) { out.append(key).append(" = ").append(value) += '\n'; };
     if (!theme.name.empty())
@@ -527,7 +527,7 @@ std::string celosia::style::themes::write(const t_theme& theme, const t_theme& b
     return out;
 }
 
-const std::vector<themes::t_value>& celosia::style::themes::values() {
+const std::vector<themes::t_value>& mira::style::themes::values() {
     static const std::vector<t_value> all = [] {
         std::vector<t_value> out;
         for (const t_named_color& color : colors)
@@ -549,7 +549,7 @@ const std::vector<themes::t_value>& celosia::style::themes::values() {
     return all;
 }
 
-std::string celosia::style::themes::value(const t_theme& theme, std::string_view name) {
+std::string mira::style::themes::value(const t_theme& theme, std::string_view name) {
     for (const t_named_color& color : colors)
         if (name == color.name)
             return text_of(theme, color);
@@ -581,18 +581,18 @@ std::string celosia::style::themes::value(const t_theme& theme, std::string_view
     return "";
 }
 
-bool celosia::style::themes::set_value(t_theme& theme, std::string_view name, std::string_view value) {
+bool mira::style::themes::set_value(t_theme& theme, std::string_view name, std::string_view value) {
     bool right = true;
     std::string why;
     return read_value(theme, name, trim(value), &right, &why) && right;
 }
 
-bool celosia::style::tones::read(t_tone& tone, std::string_view text) { return read_tone(text, &tone); }
-std::string celosia::style::tones::write(const t_tone& tone) { return write_tone(tone); }
+bool mira::style::tones::read(t_tone& tone, std::string_view text) { return read_tone(text, &tone); }
+std::string mira::style::tones::write(const t_tone& tone) { return write_tone(tone); }
 
-bool celosia::style::themes::load(const std::string& path, t_theme& theme, std::string* error) {
+bool mira::style::themes::load(const std::string& path, t_theme& theme, std::string* error) {
     std::string text;
-    if (!celosia::read_file(path, &text)) {
+    if (!mira::read_file(path, &text)) {
         if (error)
             *error = "it can't be opened";
         return false;
@@ -600,7 +600,7 @@ bool celosia::style::themes::load(const std::string& path, t_theme& theme, std::
     return read(theme, text, error);
 }
 
-bool celosia::style::themes::save(const std::string& path, const t_theme& theme, const t_theme& base) {
+bool mira::style::themes::save(const std::string& path, const t_theme& theme, const t_theme& base) {
     std::ofstream file(path_of(path), std::ios::binary);
     file << write(theme, base);
     return (bool)file.flush();
@@ -617,15 +617,15 @@ static bool load_watched(bool instant) {
     return true;
 }
 
-bool celosia::style::themes::watch(const std::string& path) {
+bool mira::style::themes::watch(const std::string& path) {
     std::error_code missing;
     file_watched = { path, std::filesystem::last_write_time(path_of(path), missing), !path.empty() };
     return file_watched.on && load_watched(true);
 }
 
-const std::string& celosia::style::themes::watched() { return file_watched.path; }
+const std::string& mira::style::themes::watched() { return file_watched.path; }
 
-void celosia::style::themes::reload_changed() {
+void mira::style::themes::reload_changed() {
     if (!file_watched.on)
         return;
     const float every = 0.5f; // seconds
@@ -643,4 +643,4 @@ void celosia::style::themes::reload_changed() {
     load_watched(false);
 }
 
-static const celosia::ui::t_kept shared(celosia::ui::of_look, file_watched);
+static const mira::ui::t_kept shared(mira::ui::of_look, file_watched);

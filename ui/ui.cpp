@@ -1,7 +1,7 @@
 #include "ui.h"
 
 static void build_one(void (*window)()) {
-    using namespace celosia;
+    using namespace mira;
     ui::begin();
 
     render::tab_content.drawlist = nullptr;
@@ -18,9 +18,9 @@ static void build_one(void (*window)()) {
     core::end_frame();
 }
 
-namespace celosia::core { void begin_trial(); void end_trial(); }
+namespace mira::core { void begin_trial(); void end_trial(); }
 
-void celosia::core::try_out(void (*window)(), const std::function<void()>& look) {
+void mira::core::try_out(void (*window)(), const std::function<void()>& look) {
     const style::scoped not_counted(costs::counting, false);
     const style::scoped at_once(accessibility::reduced_motion, accessibility::on);
     const style::scoped stands_still(animations::delta_time, 0.f), stood_still(ui::delta_time, 0.f);
@@ -34,13 +34,13 @@ void celosia::core::try_out(void (*window)(), const std::function<void()>& look)
     ui::size = size;
 }
 
-void celosia::ui::build(void (*window)()) {
+void mira::ui::build(void (*window)()) {
     if (core::trials)
         core::trials(window);
     build_one(window);
 }
 
-void celosia::ui::render(void (*window)()) {
+void mira::ui::render(void (*window)()) {
     build(window);
     show();
 }

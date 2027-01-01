@@ -12,7 +12,7 @@
 #include <windows.h>
 #endif
 
-using namespace celosia;
+using namespace mira;
 using testing::check;
 namespace fs = std::filesystem;
 
@@ -231,7 +231,7 @@ struct t_locked { // a file that can't be read for a moment
 };
 
 static void files() { // real ones
-    const fs::path folder = fs::temp_directory_path() / ("celosui settings " + std::to_string(std::chrono::steady_clock::now().time_since_epoch().count())), file = folder / "app" / "settings.txt";
+    const fs::path folder = fs::temp_directory_path() / ("miraui settings " + std::to_string(std::chrono::steady_clock::now().time_since_epoch().count())), file = folder / "app" / "settings.txt";
     platform::portable_folder = utf8_of(folder / "app");
     platform::app_name = "Checks";
     saved::in_memory(false);
@@ -314,7 +314,7 @@ static void files() { // real ones
 #endif
     check(next_to_it && places, "it's where the system wants it, or next to the program");
     platform::app_id.clear(), platform::app_name.clear();
-    check(own_program().stem() == "celosui_settings_checks" && platform::id_of_app() == "celosui-settings-checks", "without a name it's the program's");
+    check(own_program().stem() == "miraui_settings_checks" && platform::id_of_app() == "miraui-settings-checks", "without a name it's the program's");
 }
 
 int main() {

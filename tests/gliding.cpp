@@ -5,7 +5,7 @@
 
 // what goes to its new place when it has another one: layout::glides(), rows of a list and what's let go of after dragging it
 
-using namespace celosia;
+using namespace mira;
 using testing::check;
 
 static bool from_the_right = false;
@@ -496,7 +496,7 @@ static void between_two() {
 }
 
 static void with_the_same_name() {
-#ifdef CELOSUI_DEBUG
+#ifdef MIRAUI_DEBUG
     deal(3);
     cards[2].name = "card 1";
     t_page app(cards_page);

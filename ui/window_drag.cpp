@@ -3,7 +3,7 @@
 // the window moves by its titlebar and resizes by its edges. where the system can do that well it takes over once the mouse moves
 // (platform::drag()), otherwise both are followed here: windows' own loop for it stops the app while the mouse is held
 
-using celosia::platform::edge_left, celosia::platform::edge_right, celosia::platform::edge_top, celosia::platform::edge_bottom;
+using mira::platform::edge_left, mira::platform::edge_right, mira::platform::edge_top, mira::platform::edge_bottom;
 
 static bool dragging = false;
 static t_vec2 grabbed;     // where in the window, moving it
@@ -21,7 +21,7 @@ static t_vec2 own_size;     // what a snapped window goes back to when it's pull
 
 static bool same(t_vec2 a, t_vec2 b) { return a.x == b.x && a.y == b.y; }
 
-bool celosia::window::over_edge(bool enabled) {
+bool mira::window::over_edge(bool enabled) {
     over = 0;
     if (resizing)
         return true;
@@ -41,7 +41,7 @@ bool celosia::window::over_edge(bool enabled) {
 }
 
 static void resize(t_vec2 mouse) {
-    using namespace celosia;
+    using namespace mira;
     const t_vec2 moved = mouse - start_mouse;
     const t_vec2 smallest(smaller(rounded(platform::min_size.x * style::scale), start.width()), smaller(rounded(platform::min_size.y * style::scale), start.height()));
     t_rect rect = start;
@@ -56,12 +56,12 @@ static void resize(t_vec2 mouse) {
 }
 
 static t_vec2 size_before_snap() {
-    using namespace celosia;
+    using namespace mira;
     const t_vec2 size = platform::size_before_snap();
     return size.x > 0.f ? size : t_vec2(rounded(own_size.x * style::scale), rounded(own_size.y * style::scale));
 }
 
-static celosia::platform::t_screen screen; // the one the mouse was on last
+static mira::platform::t_screen screen; // the one the mouse was on last
 static t_rect place;            // where the window goes when it's let go now
 static bool at_place = false;   // it does, the mouse is at the edge of the screen
 static bool maximizes = false;  // place is all of the screen
@@ -70,7 +70,7 @@ static float preview_shown = 0.f;
 // a half of the screen at its left or right edge, a quarter in a corner and all of it at the top. the system only does this
 // for a window that it's moving itself
 static bool find_place(t_vec2 mouse) {
-    using namespace celosia;
+    using namespace mira;
     if (!platform::resizable || !platform::snapping || platform::window_state() != platform::window_normal)
         return false;
     if (!screen.all.contains(mouse))
@@ -93,7 +93,7 @@ static bool find_place(t_vec2 mouse) {
 }
 
 static void snap() { // it was let go
-    using namespace celosia;
+    using namespace mira;
     if (!find_place(platform::cursor_pos()) && !at_place) // the mouse may have slipped off the edge since the preview showed
         return;
     if (maximizes)
@@ -111,7 +111,7 @@ static t_vec2 moved_to;
 static bool pulled = false;     // off a maximized window
 
 static void preview() {
-    using namespace celosia;
+    using namespace mira;
     if (!at_place && preview_shown == 0.f)
         return;
     const style::t_look::t_snap& look = style::themes::active.snap;
@@ -128,7 +128,7 @@ static void preview() {
 }
 
 // the corners' pixels by how far they are from the curve, inside is below 0
-std::vector<uint32_t> celosia::platform::preview_corners(const t_preview& preview, int* corner) {
+std::vector<uint32_t> mira::platform::preview_corners(const t_preview& preview, int* corner) {
     const t_vec2 half = preview.rect.size() * 0.5f;
     const float rounding = clamp(preview.rounding, 0.f, smaller(half.x, half.y));
     *corner = larger(0, (int)smaller(ceilf(larger(rounding, preview.border_size)), smaller(half.x, half.y) - 0.5f));
@@ -148,7 +148,7 @@ std::vector<uint32_t> celosia::platform::preview_corners(const t_preview& previe
 }
 
 static void move(t_vec2 mouse) {
-    using namespace celosia;
+    using namespace mira;
     if (platform::window_state() == platform::window_maximized) { // it comes back to its own size once it's pulled away, under the mouse
         const style::scoped who(core::costs::because, "moving the window");
         ui::animate(); // the system may take a while
@@ -186,7 +186,7 @@ static void move(t_vec2 mouse) {
     moved_to = pos;
 }
 
-void celosia::window::follow_mouse() { // before the frame is laid out, so on windows the window never has another size than the frame it's shown with
+void mira::window::follow_mouse() { // before the frame is laid out, so on windows the window never has another size than the frame it's shown with
     if (!dragging && !resizing)
         return;
     if (!input::mouse_down(input::left) || !ui::active) { // the window stays where it is then, even if the cursor moved since the last frame
@@ -214,7 +214,7 @@ void celosia::window::follow_mouse() { // before the frame is laid out, so on wi
     }
 }
 
-void celosia::window::drag() { // once it's drawn
+void mira::window::drag() { // once it's drawn
     if (!ui::active)
         over = 0;
     else if (input::mouse_clicked(input::left) && core::active() == 0) { // the window's own click, so one on another window over this one doesn't move it. not one that landed on an item
@@ -244,4 +244,4 @@ void celosia::window::drag() { // once it's drawn
     }
 }
 
-static const celosia::ui::t_kept kept(dragging, grabbed, asked, ours, over, resizing, start, start_mouse, resized_to, moved, own_size, screen, place, at_place, maximizes, preview_shown, moved_scale, moved_to, pulled);
+static const mira::ui::t_kept kept(dragging, grabbed, asked, ours, over, resizing, start, start_mouse, resized_to, moved, own_size, screen, place, at_place, maximizes, preview_shown, moved_scale, moved_to, pulled);

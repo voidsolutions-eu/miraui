@@ -1,7 +1,7 @@
 # puts the app of app.cpp where `cmake --install` puts apps, for one user and for a package, and looks at what's there
 #   cmake -DBUILD=<build> -DCONFIG=<config> -DTO=<folder> -P installed.cmake
-set(app celosui_app_checks)
-set(id com.example.celosui-checks)
+set(app miraui_app_checks)
+set(id com.example.miraui-checks)
 
 function(install_to prefix there program)
     execute_process(COMMAND ${CMAKE_COMMAND} --install ${BUILD} --config ${CONFIG} --component ${app} --prefix ${prefix} RESULT_VARIABLE failed OUTPUT_VARIABLE out ERROR_VARIABLE out)
@@ -18,7 +18,7 @@ function(install_to prefix there program)
         endif()
     endforeach()
     file(READ ${there}/share/applications/${id}.desktop entry)
-    foreach(line "Name=\"Möwe\" & \\\\Co, 100%" "Exec=${program} %U" "Icon=${id}" "StartupWMClass=${id}" "Comment=Only a test; of \"everything\"" "Categories=Utility;" "MimeType=text/plain;text/markdown;x-scheme-handler/celosui-checks;")
+    foreach(line "Name=\"Möwe\" & \\\\Co, 100%" "Exec=${program} %U" "Icon=${id}" "StartupWMClass=${id}" "Comment=Only a test; of \"everything\"" "Categories=Utility;" "MimeType=text/plain;text/markdown;x-scheme-handler/miraui-checks;")
         string(FIND "${entry}" "\n${line}\n" found)
         if(found EQUAL -1)
             message(FATAL_ERROR "the entry for the menus doesn't have ${line}\n${entry}")

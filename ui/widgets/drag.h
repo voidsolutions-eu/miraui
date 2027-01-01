@@ -18,7 +18,7 @@
 //       favorites.push_back(dropped->id);
 // escape or a right click ends it, and an area scrolls while it's held near its edge. rows that only change places do all of it by
 // themselves, see widgets::list() further down
-namespace celosia::widgets::drag { // what the two are made of
+namespace mira::widgets::drag { // what the two are made of
 	using t_kind = const void*;
 	template<class T> inline char kind_of = 0; // its address is the type's. not a constant, linkers put those that are the same in one place
 
@@ -43,7 +43,7 @@ namespace celosia::widgets::drag { // what the two are made of
 	inline void (*ends)() = nullptr;
 }
 
-namespace celosia::widgets {
+namespace mira::widgets {
 	// true while it's on its way, the widget is faint then. next to the mouse is the widget itself, or a label
 	template<class T> bool drags(const T& what, const char* label = nullptr) {
 		if (drag::starts(&drag::kind_of<T>, drag::id_of(what)))

@@ -6,8 +6,8 @@
 // text a character at a time: how wide it is, where its lines end, and drawing it. what has to be put together first (from right to
 // left, joined letters) goes to shaping.cpp
 
-using namespace celosia;
-namespace shaping = celosia::resources::shaping;
+using namespace mira;
+namespace shaping = mira::resources::shaping;
 
 void t_characters::clear() {
 	advances.fill(-1.f);
@@ -55,7 +55,7 @@ static inline int next(const char* text, const char* end, unsigned int* c) {
 				return joined;
 	return length;
 }
-int celosia::resources::fonts::next(const char* text, const char* end, unsigned int* c) { return ::next(text, end, c); }
+int mira::resources::fonts::next(const char* text, const char* end, unsigned int* c) { return ::next(text, end, c); }
 
 static bool plain(const char* text, const char* end) { // nothing but ascii's letters, digits and signs, like nearly all text. each of them is drawn by itself, and there's no line break
 	constexpr uint64_t all = 0x0101010101010101u;

@@ -7,7 +7,7 @@
 // it's right more often than icu, which looks three words ahead: 86, 96 and 87 of 100 breaks are where people put one in thai,
 // khmer and burmese (icu's: 83, 92 and 82), and most others are inside of a compound, where a line may break as well
 
-using namespace celosia::resources;
+using namespace mira::resources;
 
 namespace {
     // the words themselves aren't in it, only 16 bits of a hash of each, spread over three places (a xor filter). so a list has 20

@@ -10,8 +10,8 @@
 // platform::tray() on windows. the taskbar tells a window about the icon, and the menu is windows' own. that one only comes back once
 // it's closed, so all of this has a thread of its own and the app goes on
 
-using namespace celosia;
-using celosia_win32::wide;
+using namespace mira;
+using mira_win32::wide;
 
 static constexpr UINT on_icon = WM_APP, another_look = WM_APP + 1, ends = WM_APP + 2;
 
@@ -48,7 +48,7 @@ static void put(HWND hwnd) {
     wide(now->tip).copy(data.szTip, std::size(data.szTip) - 1);
     const int size = GetSystemMetricsForDpi(SM_CXSMICON, GetDpiForWindow(hwnd));
     const HICON before = icon;
-    icon = now->icon.rgba.empty() ? celosia_win32::own_icon(size) : celosia_win32::as_icon(now->icon, size);
+    icon = now->icon.rgba.empty() ? mira_win32::own_icon(size) : mira_win32::as_icon(now->icon, size);
     data.hIcon = icon ? icon : LoadIconW(nullptr, IDI_APPLICATION);
     const bool is_new = !shows;
     shows = Shell_NotifyIconW(is_new ? NIM_ADD : NIM_MODIFY, &data);
@@ -135,7 +135,7 @@ static LRESULT CALLBACK heard(HWND hwnd, UINT message, WPARAM w_param, LPARAM l_
 
 static void run(std::promise<HWND> made) {
     taskbar_is_there = RegisterWindowMessageW(L"TaskbarCreated");
-    const HWND hwnd = celosia_win32::window::create_hidden(heard);
+    const HWND hwnd = mira_win32::window::create_hidden(heard);
     ChangeWindowMessageFilterEx(hwnd, taskbar_is_there, MSGFLT_ALLOW, nullptr); // also when the app runs as an administrator
     made.set_value(hwnd);
     put(hwnd);
@@ -159,7 +159,7 @@ static void end() {
     platform::tray_there(false);
 }
 
-void celosia::platform::show_tray(const std::shared_ptr<const t_tray_look>& now) {
+void mira::platform::show_tray(const std::shared_ptr<const t_tray_look>& now) {
     if (!now)
         return end();
     {

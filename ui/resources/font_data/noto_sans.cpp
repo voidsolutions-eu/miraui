@@ -2226,5 +2226,5 @@ static const uint64_t bytes[] = {
     0x6e00650063006900,0x6f002e0065007300,0x7400680067007200,0x3a00730070007400,0x70006f002f002f00,0x6f0066006e006500,0x69006c0074006e00,0x73006e0065006300,
     0x72006f002e006500,0x0000030000006700,0x32009cff00000000,0x0000000000000000,0x0000000000000000,0x0100010000000000,0x000000000f00ffff,
 };
-const unsigned char* const celosia::resources::font_data::noto_sans = (const unsigned char*)bytes;
-const int celosia::resources::font_data::noto_sans_size = 142196;
+const unsigned char* const mira::resources::font_data::noto_sans = (const unsigned char*)bytes;
+const int mira::resources::font_data::noto_sans_size = 142196;

@@ -9,7 +9,7 @@
 // testing an app's own ui, without a window or a display. it's used the way a person would, by what's written on things:
 //
 //   #include <ui/testing/testing.h>
-//   using namespace celosia;
+//   using namespace mira;
 //
 //   int main() {
 //       if (!testing::start())
@@ -25,7 +25,7 @@
 // what can't be done, a click on something that isn't there for example, is broken like a check that fails, and says why.
 // time only goes on frame by frame, 60 to the second, and nothing is eased or moves by itself, so tests are fast and come out
 // the same every time. accessibility::reduced_motion = accessibility::off after start() tests with animations
-namespace celosia::testing {
+namespace mira::testing {
 	using at = std::source_location; // leave it out, it's for saying where in the test it was
 
 	bool start(t_vec2 size = { 800.f, 600.f }); // initialize::context(), a device that draws off-screen and the default fonts

@@ -10,7 +10,7 @@
 
 // the small things everything else is made with: numbers, colors, ids and characters
 
-namespace celosia {
+namespace mira {
 	// not min and max, those are macros once windows.h is there
 	template<class T> constexpr T smaller(T a, T b) { return a < b ? a : b; }
 	template<class T> constexpr T larger(T a, T b) { return a >= b ? a : b; }

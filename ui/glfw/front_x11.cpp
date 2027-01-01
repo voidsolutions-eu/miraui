@@ -9,7 +9,7 @@
 #ifdef _WIN32
 #include <windows.h>
 
-bool celosia_glfw::x11::find_pointer(t_vec2* pos) {
+bool mira_glfw::x11::find_pointer(t_vec2* pos) {
     POINT p;
     if (!GetCursorPos(&p))
         return false;
@@ -17,15 +17,15 @@ bool celosia_glfw::x11::find_pointer(t_vec2* pos) {
     return true;
 }
 
-void celosia_glfw::x11::show(GLFWwindow* window) { glfwShowWindow(window); }
-void celosia_glfw::x11::user_asked(const std::string&) {}
-void celosia_glfw::x11::activate(GLFWwindow*) {}
+void mira_glfw::x11::show(GLFWwindow* window) { glfwShowWindow(window); }
+void mira_glfw::x11::user_asked(const std::string&) {}
+void mira_glfw::x11::activate(GLFWwindow*) {}
 #else
 #define GLFW_EXPOSE_NATIVE_X11
 #include <GLFW/glfw3native.h>
 #include <X11/Xatom.h>
 
-bool celosia_glfw::x11::find_pointer(t_vec2* pos) {
+bool mira_glfw::x11::find_pointer(t_vec2* pos) {
     if (glfwGetPlatform() != GLFW_PLATFORM_X11)
         return false;
     Window window;
@@ -58,7 +58,7 @@ static void end_start(Display* display, Window window, const std::string& token)
     }
 }
 
-void celosia_glfw::x11::show(GLFWwindow* window) {
+void mira_glfw::x11::show(GLFWwindow* window) {
     const char* const id = getenv("DESKTOP_STARTUP_ID"); // the user clicked on the app's icon, and the desktop knows its window by that
     const std::string start = id && glfwGetPlatform() == GLFW_PLATFORM_X11 ? id : "";
     unsetenv("DESKTOP_STARTUP_ID"); // it isn't for what the app starts
@@ -70,13 +70,13 @@ void celosia_glfw::x11::show(GLFWwindow* window) {
         end_start(display, glfwGetX11Window(window), start);
 }
 
-void celosia_glfw::x11::user_asked(const std::string& with) {
+void mira_glfw::x11::user_asked(const std::string& with) {
     token = with;
     asked = true;
     since = std::chrono::steady_clock::now();
 }
 
-void celosia_glfw::x11::activate(GLFWwindow* window) {
+void mira_glfw::x11::activate(GLFWwindow* window) {
     if (!std::exchange(asked, false) || std::chrono::steady_clock::now() - since > std::chrono::seconds(10) || glfwGetPlatform() != GLFW_PLATFORM_X11)
         return;
     Display* const display = glfwGetX11Display();
@@ -90,7 +90,7 @@ void celosia_glfw::x11::activate(GLFWwindow* window) {
     event.xclient.data.l[0] = 2; // the user wants it, and not only the app
     event.xclient.data.l[1] = time == std::string::npos ? CurrentTime : (long)strtoul(token.c_str() + time + 5, nullptr, 10);
     // xfce's takes the time of the last thing that it saw instead, and what's in front may be newer than that. so it sees something
-    XChangeProperty(display, handle, XInternAtom(display, "CELOSUI_ASKED", False), XA_CARDINAL, 32, PropModeReplace, reinterpret_cast<const unsigned char*>(&event.xclient.data.l[1]), 1);
+    XChangeProperty(display, handle, XInternAtom(display, "MIRAUI_ASKED", False), XA_CARDINAL, 32, PropModeReplace, reinterpret_cast<const unsigned char*>(&event.xclient.data.l[1]), 1);
     XSendEvent(display, DefaultRootWindow(display), False, SubstructureNotifyMask | SubstructureRedirectMask, &event);
     if (!token.empty() && time != 0) // more than a time
         end_start(display, handle, token);

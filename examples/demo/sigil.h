@@ -4,7 +4,7 @@
 // grows sigils: blades, claws and thorns that a pen draws one after the other, from nothing but a number. the same number is
 // always the same sigil. they're a thousand units across with their middle at (0, 0)
 namespace demo {
-	using namespace celosia;
+	using namespace mira;
 
 	struct t_sigil {
 		struct t_point {

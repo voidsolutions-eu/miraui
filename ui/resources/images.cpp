@@ -23,7 +23,7 @@ static bool complete(const unsigned char* png, int size) { // it has all its par
     return false;
 }
 
-bool celosia::resources::images::add(const std::string& name, const unsigned char* png, int png_size) {
+bool mira::resources::images::add(const std::string& name, const unsigned char* png, int png_size) {
     int width, height;
     if (!complete(png, png_size) || !stbi_info_from_memory(png, png_size, &width, &height, nullptr))
         return false;
@@ -40,13 +40,13 @@ bool celosia::resources::images::add(const std::string& name, const unsigned cha
     return true;
 }
 
-const celosia::resources::images::t_image& celosia::resources::images::get(std::string_view name) {
+const mira::resources::images::t_image& mira::resources::images::get(std::string_view name) {
     static const t_image none;
     const auto it = map.find(name);
     return it != map.end() ? it->second : none;
 }
 
-std::vector<unsigned char> celosia::resources::images::decode(const unsigned char* png, int png_size, int* width, int* height) {
+std::vector<unsigned char> mira::resources::images::decode(const unsigned char* png, int png_size, int* width, int* height) {
     unsigned char* rgba = stbi_load_from_memory(png, png_size, width, height, nullptr, 4);
     if (!rgba)
         return {};
@@ -55,7 +55,7 @@ std::vector<unsigned char> celosia::resources::images::decode(const unsigned cha
     return pixels;
 }
 
-void celosia::resources::images::clear() {
+void mira::resources::images::clear() {
     for (const auto& [name, image] : map)
         platform::destroy_texture(image.texture);
     map.clear();

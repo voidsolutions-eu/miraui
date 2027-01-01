@@ -6,7 +6,7 @@
 // what's dragged from one widget to another. where it can go is known from the frame before: the smallest of those that have the mouse
 // over them gets it, whatever order they're added in. the picture and the line are drawn once the whole frame is there, so they're on top
 
-using namespace celosia;
+using namespace mira;
 
 namespace {
     struct t_way { // what's on it
@@ -216,7 +216,7 @@ static void frame_ends() {
         ends_it();
 }
 
-bool celosia::widgets::drag::starts(t_kind kind, t_id value) {
+bool mira::widgets::drag::starts(t_kind kind, t_id value) {
     begins = frame_begins;
     ends = frame_ends;
     here = false;
@@ -263,12 +263,12 @@ bool celosia::widgets::drag::starts(t_kind kind, t_id value) {
     return here = true;
 }
 
-void celosia::widgets::drag::begin(std::shared_ptr<const void> what, const char* label) {
+void mira::widgets::drag::begin(std::shared_ptr<const void> what, const char* label) {
     way.what = std::move(what);
     way.label = label ? std::string(label, render::text::label_end(label)) : std::string();
 }
 
-bool celosia::widgets::drag::begin_picture() {
+bool mira::widgets::drag::begin_picture() {
     if (!here || core::trial)
         return false;
     put_back = { core::last, accessibility::active, core::passed_over };
@@ -282,7 +282,7 @@ bool celosia::widgets::drag::begin_picture() {
     return true;
 }
 
-void celosia::widgets::drag::end_picture() {
+void mira::widgets::drag::end_picture() {
     core::t_surface* const surface = core::surface();
     way.picture.take({ .rect = t_rect(surface->pos, larger(surface->cursor_max, surface->pos + t_vec2(1.f, 1.f))), .surface = surface });
     core::end_surface();
@@ -291,7 +291,7 @@ void celosia::widgets::drag::end_picture() {
     core::passed_over = put_back.passed_over;
 }
 
-bool celosia::widgets::drag::on_its_way(bool shows) {
+bool mira::widgets::drag::on_its_way(bool shows) {
     if (!here)
         return false;
     const core::t_last& last = core::last;
@@ -301,12 +301,12 @@ bool celosia::widgets::drag::on_its_way(bool shows) {
     return true;
 }
 
-t_id celosia::widgets::drag::from() { return way.kind ? way.from : 0; }
-t_vec2 celosia::widgets::drag::place() {
+t_id mira::widgets::drag::from() { return way.kind ? way.from : 0; }
+t_vec2 mira::widgets::drag::place() {
     const t_vec2 mouse = core::from_window(way.at);
     return floored(mouse - t_vec2(t_drawlist::frame.turned ? way.rect.width() - way.held.x : way.held.x, way.held.y) + t_vec2(0.5f, 0.5f));
 }
-const void* celosia::widgets::drag::what(t_kind kind) { return way.kind == kind ? way.what.get() : nullptr; }
+const void* mira::widgets::drag::what(t_kind kind) { return way.kind == kind ? way.what.get() : nullptr; }
 
 static t_rect room_inside(const core::t_surface* s) { // where things can be put in what's being filled
     const t_rect& all = s->hover_rect; // of the ui
@@ -316,7 +316,7 @@ static t_rect room_inside(const core::t_surface* s) { // where things can be put
     return frame.turned ? t_rect(frame.turned_about - all.max.x, all.min.y, frame.turned_about - all.min.x, all.max.y) : all;
 }
 
-widgets::t_landed celosia::widgets::lands(drag::t_kind kind, e_takes where, const char* text) {
+widgets::t_landed mira::widgets::lands(drag::t_kind kind, e_takes where, const char* text) {
     if (core::measuring())
         return {};
     drag::begins = frame_begins;

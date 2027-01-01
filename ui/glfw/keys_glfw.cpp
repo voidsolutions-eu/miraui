@@ -7,10 +7,10 @@
 #include <X11/XKBlib.h>
 #endif
 
-// celosia::keys and glfw's. glfw names a key by where it is on a keyboard from the united states, here ctrl+a is the key that types an a. the
+// mira::keys and glfw's. glfw names a key by where it is on a keyboard from the united states, here ctrl+a is the key that types an a. the
 // signs' keys have the codes of the places the letters went to, so there's never one code for two keys
 
-using namespace celosia;
+using namespace mira;
 
 static constexpr struct { int code, glfw; } places[] = {
     { keys::backspace, GLFW_KEY_BACKSPACE }, { keys::tab, GLFW_KEY_TAB }, { keys::enter, GLFW_KEY_ENTER }, { keys::escape, GLFW_KEY_ESCAPE }, { keys::space, GLFW_KEY_SPACE },
@@ -69,7 +69,7 @@ template<class F> static int typing_key(const F& f) { // the first one f is true
     return -1;
 }
 
-int celosia_glfw::code_of(int glfw, int scancode) {
+int mira_glfw::code_of(int glfw, int scancode) {
     switch (glfw) {
     case GLFW_KEY_LEFT_SHIFT: case GLFW_KEY_RIGHT_SHIFT: return keys::shift;
     case GLFW_KEY_LEFT_CONTROL: case GLFW_KEY_RIGHT_CONTROL: return keys::control;
@@ -90,7 +90,7 @@ int celosia_glfw::code_of(int glfw, int scancode) {
     return code;
 }
 
-int celosia_glfw::key_of(int code) {
+int mira_glfw::key_of(int code) {
     const int there = at_place(code);
     if (there == -1 || !types(there) || code_of(there) == code)
         return there;
@@ -117,16 +117,16 @@ static int with_shift(unsigned int sign) { // the scancode of the key that types
 #endif
 }
 
-int celosia::platform::key_with(unsigned int sign, bool* shift) {
+int mira::platform::key_with(unsigned int sign, bool* shift) {
     int found = typing_key([sign](int glfw) { return typed_by(glfw) == sign; });
     *shift = found == -1;
     if (found == -1)
         if (const int scancode = with_shift(sign))
             found = typing_key([scancode](int glfw) { return glfwGetKeyScancode(glfw) == scancode; });
-    return found == -1 ? 0 : celosia_glfw::code_of(found);
+    return found == -1 ? 0 : mira_glfw::code_of(found);
 }
 
-unsigned int celosia::platform::sign_on(int key) {
-    const int glfw = celosia_glfw::key_of(key);
+unsigned int mira::platform::sign_on(int key) {
+    const int glfw = mira_glfw::key_of(key);
     return glfw != -1 ? typed_by(glfw) : 0;
 }

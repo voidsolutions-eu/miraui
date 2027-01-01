@@ -6,7 +6,7 @@
 // the app's code it's made and the values of the theme it's drawn with. it's the tree that a screen reader gets, so what has no
 // name here has none there either
 
-using namespace celosia;
+using namespace mira;
 using accessibility::t_node, accessibility::t_tree;
 namespace themes = style::themes;
 
@@ -345,7 +345,7 @@ void t_widgets::top() {
             }
             const style::scoped looks_on(style::themes::active.button, on);
             const bool pressed = widgets::button("Point at it");
-#ifdef CELOSUI_DEBUG
+#ifdef MIRAUI_DEBUG
             if (tools::key == keys::f1 + 11)
                 widgets::tooltip("Shift+F12 in the app's window does the same");
 #endif
@@ -472,7 +472,7 @@ void t_widgets::code() {
         accessibility::name(text.c_str());
         if (pressed && !tools::open_in_editor(place)) {
             platform::set_clipboard(place.file + line);
-            widgets::toast("Copied. With CELOSUI_EDITOR set it opens in an editor, see docs/tools.md.", widgets::toast_success, 5.f, "code");
+            widgets::toast("Copied. With MIRAUI_EDITOR set it opens in an editor, see docs/tools.md.", widgets::toast_success, 5.f, "code");
         }
         core::same_line(whole(10.f * style::scale));
         const t_vec2 pos = core::cursor();
@@ -565,4 +565,4 @@ void t_widgets::draw() {
     values.show_where();
 }
 
-std::unique_ptr<tools::t_page> celosia::tools::widgets_page() { return std::make_unique<t_widgets>(); }
+std::unique_ptr<tools::t_page> mira::tools::widgets_page() { return std::make_unique<t_widgets>(); }

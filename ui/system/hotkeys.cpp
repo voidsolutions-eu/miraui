@@ -5,7 +5,7 @@
 // keys that work while another program is in front, the way the app sees them: its own as long as they're asked for. the platform gets to know
 // when that changes
 
-using namespace celosia;
+using namespace mira;
 
 namespace {
     struct t_asked { // for one of them
@@ -56,7 +56,7 @@ static void look_for_them() { // after a frame of any window
     platform::take_keys(all, picking);
 }
 
-celosia::platform::t_hotkey celosia::platform::hotkey(std::string_view text, const char* about) {
+mira::platform::t_hotkey mira::platform::hotkey(std::string_view text, const char* about) {
     const t_shortcut keys = shortcuts::read(text);
     if (keys.empty())
         return {};
@@ -82,11 +82,11 @@ celosia::platform::t_hotkey celosia::platform::hotkey(std::string_view text, con
     return { std::exchange(one->pressed, false), one->works };
 }
 
-t_id celosia::platform::id_of_keys(const t_shortcut& keys) {
+t_id mira::platform::id_of_keys(const t_shortcut& keys) {
     return hash_number((unsigned int)keys.key | (unsigned int)keys.control << 16 | (unsigned int)keys.shift << 17 | (unsigned int)keys.alt << 18 | (unsigned int)keys.super << 19, hash_number(keys.sign));
 }
 
-bool celosia::platform::hotkey_pressed(t_id id) {
+bool mira::platform::hotkey_pressed(t_id id) {
     t_asked* const one = find(id);
     if (one && !picking)
         one->pressed = true;
@@ -94,7 +94,7 @@ bool celosia::platform::hotkey_pressed(t_id id) {
     return one != nullptr;
 }
 
-void celosia::platform::hotkey_works(t_id id, bool works) {
+void mira::platform::hotkey_works(t_id id, bool works) {
     t_asked* const one = find(id);
     if (one && std::exchange(one->works, works) != works)
         ui::wake();

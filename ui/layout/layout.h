@@ -9,7 +9,7 @@
 //       [&] { widgets::text_box("##name", &name); }, // widgets are as wide as their cell
 //       [&] { widgets::button("Save"); });
 // sizes are at scale 1. between cells is style::layout::gap, and style::layout::align says where in a row the lower ones go
-namespace celosia::layout {
+namespace mira::layout {
 	struct t_size {
 		float size = 0.f, grows = 0.f; // grows: its share of what the others leave
 		float min = 0.f, max = FLT_MAX;

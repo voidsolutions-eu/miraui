@@ -2,7 +2,7 @@
 #include "as_text.h"
 #include <cstdio>
 
-using namespace celosia;
+using namespace mira;
 
 static bool is_space(char c) { return c == ' ' || c == '\t' || c == '\r' || c == '\n'; }
 

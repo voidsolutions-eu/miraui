@@ -1,19 +1,19 @@
 #include "ui.h"
 
-void celosia::initialize::context() {
+void mira::initialize::context() {
     style::themes::initialize();
     style::themes::set(style::themes::dark, true);
 
     // platform::create() switches style::window::background to the shader when nothing can blur the desktop
 }
 
-void celosia::initialize::destroy() {
+void mira::initialize::destroy() {
 }
 
 static t_vec2 last_size; // of the window, ui::size is something else when the app or set_scale() changed it
 static double last_begun = 0.0; // the last frame of any of the app's windows
 
-void celosia::ui::begin() {
+void mira::ui::begin() {
     its_thread = true;
     if (core::costs::counting)
         core::costs::begin();
@@ -52,15 +52,15 @@ void celosia::ui::begin() {
     resources::fonts::new_frame(); // core needs its texture
     core::new_frame();
     animations::new_frame();
-#ifdef CELOSUI_DEBUG
+#ifdef MIRAUI_DEBUG
     tools::follow_key();
 #endif
 }
 
-void celosia::ui::end() {
+void mira::ui::end() {
     core::end_frame();
     show();
 }
 
-static const celosia::ui::t_kept kept(last_size, celosia::platform::maximize_button);
-static const celosia::ui::t_kept shared(celosia::ui::of_app, last_begun);
+static const mira::ui::t_kept kept(last_size, mira::platform::maximize_button);
+static const mira::ui::t_kept shared(mira::ui::of_app, last_begun);

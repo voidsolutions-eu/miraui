@@ -7,8 +7,8 @@
 // frame or only this one has changed the place it's at. glass shows what's under it, so it changes along with that.
 // it only decides what's drawn, never how it looks. a frame that's drawn in parts is the same as one that's drawn as a whole
 
-using celosia::core::changes::t_region;
-namespace effects = celosia::effects;
+using mira::core::changes::t_region;
+namespace effects = mira::effects;
 
 // a rectangle costs something beside its pixels, whatever shows in it is drawn once more
 static float cost(float width, float height) { return (width + 32.f) * (height + 32.f); }
@@ -156,7 +156,7 @@ namespace {
         t_vec2 size, scale;
         std::vector<t_list> lists; // the first count of them, the others keep their memory
         int count = 0;
-        std::vector<std::pair<celosia::t_texture, uint64_t>> textures; // with their versions
+        std::vector<std::pair<mira::t_texture, uint64_t>> textures; // with their versions
         std::vector<effects::t_command> effects;
         std::vector<float> constants;
         std::vector<effects::t_batched> batch;
@@ -170,8 +170,8 @@ static bool known = false;    // before is what the last frame looked like, and 
 static bool compared = false; // this frame was
 
 // for the frame being looked at
-static std::vector<std::pair<celosia::t_texture, uint64_t>> textures;
-static std::vector<celosia::t_texture> repainted; // the ones that have another version now
+static std::vector<std::pair<mira::t_texture, uint64_t>> textures;
+static std::vector<mira::t_texture> repainted; // the ones that have another version now
 static std::vector<t_region> lost_before;
 static int last_glass = -1;      // the effect that same_behind() looked at last
 static t_region found;
@@ -325,24 +325,24 @@ static void report_marks() { // whoever looks at what was found needs them in th
 }
 
 static t_rect to_pixels(const t_rect& area) { // the ones it touches
-    const t_vec2 scale = celosia::ui::framebuffer_scale;
+    const t_vec2 scale = mira::ui::framebuffer_scale;
     return t_rect(floorf(area.min.x * scale.x), floorf(area.min.y * scale.y), ceilf(area.max.x * scale.x), ceilf(area.max.y * scale.y));
 }
 
 static void look_up_textures(const t_draw_data* data) {
     textures.clear();
     own_drawing = false;
-    const auto add = [](celosia::t_texture texture) {
+    const auto add = [](mira::t_texture texture) {
         if (texture && (textures.empty() || textures.back().first != texture))
-            textures.push_back({ texture, celosia::platform::texture_version(texture) });
+            textures.push_back({ texture, mira::platform::texture_version(texture) });
     };
     for (int n = 0; n < data->lists.size(); n++)
         for (const t_draw& command : data->lists[n]->draws) {
             add(command.texture);
-            own_drawing |= command.callback && command.callback != celosia::platform::draw_effect && command.callback != reset_drawing;
+            own_drawing |= command.callback && command.callback != mira::platform::draw_effect && command.callback != reset_drawing;
         }
     for (const effects::t_command& command : effects::commands)
-        for (const celosia::t_texture texture : command.textures)
+        for (const mira::t_texture texture : command.textures)
             add(texture);
 
     repainted.clear();
@@ -358,7 +358,7 @@ static void look_up_textures(const t_draw_data* data) {
             }
 }
 
-static bool is_repainted(celosia::t_texture texture) {
+static bool is_repainted(mira::t_texture texture) {
     return !repainted.empty() && std::find(repainted.begin(), repainted.end(), texture) != repainted.end();
 }
 
@@ -486,7 +486,7 @@ namespace {
         void next() {
             for (command++; command < command_count; command++) {
                 const t_draw& c = commands[command];
-                if (c.callback == celosia::platform::draw_effect)
+                if (c.callback == mira::platform::draw_effect)
                     effect = (int)(intptr_t)c.data;
                 else if (c.callback)
                     effect = -1;
@@ -630,8 +630,8 @@ static void same_behind(const t_draw_data* data, const t_drawlist* list, int cal
     last_glass = effect;
     report_pending();
     report_marks();
-    const celosia::core::drawing::t_sight sight = celosia::core::drawing::sight(data, list, callback);
-    t_region& lost = celosia::core::changes::lost[effect];
+    const mira::core::drawing::t_sight sight = mira::core::drawing::sight(data, list, callback);
+    t_region& lost = mira::core::changes::lost[effect];
     lost = lost_before[last_effect];
     const t_region under = found;
     const bool remembers = (effects::commands[effect].shader->uses & effects::uses_memory) != 0; // it goes from there to everywhere in it
@@ -653,7 +653,7 @@ static bool same_sight(int last, int now) { // glass with other numbers still lo
 
 static void new_behind(int effect) { // there's none of it in the backdrop
     if (reads_backdrop(effect))
-        celosia::core::changes::lost[effect] = { .whole = true };
+        mira::core::changes::lost[effect] = { .whole = true };
 }
 
 static void compare(const t_draw_data* data, const t_list* last_list, const t_drawlist* now_list) { // either can be null
@@ -775,7 +775,7 @@ static void compare(const t_draw_data* data, const t_list* last_list, const t_dr
 static void compare_same(const t_draw_data* data, const t_drawlist* list) { // it didn't change itself, only what's behind its glass can have
     for (int i = 0; i < list->draws.size() && !found.whole; i++) {
         const t_draw& command = list->draws[i];
-        if (command.callback != celosia::platform::draw_effect)
+        if (command.callback != mira::platform::draw_effect)
             continue;
         const int effect = (int)(intptr_t)command.data;
         if (reads_backdrop(effect))
@@ -787,7 +787,7 @@ static bool uses_changed(const t_drawlist* list) { // an effect that's not the s
     if (!repainted.empty())
         return true;
     for (const t_draw& command : list->draws)
-        if (command.callback == celosia::platform::draw_effect && !same_effect((int)(intptr_t)command.data, (int)(intptr_t)command.data))
+        if (command.callback == mira::platform::draw_effect && !same_effect((int)(intptr_t)command.data, (int)(intptr_t)command.data))
             return true;
     return false;
 }
@@ -830,7 +830,7 @@ static void remember(const t_draw_data* data, const std::vector<int>& partners, 
     before.own_drawing = own_drawing;
 }
 
-celosia::core::changes::e_found celosia::core::changes::find() {
+mira::core::changes::e_found mira::core::changes::find() {
     const t_draw_data* const data = core::draw_data();
     if (compared) // it was already
         return nothing;
@@ -895,10 +895,10 @@ celosia::core::changes::e_found celosia::core::changes::find() {
     return what;
 }
 
-void celosia::core::changes::forget() { known = compared = false; }
-void celosia::core::changes::new_frame() { compared = false; }
+void mira::core::changes::forget() { known = compared = false; }
+void mira::core::changes::new_frame() { compared = false; }
 
-const t_region& celosia::core::changes::to_draw() {
+const t_region& mira::core::changes::to_draw() {
     if (!compared) { // it's shown without having been looked at
         forget();
         undrawn.whole = true;
@@ -906,4 +906,4 @@ const t_region& celosia::core::changes::to_draw() {
     return undrawn;
 }
 
-static const celosia::ui::t_kept kept(celosia::ui::of_window, before, known, compared, celosia::core::changes::undrawn, celosia::core::changes::lost);
+static const mira::ui::t_kept kept(mira::ui::of_window, before, known, compared, mira::core::changes::undrawn, mira::core::changes::lost);

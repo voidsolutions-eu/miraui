@@ -4,7 +4,7 @@
 
 // all values of the theme, by what they're for or searched for, and saving it as a file
 
-using namespace celosia;
+using namespace mira;
 namespace themes = style::themes;
 using themes::t_theme;
 
@@ -171,4 +171,4 @@ void t_look::draw() {
     values.show_where();
 }
 
-std::unique_ptr<tools::t_page> celosia::tools::look_page() { return std::make_unique<t_look>(); }
+std::unique_ptr<tools::t_page> mira::tools::look_page() { return std::make_unique<t_look>(); }

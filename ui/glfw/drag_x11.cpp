@@ -7,17 +7,17 @@
 // gnome and kde stop a window that moves itself
 
 #ifdef _WIN32
-bool celosia_glfw::x11::drag(GLFWwindow*, int, t_vec2) { return false; }
-void celosia_glfw::x11::took(GLFWwindow*) {}
-void celosia_glfw::x11::mouse_moved() {}
-void celosia_glfw::x11::mouse_button(GLFWwindow*, bool) {}
-void celosia_glfw::x11::offer_to_wait(GLFWwindow*) {}
-void celosia_glfw::x11::stop_waiting() {}
-void celosia_glfw::x11::draws() {}
-bool celosia_glfw::x11::drawn() { return false; }
-void celosia_glfw::x11::answer() {}
-bool celosia_glfw::x11::listen() { return false; }
-void celosia_glfw::x11::refuse_drops(GLFWwindow*) {}
+bool mira_glfw::x11::drag(GLFWwindow*, int, t_vec2) { return false; }
+void mira_glfw::x11::took(GLFWwindow*) {}
+void mira_glfw::x11::mouse_moved() {}
+void mira_glfw::x11::mouse_button(GLFWwindow*, bool) {}
+void mira_glfw::x11::offer_to_wait(GLFWwindow*) {}
+void mira_glfw::x11::stop_waiting() {}
+void mira_glfw::x11::draws() {}
+bool mira_glfw::x11::drawn() { return false; }
+void mira_glfw::x11::answer() {}
+bool mira_glfw::x11::listen() { return false; }
+void mira_glfw::x11::refuse_drops(GLFWwindow*) {}
 #else
 #define GLFW_EXPOSE_NATIVE_X11
 #include <GLFW/glfw3native.h>
@@ -28,7 +28,7 @@ void celosia_glfw::x11::refuse_drops(GLFWwindow*) {}
 // it says so before it resizes the window, and the window sets a counter once the frame is on the screen. without that the
 // window is shown with the frame of the old size in it, over and over
 
-extern "C" __attribute__((weak)) int (*celosui_x11_event)(GLFWwindow* window, const XEvent* event); // sees them before glfw does, which doesn't get those it's true for. see external/glfw_patch. not there in an app that brings its own glfw
+extern "C" __attribute__((weak)) int (*miraui_x11_event)(GLFWwindow* window, const XEvent* event); // sees them before glfw does, which doesn't get those it's true for. see external/glfw_patch. not there in an app that brings its own glfw
 
 namespace {
     struct t_wait {
@@ -41,42 +41,42 @@ namespace {
 static t_wait waits;
 
 static int look_at(GLFWwindow* window, const XEvent* event) { // no window: it's for all of them
-    if (celosia_glfw::x11::wheel && celosia_glfw::x11::wheel(event))
+    if (mira_glfw::x11::wheel && mira_glfw::x11::wheel(event))
         return 1;
     if (!window)
         return 0;
-    if (celosia_glfw::x11::drag_event && celosia_glfw::x11::drag_event(window, event))
+    if (mira_glfw::x11::drag_event && mira_glfw::x11::drag_event(window, event))
         return 1;
     const bool asks = event->type == ClientMessage && event->xclient.message_type == XInternAtom(event->xany.display, "WM_PROTOCOLS", False)
         && (Atom)event->xclient.data.l[0] == XInternAtom(event->xany.display, "_NET_WM_SYNC_REQUEST", False);
     if (!asks && event->type != ConfigureNotify)
         return 0;
-    const celosia::ui::meanwhile in((celosia::ui::t_state*)glfwGetWindowUserPointer(window));
+    const mira::ui::meanwhile in((mira::ui::t_state*)glfwGetWindowUserPointer(window));
     if (asks) {
         XSyncIntsToValue(&waits.asked, (unsigned int)event->xclient.data.l[2], (int)event->xclient.data.l[3]);
-        celosia_glfw::x11::waited_for += waits.state == t_wait::none;
+        mira_glfw::x11::waited_for += waits.state == t_wait::none;
         waits.state = t_wait::for_the_size; // it comes right after this
         waits.since = std::chrono::steady_clock::now();
     }
     else if (waits.state == t_wait::for_the_size) {
         waits.state = t_wait::for_a_frame;
-        celosia::windows::happened(); // also when it's the one it had
+        mira::windows::happened(); // also when it's the one it had
     }
     return 0;
 }
 
-bool celosia_glfw::x11::listen() {
-    if (&celosui_x11_event)
-        celosui_x11_event = look_at;
-    return &celosui_x11_event != nullptr;
+bool mira_glfw::x11::listen() {
+    if (&miraui_x11_event)
+        miraui_x11_event = look_at;
+    return &miraui_x11_event != nullptr;
 }
 
-void celosia_glfw::x11::refuse_drops(GLFWwindow* window) {
+void mira_glfw::x11::refuse_drops(GLFWwindow* window) {
     if (glfwGetPlatform() == GLFW_PLATFORM_X11)
         XDeleteProperty(glfwGetX11Display(), glfwGetX11Window(window), XInternAtom(glfwGetX11Display(), "XdndAware", False));
 }
 
-void celosia_glfw::x11::offer_to_wait(GLFWwindow* window) {
+void mira_glfw::x11::offer_to_wait(GLFWwindow* window) {
     int unused;
     if (glfwGetPlatform() != GLFW_PLATFORM_X11 || !listen())
         return;
@@ -98,7 +98,7 @@ void celosia_glfw::x11::offer_to_wait(GLFWwindow* window) {
     XSetWMProtocols(display, handle, protocols.data(), (int)protocols.size());
 }
 
-void celosia_glfw::x11::stop_waiting() {
+void mira_glfw::x11::stop_waiting() {
     if (waits.counter == None)
         return;
     XSyncDestroyCounter(glfwGetX11Display(), waits.counter);
@@ -106,14 +106,14 @@ void celosia_glfw::x11::stop_waiting() {
     waits = {};
 }
 
-void celosia_glfw::x11::draws() {
+void mira_glfw::x11::draws() {
     if (waits.state == t_wait::for_a_frame || waits.state == t_wait::for_the_size && std::chrono::steady_clock::now() - waits.since > std::chrono::milliseconds(50)) // none came
         waits.state = t_wait::for_the_screen;
 }
 
-bool celosia_glfw::x11::drawn() { return waits.state == t_wait::for_the_screen; }
+bool mira_glfw::x11::drawn() { return waits.state == t_wait::for_the_screen; }
 
-void celosia_glfw::x11::answer() {
+void mira_glfw::x11::answer() {
     waits.state = t_wait::none;
     waited_for--;
     XSyncSetCounter(glfwGetX11Display(), waits.counter, waits.asked);
@@ -177,7 +177,7 @@ static void send(Display* display, Window window, long direction, t_vec2 at) {
 }
 
 static bool can_take(Display* display, bool moves) {
-    using namespace celosia;
+    using namespace mira;
     const Atom atom = XInternAtom(display, "_NET_WM_MOVERESIZE", True);
     const std::vector<unsigned long> offered = longs_of(display, DefaultRootWindow(display), "_NET_SUPPORTED", XA_ATOM);
     if (refuses || atom == None || std::find(offered.begin(), offered.end(), atom) == offered.end())
@@ -191,8 +191,8 @@ static bool can_take(Display* display, bool moves) {
     return true;
 }
 
-bool celosia_glfw::x11::drag(GLFWwindow* window, int edges, t_vec2 from) {
-    using namespace celosia;
+bool mira_glfw::x11::drag(GLFWwindow* window, int edges, t_vec2 from) {
+    using namespace mira;
     if (glfwGetPlatform() != GLFW_PLATFORM_X11)
         return false;
     Display* const display = glfwGetX11Display();
@@ -222,7 +222,7 @@ bool celosia_glfw::x11::drag(GLFWwindow* window, int edges, t_vec2 from) {
     return false;
 }
 
-void celosia_glfw::x11::took(GLFWwindow* window) {
+void mira_glfw::x11::took(GLFWwindow* window) {
     if (last.state != t_drag::asked)
         return;
     last.state = t_drag::taken;
@@ -238,11 +238,11 @@ void celosia_glfw::x11::took(GLFWwindow* window) {
     XFlush(glfwGetX11Display());
 }
 
-void celosia_glfw::x11::mouse_moved() {
+void mira_glfw::x11::mouse_moved() {
     last.late |= last.state == t_drag::asked && std::chrono::steady_clock::now() - last.since > std::chrono::milliseconds(200);
 }
 
-void celosia_glfw::x11::mouse_button(GLFWwindow* window, bool down) { // the left one
+void mira_glfw::x11::mouse_button(GLFWwindow* window, bool down) { // the left one
     if (down || last.held) {
         if (std::exchange(last, {}).held)
             XUngrabPointer(glfwGetX11Display(), CurrentTime);
@@ -251,6 +251,6 @@ void celosia_glfw::x11::mouse_button(GLFWwindow* window, bool down) { // the lef
         send(glfwGetX11Display(), glfwGetX11Window(window), 11, {});
 }
 
-static const celosia::ui::t_kept kept(celosia::ui::of_window, waits, last);
-static const celosia::ui::t_kept shared(celosia::ui::of_app, refuses);
+static const mira::ui::t_kept kept(mira::ui::of_window, waits, last);
+static const mira::ui::t_kept shared(mira::ui::of_app, refuses);
 #endif

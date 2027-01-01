@@ -9,7 +9,7 @@
 //
 // a text that got longer is read on from its last line. so one that's still being written costs what was added to it, however
 // long it is by then
-namespace celosia::markdown {
+namespace mira::markdown {
 	enum e_style : unsigned char { bold = 1 << 0, italic = 1 << 1, struck = 1 << 2, code = 1 << 3 };
 	inline constexpr std::string_view no_description = "\xEF\xBF\xBC"; // the character for something that isn't one
 	struct t_run { // of text that looks the same

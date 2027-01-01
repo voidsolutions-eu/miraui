@@ -8,7 +8,7 @@
 // the app that runs waits at a pipe that has its name, and the next one says there what it was started with. glfw's backend has this from
 // here as well
 
-using namespace celosia;
+using namespace mira;
 
 static constexpr DWORD largest = 1 << 24; // more than a program can be started with
 static std::thread& waiting = *new std::thread; // it goes on when the app ends without platform::destroy()
@@ -87,11 +87,11 @@ static void stop() {
     over = nullptr;
 }
 
-bool celosia::starts::tell(const std::string& name, const std::function<std::string()>& what) {
+bool mira::starts::tell(const std::string& name, const std::function<std::string()>& what) {
     constexpr DWORD patience = 5000;
     DWORD session = 0; // one in each, the window of the other can't be seen in this one
     ProcessIdToSessionId(GetCurrentProcessId(), &session);
-    const std::wstring address = L"\\\\.\\pipe\\" + celosia_win32::wide(name) + L' ' + std::to_wstring(session);
+    const std::wstring address = L"\\\\.\\pipe\\" + mira_win32::wide(name) + L' ' + std::to_wstring(session);
     for (int i = 0; i < 3; i++) { // the other one may end right now, or begin
         const HANDLE own = CreateNamedPipeW(address.c_str(), PIPE_ACCESS_DUPLEX | FILE_FLAG_FIRST_PIPE_INSTANCE | FILE_FLAG_OVERLAPPED, PIPE_TYPE_BYTE | PIPE_REJECT_REMOTE_CLIENTS, 1, 1 << 16, 1 << 16, 0, nullptr);
         if (own != INVALID_HANDLE_VALUE) {
@@ -118,15 +118,15 @@ bool celosia::starts::tell(const std::string& name, const std::function<std::str
     return false;
 }
 
-std::vector<std::string> celosia::starts::arguments() {
+std::vector<std::string> mira::starts::arguments() {
     int count = 0;
     wchar_t** const all = CommandLineToArgvW(GetCommandLineW(), &count);
     std::vector<std::string> out;
     for (int i = 1; i < count; i++)
-        out.push_back(celosia_win32::narrow(all[i]));
+        out.push_back(mira_win32::narrow(all[i]));
     LocalFree(all);
     return out;
 }
 
-std::string celosia::starts::from_the_user() { return ""; } // AllowSetForegroundWindow() is what windows has for it
-void celosia::starts::to_front(const std::string&) {}
+std::string mira::starts::from_the_user() { return ""; } // AllowSetForegroundWindow() is what windows has for it
+void mira::starts::to_front(const std::string&) {}

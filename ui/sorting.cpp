@@ -6,7 +6,7 @@
 #include <emmintrin.h>
 #endif
 
-using namespace celosia;
+using namespace mira;
 
 // what's left of a letter without its marks
 
@@ -57,7 +57,7 @@ static uint64_t eight_small(uint64_t eight) { // eight letters below 0x80 at onc
 	return eight | (from_a & ~after_z & 0x8080808080808080ULL) >> 2;
 }
 
-void celosia::add_plain(std::string& to, std::string_view text) {
+void mira::add_plain(std::string& to, std::string_view text) {
 	const char* at = text.data(), * const end = at + text.size();
 	while (at < end) {
 		const char* const from = at;
@@ -87,7 +87,7 @@ void celosia::add_plain(std::string& to, std::string_view text) {
 
 // a number in a text goes by its value: a 0 for all of them, how many digits it has and then those
 
-void celosia::add_sort_key(std::string& to, std::string_view text) {
+void mira::add_sort_key(std::string& to, std::string_view text) {
 	const auto digit = [](char c) { return c >= '0' && c <= '9'; };
 	const size_t before = to.size();
 	add_plain(to, text);
@@ -116,13 +116,13 @@ void celosia::add_sort_key(std::string& to, std::string_view text) {
 	}
 }
 
-uint64_t celosia::sort_key(double number) {
+uint64_t mira::sort_key(double number) {
 	if (number != number)
 		return no_sort_key;
 	const uint64_t bits = std::bit_cast<uint64_t>(number + 0.0); // -0 is 0
 	return bits >> 63 ? ~bits : bits | 1ULL << 63;
 }
-uint64_t celosia::sort_key(int64_t number) { return (uint64_t)number ^ 1ULL << 63; }
+uint64_t mira::sort_key(int64_t number) { return (uint64_t)number ^ 1ULL << 63; }
 
 namespace {
 	struct t_keyed {
@@ -159,7 +159,7 @@ static void by_key(std::vector<t_keyed>& items, std::vector<t_keyed>& other, siz
 		memcpy(items.data() + from, in, count * sizeof(t_keyed));
 }
 
-t_in_order celosia::in_order(const std::vector<int>& rows, const std::vector<uint64_t>& keys) {
+t_in_order mira::in_order(const std::vector<int>& rows, const std::vector<uint64_t>& keys) {
 	std::vector<t_keyed> items, other;
 	items.reserve(rows.size());
 	t_in_order out;
@@ -196,7 +196,7 @@ static uint64_t eight_at(const t_many_texts& keys, int row, size_t depth) { // t
 	return end - from < 8 ? eight & ~0ULL << (8 - (end - from)) * 8 : eight;
 }
 
-t_in_order celosia::in_order(const std::vector<int>& rows, const t_many_texts& keys) { // eight bytes at a time, then those that had the same ones by the next eight
+t_in_order mira::in_order(const std::vector<int>& rows, const t_many_texts& keys) { // eight bytes at a time, then those that had the same ones by the next eight
 	std::vector<t_keyed> items, other;
 	items.reserve(rows.size());
 	t_in_order out;
@@ -268,7 +268,7 @@ void t_in_order::turn_around() {
 	like_last = std::move(like);
 }
 
-std::vector<std::string> celosia::plain_words(std::string_view text) {
+std::vector<std::string> mira::plain_words(std::string_view text) {
 	std::vector<std::string> words;
 	for (size_t i = 0; i < text.size();) {
 		const size_t end = smaller(text.find_first_of(" \t\n", i), text.size());
@@ -304,12 +304,12 @@ static const char* find_word(const char* at, const char* const end, const std::s
 	return end;
 }
 
-bool celosia::has_words(std::string_view plain, const std::vector<std::string>& words) {
+bool mira::has_words(std::string_view plain, const std::vector<std::string>& words) {
 	const char* const end = plain.data() + plain.size();
 	return std::all_of(words.begin(), words.end(), [&](const std::string& word) { return find_word(plain.data(), end, word) != end; });
 }
 
-std::vector<char> celosia::which_have(const t_many_texts& plain, const std::vector<std::string>& words) {
+std::vector<char> mira::which_have(const t_many_texts& plain, const std::vector<std::string>& words) {
 	std::vector<char> out(plain.count(), words.empty());
 	if (words.empty())
 		return out;

@@ -4,11 +4,11 @@
 #include <filesystem>
 // shows a markdown file, and what's new in it each time it's saved:
 //
-//   celos_markdown README.md
+//   mira_markdown README.md
 //
 // a link to another one shows that, alt+left goes back. without a file it's an answer that comes in bit by bit, like one over the network
 
-using namespace celosia;
+using namespace mira;
 
 static const std::string answer = R"(# How to show an answer
 
@@ -107,9 +107,9 @@ static void draw_window() {
 }
 
 int main() {
-	variables::title = { "celos", "Markdown" };
+	variables::title = { "mira", "Markdown" };
 	platform::resizable = true;
 	platform::topmost = false;
 	style::titlebar::buttons = true;
-	return ui::run("CelosUI Markdown", draw_window);
+	return ui::run("MiraUI Markdown", draw_window);
 }

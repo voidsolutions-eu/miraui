@@ -3,7 +3,7 @@
 #include <ui/ui.h>
 #include <ui/system/paths.h>
 
-using namespace celosia;
+using namespace mira;
 using conversation::t_step;
 
 static const char* const first_question = "The preview stutters while I resize the window. Can you find out why?";

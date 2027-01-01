@@ -1,6 +1,6 @@
 Thai.words, Lao.words, Khmer.words and Myanmar.words are made by words.py out of the dictionaries of ICU 77.1
 (https://github.com/unicode-org/icu): their words of up to 20 letters, stored as hashes. These are the licenses of the
-dictionaries. Software with one of the lists in it (CELOSUI_SCRIPTS) has to ship this file.
+dictionaries. Software with one of the lists in it (MIRAUI_SCRIPTS) has to ship this file.
 
 ----------------------------------------------------------------------
 

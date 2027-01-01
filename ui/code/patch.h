@@ -3,7 +3,7 @@
 #include <string>
 
 // what git diff, git show and diff -u print, taken apart into the files that changed. widgets::patch() shows it
-namespace celosia::code {
+namespace mira::code {
 	struct t_patched { // a file, with the lines of it that are in there
 		std::string name, name_before; // name_before: only when it was called something else
 		enum e_what : unsigned char { changed, created, deleted, binary } what = changed; // binary: there's nothing to show of it

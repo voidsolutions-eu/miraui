@@ -1,4 +1,4 @@
-# CelosUI
+# MiraUI
 A C++20 UI framework for Windows (Win32 + DirectX 11) and Linux (GLFW + Vulkan). An app is ten lines, a window full of widgets takes less than a tenth of a millisecond to build, and whatever is in it can be drawn by a shader of your own.
 
 It's immediate mode: an app says in every frame what's in its window, and only what's different from the last one is drawn. It started on top of Dear ImGui and has replaced all of it, down to the draw lists, fonts and renderers.
@@ -22,12 +22,12 @@ That's the [demo](examples/README.md#the-demo), to see how far it goes. It begin
 ```cmake
 cmake_minimum_required(VERSION 3.21)
 project(hello)
-add_subdirectory(celosUI) # its folder, or let FetchContent download it
-celosui_app(hello main.cpp NAME "Hello")
+add_subdirectory(miraUI) # its folder, or let FetchContent download it
+miraui_app(hello main.cpp NAME "Hello")
 ```
 ```cpp
 #include <ui/ui.h>
-using namespace celosia;
+using namespace mira;
 
 static std::string name;
 
@@ -59,7 +59,7 @@ float4 effect_main(float2 uv, float2 pixel) // uv goes from 0 to 1 across what i
     return lerp(color_b, color_a, 0.5 + 0.5 * wave);
 }
 ```
-`celosui_add_shader(hello plasma.hlsl)` in CMake makes a struct of it, and that goes wherever there's something to fill:
+`miraui_add_shader(hello plasma.hlsl)` in CMake makes a struct of it, and that goes wherever there's something to fill:
 ```cpp
 #include <shaders/plasma.h>
 
@@ -96,9 +96,9 @@ What the processor does for a frame, on one core at 2.1 GHz:
 | Finding out what's different from the last frame, so only that is drawn | 0.002 to 0.06 ms |
 | A window in which nothing changes | it isn't drawn at all, and waits |
 
-No frame allocates memory. `celosui_benchmark` measures all of this and more, and the tests fail when a change draws, copies or allocates more than before.
+No frame allocates memory. `miraui_benchmark` measures all of this and more, and the tests fail when a change draws, copies or allocates more than before.
 
-Without drawing them in between, a frame of sixty widgets is built in 0.014 ms, and the same ones take 0.017 ms in Dear ImGui 1.92.9b. [`celosui_compare`](docs/tools.md#celosuis-own-tests-and-the-benchmark) times both in turns.
+Without drawing them in between, a frame of sixty widgets is built in 0.014 ms, and the same ones take 0.017 ms in Dear ImGui 1.92.9b. [`miraui_compare`](docs/tools.md#mirauis-own-tests-and-the-benchmark) times both in turns.
 
 ## What there is
 * **[Widgets](docs/widgets.md)**: buttons, sliders, text boxes, menus, dialogs, lists, [tables](docs/widgets.md#tables) that are sorted, searched and arranged by the user, [dragging](docs/widgets.md#dragging) with a line of code at either end, cards that [go to their new place](docs/widgets.md#things-that-change-places) like on a spring, and [your own](docs/widgets.md#a-widget-of-your-own)
@@ -113,7 +113,7 @@ Without drawing them in between, a frame of sixty widgets is built in 0.014 ms, 
 * **[Examples](examples/)**: thirteen small apps to start from
 
 ## Building
-**Windows:** open `cUI.sln` in Visual Studio and build, or use CMake.
+**Windows:** open `miraUI.sln` in Visual Studio and build, or use CMake.
 
 **Linux:** a compiler, CMake, the X11 development packages and a Vulkan driver, on Debian/Ubuntu
 ```
@@ -124,7 +124,7 @@ sudo apt install build-essential cmake libx11-dev libxrandr-dev libxinerama-dev 
 cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
 cmake --build build --config Release
 ```
-Then `build/celos_ui` is the demo. [Building](docs/building.md) has the settings, where things are in the code, and what to know when an app goes to other people.
+Then `build/mira_ui` is the demo. [Building](docs/building.md) has the settings, where things are in the code, and what to know when an app goes to other people.
 
 ## Credits
 This began as [mistline/celosUI](https://github.com/mistline/celosUI), made by mistline and Celos. It has changed a lot since and goes its own way now, but it started with their work.

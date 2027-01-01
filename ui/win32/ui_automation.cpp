@@ -6,12 +6,12 @@
 // for a window and everything in it. ours only hold an id and look the rest up in the window's accessibility::t_description,
 // so they never hold on to anything of a frame, and may be asked from any thread. what they're told to do goes there as well
 
-using namespace celosia;
+using namespace mira;
 using accessibility::e_role;
 using accessibility::t_node;
 using accessibility::t_tree;
-using celosia_win32::narrow;
-using celosia_win32::wide;
+using mira_win32::narrow;
+using mira_win32::wide;
 
 namespace {
     struct t_window { // that was asked for its objects
@@ -375,7 +375,7 @@ struct t_element : t_object<IRawElementProviderSimple, IRawElementProviderFragme
             case UIA_NamePropertyId: if (id != root) text(node.name); break; // the window has its title
             case UIA_HelpTextPropertyId: if (node.help != node.name && node.role != e_role::cell) text(node.help); break; // a cell's is its column, which has a way of its own
             case UIA_ItemStatusPropertyId: if (node.role == e_role::column) text(node.value); break; // how it's sorted
-            case UIA_FrameworkIdPropertyId: text("CelosUI"); break;
+            case UIA_FrameworkIdPropertyId: text("MiraUI"); break;
             case UIA_IsEnabledPropertyId: yes(!(node.state & accessibility::state_disabled)); break;
             case UIA_IsKeyboardFocusablePropertyId: if (id != root) yes((node.state & accessibility::state_focusable) != 0); break;
             case UIA_HasKeyboardFocusPropertyId: if (id != root) yes(focused && node.state & accessibility::state_focused); break;
@@ -691,7 +691,7 @@ struct t_element : t_object<IRawElementProviderSimple, IRawElementProviderFragme
 
 static IRawElementProviderSimple* element_of(const t_window& window, t_id id) { return static_cast<IRawElementProviderSimple*>(new t_element(window, id)); }
 
-LRESULT celosia_win32::ui_automation::asked(HWND hwnd, WPARAM w_param, LPARAM l_param) {
+LRESULT mira_win32::ui_automation::asked(HWND hwnd, WPARAM w_param, LPARAM l_param) {
     if (!asked_for.hwnd) {
         asked_for = { hwnd, accessibility::description() };
         if (asked_count++ == 0)
@@ -703,7 +703,7 @@ LRESULT celosia_win32::ui_automation::asked(HWND hwnd, WPARAM w_param, LPARAM l_
     return result;
 }
 
-void celosia_win32::ui_automation::destroy(HWND hwnd) {
+void mira_win32::ui_automation::destroy(HWND hwnd) {
     if (!asked_for.hwnd)
         return;
     UiaReturnRawElementProvider(hwnd, 0, 0, nullptr); // it lets go of the window's
@@ -720,7 +720,7 @@ void celosia_win32::ui_automation::destroy(HWND hwnd) {
         accessibility::system_asks(false);
 }
 
-void celosia_win32::ui_automation::refresh_preferences() {
+void mira_win32::ui_automation::refresh_preferences() {
     BOOL animations = TRUE;
     if (SystemParametersInfoW(SPI_GETCLIENTAREAANIMATION, 0, &animations, 0))
         preferences.reduced_motion = !animations;
@@ -735,9 +735,9 @@ void celosia_win32::ui_automation::refresh_preferences() {
     preferences.accent = color(COLOR_HIGHLIGHT);
 }
 
-const platform::t_preferences& celosia::platform::preferences() { return ::preferences; }
+const platform::t_preferences& mira::platform::preferences() { return ::preferences; }
 
-void celosia::platform::describe(const t_tree& before, const t_tree& now) { // on the ui's thread, the only one that changes them
+void mira::platform::describe(const t_tree& before, const t_tree& now) { // on the ui's thread, the only one that changes them
     if (!asked_for.hwnd || !UiaClientsAreListening())
         return;
     const auto with = [](t_id id, const auto& raise) {
@@ -852,7 +852,7 @@ void celosia::platform::describe(const t_tree& before, const t_tree& now) { // o
         platform::announce(row->name.c_str(), true);
 }
 
-void celosia::platform::announce(const char* text, bool now) {
+void mira::platform::announce(const char* text, bool now) {
     // windows 10 has it since 1709
     using t_raise = HRESULT(WINAPI*)(IRawElementProviderSimple*, NotificationKind, NotificationProcessing, BSTR, BSTR);
     static const t_raise raise = [] {
@@ -861,7 +861,7 @@ void celosia::platform::announce(const char* text, bool now) {
     }();
     if (!asked_for.hwnd || !raise || !UiaClientsAreListening())
         return;
-    const BSTR what = text_of(text), kind = SysAllocString(L"CelosUI");
+    const BSTR what = text_of(text), kind = SysAllocString(L"MiraUI");
     IRawElementProviderSimple* root = element_of(asked_for, t_element::root);
     raise(root, NotificationKind_Other, now ? NotificationProcessing_ImportantMostRecent : NotificationProcessing_All, what, kind);
     root->Release();

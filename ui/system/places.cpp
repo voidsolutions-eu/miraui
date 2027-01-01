@@ -4,7 +4,7 @@
 
 // windows::keep_places(). where the windows are is looked at after their frames, and once more when the app ends: one that's only moved draws none
 
-using namespace celosia;
+using namespace mira;
 
 static constexpr const char* first_one = "(first)"; // it has no name
 static constexpr size_t most = 300; // an app can give each document a window of its own name, and nobody would ever take those away
@@ -31,7 +31,7 @@ static void end() {
     saved::write_now();
 }
 
-void celosia::windows::keep_places() {
+void mira::windows::keep_places() {
     std::vector<std::string> left;
     saved::each(saved::windows, [&left](const std::string& name, const std::string& text) {
         if (t_place place; places().size() < most && read(text, &place))

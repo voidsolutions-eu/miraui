@@ -8,7 +8,7 @@
 // all pictures of a folder, and one of them as large as there's room. it doesn't matter how many there are and how large they
 // are: only the ones that show are read, as small as they show, and the window goes on meanwhile
 
-using namespace celosia;
+using namespace mira;
 namespace pictures = resources::pictures;
 
 static std::string folder;               // its name

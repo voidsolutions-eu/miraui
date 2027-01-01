@@ -1,6 +1,6 @@
 #include "glow.h"
 
-using namespace celosia;
+using namespace mira;
 
 static constexpr int tile = 32;
 static constexpr float edge = 0.5f / tile;

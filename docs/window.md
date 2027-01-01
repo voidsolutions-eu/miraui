@@ -1,5 +1,5 @@
 # The window
-It has no frame of the system's. The titlebar is CelosUI's own, and what's behind the window shows through it, blurred by Windows or KDE Plasma, or there's a [background](look.md#the-windows-background) of shaders where the system can't do that. The window, the fonts and all sizes are as large as the display needs them (`style::scale`).
+It has no frame of the system's. The titlebar is MiraUI's own, and what's behind the window shows through it, blurred by Windows or KDE Plasma, or there's a [background](look.md#the-windows-background) of shaders where the system can't do that. The window, the fonts and all sizes are as large as the display needs them (`style::scale`).
 
 Set what you want of these before `ui::run()` opens it:
 ```cpp
@@ -9,7 +9,7 @@ platform::min_size = { 600.f, 420.f };      // the user can't make it smaller
 ui::size = { 900.f, 600.f };                // how large it is, on a screen without scaling
 windows::keep_places();                     // or as large as the user left it, and there, see "Settings" in app.md
 ```
-It stays above other windows, `platform::topmost = false` turns that off. What isn't said with `celosui_app()` can be set here too, `platform::app_name` (the window's title without it), `app_id` and the icon. That one shows in the taskbar and when switching between windows, in notifications and next to the clock. `platform::set_icon({ logo_png, sizeof(logo_png) })` makes it another one at any time, a PNG that's [compiled in](pictures.md#images-in-the-executable).
+It stays above other windows, `platform::topmost = false` turns that off. What isn't said with `miraui_app()` can be set here too, `platform::app_name` (the window's title without it), `app_id` and the icon. That one shows in the taskbar and when switching between windows, in notifications and next to the clock. `platform::set_icon({ logo_png, sizeof(logo_png) })` makes it another one at any time, a PNG that's [compiled in](pictures.md#images-in-the-executable).
 
 ## Its size and place
 `ui::size` is the window's size, use it to lay out the window and it follows when the user resizes it. Setting it resizes the window. `platform::maximize()`, `fullscreen()`, `minimize()` and `restore()` do what they say, `window_state()` tells which it is, and `close()` ends the loop. Pulling a maximized window down brings its own size back under the mouse. Dropped at the edge of the screen a resizable window fills that half, in a corner a quarter and at the top all of it. A preview shows where before it's let go, `snap` in the theme is how that looks. `platform::snapping = false` turns both off. On Linux most desktops move the window themselves once the user pulls it, GNOME, KDE and Xfce for example, so it snaps there like every other window. Win+arrow works on Windows too, and on Windows 11 the maximize button has the system's layouts (for a button of your own, say where it is in `platform::maximize_button` every frame). Moved to a monitor with another DPI, the window and everything in it is scaled for that one (on Linux X11 has one scale for all of them).
@@ -45,10 +45,10 @@ windows::open("Note##" + std::to_string(note->number), { 420.f, 340.f }, [note] 
     draw(*note);
 });
 ```
-A click or key in one of them shows in all, and a window is only drawn when it looks different than before. One that moves takes nothing from the others: next to five windows at rest it draws as many frames as alone. `examples/windows/` (`build/celos_windows`) has notes that open in a window each, an icon next to the clock and keys for a new one from anywhere.
+A click or key in one of them shows in all, and a window is only drawn when it looks different than before. One that moves takes nothing from the others: next to five windows at rest it draws as many frames as alone. `examples/windows/` (`build/mira_windows`) has notes that open in a window each, an icon next to the clock and keys for a new one from anywhere.
 
 ## Windows' own messages
-On Windows `platform::on_message` gets every message of the app's windows before CelosUI does, for whatever isn't here, and `platform::native_window()` is the `HWND` of the one it's for:
+On Windows `platform::on_message` gets every message of the app's windows before MiraUI does, for whatever isn't here, and `platform::native_window()` is the `HWND` of the one it's for:
 ```cpp
 platform::on_message = [](unsigned int message, uintptr_t w_param, intptr_t l_param, intptr_t& result) {
     return message == WM_DISPLAYCHANGE && look_again(); // true when it's handled

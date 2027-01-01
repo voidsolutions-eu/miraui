@@ -10,7 +10,7 @@
 // which of the app's rows a table shows and in which order. what they're sorted by and what's searched is read for a few milliseconds in
 // each frame, another thread sorts and searches it, and up to then they stay the way they are. after that only rows that come or change
 // are read and put where they belong, the others keep their order. only for table.cpp
-namespace celosia::widgets {
+namespace mira::widgets {
 	std::string_view text_of(t_table_value* value, const t_table_column& column); // what it shows, empty for a flag. good as long as the value
 
 	class t_shown_rows {

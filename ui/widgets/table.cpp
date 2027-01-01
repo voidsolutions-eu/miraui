@@ -11,8 +11,8 @@
 // rows there are and in which order (table_rows.h), how wide the columns are (table_columns.h) and at last what's drawn. where a row goes
 // comes from its number alone, so the millionth one costs as much as the first
 
-using namespace celosia;
-using namespace celosia::widgets;
+using namespace mira;
+using namespace mira::widgets;
 using accessibility::e_role;
 
 static constexpr size_t followed_most = 100000; // picked rows that are looked for when the app's went somewhere else, with more it would take too long
@@ -1207,7 +1207,7 @@ void t_table::rest() { // what it knows about a million rows is a lot of memory
     rests = true;
 }
 
-t_table_result celosia::widgets::table(const char* label, const t_table_source& source, const t_table_options& options) {
+t_table_result mira::widgets::table(const char* label, const t_table_source& source, const t_table_options& options) {
     if (core::measuring()) {
         const auto known = tables.find(core::id(label));
         core::layout(t_vec2(whole(core::room().x), height_of(source, options, row_height_of(source, options), known != tables.end() ? known->second.below() : 0.f)));
@@ -1221,4 +1221,4 @@ t_table_result celosia::widgets::table(const char* label, const t_table_source& 
     return tables[core::id(label)].build(label, source, options);
 }
 
-static const celosia::ui::t_kept kept(tables);
+static const mira::ui::t_kept kept(tables);

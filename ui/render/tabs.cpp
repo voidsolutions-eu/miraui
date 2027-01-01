@@ -1,15 +1,15 @@
 #include "../ui.h"
 
-void celosia::render::begin_tab_content() {
+void mira::render::begin_tab_content() {
 	tab_content.drawlist = core::drawlist();
 	tab_content.vtx_begin = tab_content.vtx_end = tab_content.drawlist->vertices.size();
 }
 
-void celosia::render::end_tab_content() {
+void mira::render::end_tab_content() {
 	tab_content.vtx_end = tab_content.drawlist->vertices.size();
 }
 
-int celosia::render::tabs(std::initializer_list<const char*> labels, e_tabs_layout layout) {
+int mira::render::tabs(std::initializer_list<const char*> labels, e_tabs_layout layout) {
 	if (labels.size() == 0)
 		return -1;
 	if (ui::tab_active.empty()) // nothing picked yet, the first tab starts open
@@ -30,7 +30,7 @@ int celosia::render::tabs(std::initializer_list<const char*> labels, e_tabs_layo
 				core::same_line(gap);
 		}
 
-		celosia::widgets::tab_button(label, size);
+		mira::widgets::tab_button(label, size);
 		if (ui::tab_active == label)
 			active = index;
 		index++;

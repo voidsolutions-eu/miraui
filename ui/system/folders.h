@@ -7,7 +7,7 @@
 
 // what's in folders and where the user has theirs, for the window to pick files in. a slow disk or one that's far away can take
 // a while, so it's another thread that asks for it
-namespace celosia {
+namespace mira {
 	struct t_file_entry {
 		std::string name;
 		bool folder = false, hidden = false;

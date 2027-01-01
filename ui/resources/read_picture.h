@@ -5,7 +5,7 @@
 
 // a file with a picture in it made into pixels, for resources::pictures. any thread can
 
-namespace celosia::reading {
+namespace mira::reading {
 	struct t_head {
 		int width = 0, height = 0; // of the picture the right way up, 0 when it can't be shown
 		int turned = 1;            // how it's in the file: a camera that's held sideways only notes that. exif's orientation, 1 to 8

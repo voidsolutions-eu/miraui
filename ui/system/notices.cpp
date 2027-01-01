@@ -4,7 +4,7 @@
 
 // notifications, the way the app sees them: they go by a name. the platform has somebody who shows them
 
-using namespace celosia;
+using namespace mira;
 
 using t_all = std::vector<std::shared_ptr<platform::t_shown>>;
 static t_all all;          // the last one by each name
@@ -26,7 +26,7 @@ static void take_over() {
     from_threads.clear();
 }
 
-std::shared_ptr<platform::t_shown> celosia::platform::notice_of(std::string_view name) {
+std::shared_ptr<platform::t_shown> mira::platform::notice_of(std::string_view name) {
     take_over();
     const auto it = std::find_if(all.begin(), all.end(), [name](const auto& one) { return one->name == name; });
     return it != all.end() ? *it : nullptr;
@@ -37,7 +37,7 @@ static void send(const std::shared_ptr<platform::t_shown>& shown) {
         platform::show_notice(shown);
 }
 
-void celosia::platform::notify(std::string_view name, const t_notice& notice) {
+void mira::platform::notify(std::string_view name, const t_notice& notice) {
     const auto shown = std::make_shared<t_shown>();
     shown->name = name;
     shown->notice = notice;
@@ -55,7 +55,7 @@ void celosia::platform::notify(std::string_view name, const t_notice& notice) {
     ui::call([shown] { send(shown); });
 }
 
-void celosia::platform::take_back(std::string_view name) {
+void mira::platform::take_back(std::string_view name) {
     if (!ui::its_thread)
         return ui::call([name = std::string(name)] { take_back(name); });
     if (const std::shared_ptr<t_shown> shown = notice_of(name)) {
@@ -65,7 +65,7 @@ void celosia::platform::take_back(std::string_view name) {
     }
 }
 
-int celosia::platform::answered(std::string_view name) {
+int mira::platform::answered(std::string_view name) {
     const std::shared_ptr<t_shown> shown = notice_of(name);
     const int out = shown ? shown->answer.exchange(-1) : -1;
     if (out != -1)
@@ -73,12 +73,12 @@ int celosia::platform::answered(std::string_view name) {
     return out;
 }
 
-void celosia::platform::answer(t_shown& shown, int button) {
+void mira::platform::answer(t_shown& shown, int button) {
     shown.answer = button;
     ui::wake();
 }
 
-void celosia::platform::miss(const std::shared_ptr<t_shown>& shown) {
+void mira::platform::miss(const std::shared_ptr<t_shown>& shown) {
     ui::call([shown] {
         const t_notice& notice = shown->notice;
         shown->over = true;

@@ -7,7 +7,7 @@
 #include <vector>
 
 // files an app gets from the user and gives back. their names are utf-8, like all text
-namespace celosia::dialog {
+namespace mira::dialog {
 	struct t_file_kind {
 		std::string name;    // "Pictures"
 		std::string endings; // "png jpg jpeg", everything when it's empty
@@ -31,7 +31,7 @@ namespace celosia::dialog {
 	std::vector<std::string> picked(std::string_view name); // once. nothing when it was closed without picking any
 	bool picking(std::string_view name); // it's open
 
-	inline bool own_file_window = false; // celosui's own in place of the system's, it looks like the app. it's what comes when the system has none too
+	inline bool own_file_window = false; // miraui's own in place of the system's, it looks like the app. it's what comes when the system has none too
 	inline struct t_words { // what that says, for apps in another language. drop is for widgets::takes_files()
 		const char* open_file = "Open a file", * open_files = "Open files", * open_folder = "Open a folder", * save_file = "Save a file";
 		const char* open = "Open", * save = "Save", * cancel = "Cancel", * new_folder = "New folder", * create = "Create", * back = "Back", * up = "The folder this one is in";
@@ -49,7 +49,7 @@ namespace celosia::dialog {
 		t_file_options options;
 		enum e_state { waits, answered, missing }; // missing: the system has no such window
 		std::atomic<int> state = waits;
-		std::atomic<bool> shows = false; // the system says that its window is there. when it doesn't for a while, celosui's own comes
+		std::atomic<bool> shows = false; // the system says that its window is there. when it doesn't for a while, miraui's own comes
 		std::vector<std::string> paths;  // once it's answered
 	};
 	std::shared_ptr<t_pick> pick_of(std::string_view name); // null when it isn't open
@@ -60,7 +60,7 @@ namespace celosia::dialog {
 	void each_ending(std::string_view endings, const std::function<void(std::string_view ending)>& f);
 }
 
-namespace celosia::platform {
+namespace mira::platform {
 	std::string address_of(std::string_view path); // file:///home/ada/a%20picture.png
 	std::string file_at(std::string_view address); // the path, empty when it isn't a file's
 }

@@ -4,7 +4,7 @@
 // its icon next to the clock is still there then, and a new note can be started while another program is in front. starting it again shows the
 // window of the one that runs. what's set and where the windows are is there again the next time, the notes aren't: they'd be files of their own
 
-using namespace celosia;
+using namespace mira;
 
 struct t_note {
 	int number; // its window goes by this, the title can change
@@ -102,7 +102,7 @@ static void draw_notes() {
 int main() {
 	if (platform::runs_already()) // next to the clock maybe, its window shows now
 		return 0;
-	variables::title = { "celos", "Notes" };
+	variables::title = { "mira", "Notes" };
 	platform::resizable = true;
 	platform::topmost = false;
 	style::titlebar::buttons = true;
@@ -113,5 +113,5 @@ int main() {
 	variables::keep("new note", &new_note_keys);
 	windows::keep_places();
 	ui::size = t_vec2(600.f, 420.f);
-	return ui::run("CelosUI notes", draw_notes); // shows the other windows too, until the first one is closed
+	return ui::run("MiraUI notes", draw_notes); // shows the other windows too, until the first one is closed
 }

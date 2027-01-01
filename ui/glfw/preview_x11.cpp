@@ -5,7 +5,7 @@
 // window is cut out of it
 
 #ifdef _WIN32
-void celosia_glfw::x11::show_preview(const celosia::platform::t_preview&, const t_rect&) {}
+void mira_glfw::x11::show_preview(const mira::platform::t_preview&, const t_rect&) {}
 #else
 #define GLFW_EXPOSE_NATIVE_X11
 #include <GLFW/glfw3native.h>
@@ -13,7 +13,7 @@ void celosia_glfw::x11::show_preview(const celosia::platform::t_preview&, const 
 #include <X11/Xutil.h>
 #include <X11/extensions/shape.h>
 
-using celosia::platform::t_preview;
+using mira::platform::t_preview;
 
 static Window window = None;
 static Colormap colormap = None;
@@ -31,7 +31,7 @@ static void remove(Display* display) {
 
 static void draw(Display* display, const t_preview& preview, int width, int height) { // as the window's background, the server keeps that on screen
     int corner = 0;
-    const std::vector<uint32_t> pixels = celosia::platform::preview_corners(preview, &corner);
+    const std::vector<uint32_t> pixels = mira::platform::preview_corners(preview, &corner);
     const int size = corner * 2 + 1;
     const Pixmap picture = XCreatePixmap(display, window, width, height, 32);
     const GC gc = XCreateGC(display, picture, 0, nullptr);
@@ -104,7 +104,7 @@ static void cut(Display* display, const t_preview& preview, const t_rect& hole) 
     XShapeCombineRectangles(display, window, ShapeBounding, 0, 0, left.data(), (int)left.size(), ShapeSet, Unsorted);
 }
 
-void celosia_glfw::x11::show_preview(const t_preview& preview, const t_rect& over) {
+void mira_glfw::x11::show_preview(const t_preview& preview, const t_rect& over) {
     int event, error;
     if (glfwGetPlatform() != GLFW_PLATFORM_X11 || !XShapeQueryExtension(glfwGetX11Display(), &event, &error))
         return;

@@ -6,11 +6,11 @@
 #include <optional>
 #include <utility>
 
-// celosui's own window to pick files in, for where the system has none: a small window manager on linux mostly comes without a
+// miraui's own window to pick files in, for where the system has none: a small window manager on linux mostly comes without a
 // portal. folders are read by another thread, a slow one only takes longer itself. the keyboard stays in the box that's typed
 // into, which leaves up and down to the list
 
-using namespace celosia;
+using namespace mira;
 using dialog::t_pick;
 using dialog::words;
 namespace fs = std::filesystem;
@@ -713,9 +713,9 @@ void t_browser::draw() {
     window::end();
 }
 
-namespace celosia::dialog { void show_own(const std::shared_ptr<t_pick>& pick); }
+namespace mira::dialog { void show_own(const std::shared_ptr<t_pick>& pick); }
 
-void celosia::dialog::show_own(const std::shared_ptr<t_pick>& pick) {
+void mira::dialog::show_own(const std::shared_ptr<t_pick>& pick) {
     const auto browser = std::make_shared<t_browser>(pick);
     windows::open(title_of(*pick) + "##" + pick->name, { 720.f, 490.f }, [browser] { browser->draw(); }, { .resizable = true, .min_size = { 380.f, 280.f } });
 }

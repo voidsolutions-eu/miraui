@@ -1,9 +1,9 @@
 #include <ui/ui.h>
 
-// CelosUI with a look of its own, nothing in CelosUI is changed for it: a theme in a file (amber.theme) with shaders to try, a button
+// MiraUI with a look of its own, nothing in MiraUI is changed for it: a theme in a file (amber.theme) with shaders to try, a button
 // that's different in one place, a toggle drawn by the app and widgets that are disabled
 
-using namespace celosia;
+using namespace mira;
 
 static void draw_toggle(const widgets::t_item& item) { // a lever in a box, where it is and how far it's on is worked out already
 	const style::t_tone accent = style::tones::accent, text = style::tones::text;
@@ -52,9 +52,9 @@ static void draw_window() {
 
 int main(int argc, char** argv) {
 	variables::title = { "cus", "tom" };
-	style::themes::watch(argc > 1 ? argv[1] : CUSTOM_THEME); // sets it, and again when it's saved. celos_custom <file> shows another one
+	style::themes::watch(argc > 1 ? argv[1] : CUSTOM_THEME); // sets it, and again when it's saved. mira_custom <file> shows another one
 	style::drawing::toggle = draw_toggle;
 	platform::resizable = true;
 	platform::min_size = t_vec2(600.f, 420.f);
-	return ui::run("CelosUI with a look of its own", draw_window);
+	return ui::run("MiraUI with a look of its own", draw_window);
 }

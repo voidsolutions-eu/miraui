@@ -7,7 +7,7 @@
 // something, ends something or is just a * is only known once the ones after it were seen. then the pieces go into the text one
 // after the other
 
-using namespace celosia::markdown;
+using namespace mira::markdown;
 
 namespace {
     constexpr auto kinds = [] {
@@ -173,7 +173,7 @@ namespace {
             if (c < 0x80)
                 same += c >= 'A' && c <= 'Z' ? (char)(c | 32) : (char)c;
             else {
-                write_character(same, celosia::small_letter(c));
+                write_character(same, mira::small_letter(c));
                 while (i + 1 < label.size() && ((unsigned char)label[i + 1] & 0xC0) == 0x80)
                     i++;
             }
@@ -809,7 +809,7 @@ namespace {
     };
 }
 
-void celosia::markdown::read_text(t_document& to, std::string_view raw, bool growing) {
+void mira::markdown::read_text(t_document& to, std::string_view raw, bool growing) {
     static thread_local t_pieces pieces;
     pieces.all.clear();
     pieces.marks.clear();
@@ -820,7 +820,7 @@ void celosia::markdown::read_text(t_document& to, std::string_view raw, bool gro
     text.write();
 }
 
-int celosia::markdown::read_definition(std::string_view raw, t_document::t_definition* definition) {
+int mira::markdown::read_definition(std::string_view raw, t_document::t_definition* definition) {
     std::string_view label, address, title;
     size_t at = label_at(raw, 0, &label);
     if (at >= raw.size() || raw[at] != ':')
@@ -850,11 +850,11 @@ int celosia::markdown::read_definition(std::string_view raw, t_document::t_defin
     return (int)end;
 }
 
-void celosia::markdown::read_word(std::string_view raw, std::string* to) {
+void mira::markdown::read_word(std::string_view raw, std::string* to) {
     add_plain(to, raw.substr(0, std::min<size_t>(raw.find_first_of(" \t"), raw.size())));
 }
 
-int celosia::markdown::tag_length(std::string_view raw) {
+int mira::markdown::tag_length(std::string_view raw) {
     size_t i = 1;
     const bool closes = i < raw.size() && raw[i] == '/';
     i += closes;

@@ -8,7 +8,7 @@
 // ibus, so that's all there is. they're asked about every key while text is typed, and glfw gets the ones they have no use for
 // once the answer is there
 
-namespace celosia_glfw::ibus {
+namespace mira_glfw::ibus {
 	bool runs();                                       // one does, and it can be reached
 	bool ask(GLFWwindow* window, const XEvent& event); // about a key that went down or up. false when it's glfw's right away
 	bool waits();                                      // for an answer

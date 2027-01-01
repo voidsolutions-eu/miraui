@@ -7,7 +7,7 @@
 // swing. everything but the drawing and the mouse has it where it ends up from the start: the room it takes, how far its surface scrolls,
 // where the keyboard goes. a place is counted from where what's around it begins: a flow, a grid, a list or another one that glides
 
-using namespace celosia;
+using namespace mira;
 using layout::let_go;
 
 namespace {
@@ -252,7 +252,7 @@ static void fill_one(t_id id, const layout::t_cell& fill) {
     core::pop_id();
 }
 
-void celosia::layout::glide_cell(const char* label, const t_cell& fill, const t_glide_options& options) { fill_one(core::lasting_id(label, options.anywhere), fill); }
-void celosia::layout::glide_cell(int number, const t_cell& fill, const t_glide_options& options) { fill_one(core::lasting_id(number, options.anywhere), fill); }
+void mira::layout::glide_cell(const char* label, const t_cell& fill, const t_glide_options& options) { fill_one(core::lasting_id(label, options.anywhere), fill); }
+void mira::layout::glide_cell(int number, const t_cell& fill, const t_glide_options& options) { fill_one(core::lasting_id(number, options.anywhere), fill); }
 
 static const ui::t_kept kept(all, last, groups, last_groups, by_id, indexed, frame, next, let_go);

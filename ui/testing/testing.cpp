@@ -10,7 +10,7 @@
 // what's on screen is known from what the ui tells screen readers (accessibility.h), so a widget that can be read can be
 // tested. the mouse and the keyboard go through input::add_*() like the real ones
 
-using namespace celosia;
+using namespace mira;
 using accessibility::e_action;
 using accessibility::e_role;
 using accessibility::t_node;
@@ -51,7 +51,7 @@ static void never_wait() { // a debug build of visual c++ opens a window when it
 #endif
 }
 
-bool celosia::testing::start(t_vec2 size) {
+bool mira::testing::start(t_vec2 size) {
     never_wait();
     initialize::context();
     ui::size = first_size = size;
@@ -70,14 +70,14 @@ bool celosia::testing::start(t_vec2 size) {
     return true;
 }
 
-int celosia::testing::finish() {
+int mira::testing::finish() {
     printf("%d broken\n", count_broken);
     platform::destroy();
     initialize::destroy();
     return count_broken ? 1 : 0;
 }
 
-bool celosia::testing::check(bool ok, const char* what, at where) {
+bool mira::testing::check(bool ok, const char* what, at where) {
     if (!ok)
         return fail(what, where);
     if (!on_broken)
@@ -85,7 +85,7 @@ bool celosia::testing::check(bool ok, const char* what, at where) {
     return true;
 }
 
-int celosia::testing::broken() { return count_broken; }
+int mira::testing::broken() { return count_broken; }
 
 testing::t_app::t_app(void (*window)()) : draw(window), size(first_size) {
     use([] { input::add_focus(true); });

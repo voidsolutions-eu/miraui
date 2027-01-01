@@ -6,10 +6,10 @@
 #include "shaders/soften_dxbc.h"
 #include <algorithm>
 
-// d3d11 side of celosia::effects: every effect is a pixel shader that the draw list callback swaps in, everything else stays as
+// d3d11 side of mira::effects: every effect is a pixel shader that the draw list callback swaps in, everything else stays as
 // the renderer set it (except for those reading the backdrop, which don't blend)
 
-static std::vector<celosia::t_loading<ID3D11PixelShader*>> shaders; // by t_shader::index, made while the app starts. some drivers take long for one they don't know yet
+static std::vector<mira::t_loading<ID3D11PixelShader*>> shaders; // by t_shader::index, made while the app starts. some drivers take long for one they don't know yet
 static ID3D11Buffer* constant_buffer = nullptr;
 static ID3D11Buffer* batch_buffer = nullptr;       // for the effects drawn along with everything else, see effects::batch
 static ID3D11VertexShader* cover = nullptr;
@@ -34,28 +34,28 @@ static ID3D11ShaderResourceView* before_view = nullptr;
 
 static void destroy_backdrop() {
     for (t_level& level : levels) {
-        celosia_win32::release(level.view);
-        celosia_win32::release(level.target);
+        mira_win32::release(level.view);
+        mira_win32::release(level.target);
     }
     levels.clear();
-    celosia::core::changes::lost.clear(); // everything that was in it
-    celosia_win32::release(backdrop_view);
-    celosia_win32::release(backdrop);
+    mira::core::changes::lost.clear(); // everything that was in it
+    mira_win32::release(backdrop_view);
+    mira_win32::release(backdrop);
 }
 
-void celosia_win32::effect_renderer::destroy_window() {
+void mira_win32::effect_renderer::destroy_window() {
     destroy_backdrop();
-    celosia::platform::free_kept_frame();
+    mira::platform::free_kept_frame();
 }
 
 static ID3D11PixelShader* make_shader(const void* code, size_t size) {
     ID3D11PixelShader* made = nullptr;
-    celosia_win32::d3d::device->CreatePixelShader(code, size, nullptr, &made);
+    mira_win32::d3d::device->CreatePixelShader(code, size, nullptr, &made);
     return made;
 }
 
-bool celosia_win32::effect_renderer::create() {
-    for (const celosia::effects::t_shader* shader : celosia::effects::all())
+bool mira_win32::effect_renderer::create() {
+    for (const mira::effects::t_shader* shader : mira::effects::all())
         shaders.emplace_back([shader] { return make_shader(shader->code, shader->size); });
     if (FAILED(d3d::device->CreateVertexShader(cover_dxbc, sizeof(cover_dxbc), nullptr, &cover)) ||
         FAILED(d3d::device->CreatePixelShader(halve_dxbc, sizeof(halve_dxbc), nullptr, &halve)) ||
@@ -63,12 +63,12 @@ bool celosia_win32::effect_renderer::create() {
         FAILED(d3d::device->CreatePixelShader(clear_dxbc, sizeof(clear_dxbc), nullptr, &nothing)))
         return false;
 
-    constant_buffer = renderer::create_constants(celosia::effects::t_fill::max_floats * sizeof(float));
-    batch_buffer = renderer::create_constants(celosia::effects::max_batched * sizeof(celosia::effects::t_batched));
+    constant_buffer = renderer::create_constants(mira::effects::t_fill::max_floats * sizeof(float));
+    batch_buffer = renderer::create_constants(mira::effects::max_batched * sizeof(mira::effects::t_batched));
     return constant_buffer && batch_buffer;
 }
 
-void celosia_win32::effect_renderer::update_backdrop() { // without it the blur draws a plain panel, see backdrop_texture()
+void mira_win32::effect_renderer::update_backdrop() { // without it the blur draws a plain panel, see backdrop_texture()
     if (!d3d::canvas || !backdrop_wanted)
         return;
     D3D11_TEXTURE2D_DESC desc;
@@ -81,7 +81,7 @@ void celosia_win32::effect_renderer::update_backdrop() { // without it the blur 
         destroy_backdrop();
     }
 
-    desc.MipLevels = (UINT)celosia::effects::backdrop_levels((int)desc.Width, (int)desc.Height);
+    desc.MipLevels = (UINT)mira::effects::backdrop_levels((int)desc.Width, (int)desc.Height);
     desc.ArraySize = 1;
     desc.Usage = D3D11_USAGE_DEFAULT;
     desc.BindFlags = D3D11_BIND_SHADER_RESOURCE | D3D11_BIND_RENDER_TARGET;
@@ -114,10 +114,10 @@ void celosia_win32::effect_renderer::update_backdrop() { // without it the blur 
     }
 }
 
-void celosia_win32::effect_renderer::destroy() {
-    for (celosia::t_loading<ID3D11PixelShader*>& shader : shaders)
+void mira_win32::effect_renderer::destroy() {
+    for (mira::t_loading<ID3D11PixelShader*>& shader : shaders)
         shader.stop(); // no thread should begin with another one while the first ones are waited for
-    for (celosia::t_loading<ID3D11PixelShader*>& shader : shaders)
+    for (mira::t_loading<ID3D11PixelShader*>& shader : shaders)
         if (shader.get()) shader.get()->Release();
     shaders.clear();
     release(constant_buffer);
@@ -130,8 +130,8 @@ void celosia_win32::effect_renderer::destroy() {
         memories->destroy();
 }
 
-void celosia_win32::effect_renderer::upload_batch() {
-    using celosia::effects::batch;
+void mira_win32::effect_renderer::upload_batch() {
+    using mira::effects::batch;
     if (void* const to = batch.empty() ? nullptr : renderer::begin_writing(batch_buffer)) {
         memcpy(to, batch.data(), batch.size() * sizeof(batch[0]));
         d3d::device_context->Unmap(batch_buffer, 0);
@@ -141,9 +141,9 @@ void celosia_win32::effect_renderer::upload_batch() {
 
 static D3D11_RECT to_d3d(const t_rect& rect) { return { (LONG)rect.min.x, (LONG)rect.min.y, (LONG)rect.max.x, (LONG)rect.max.y }; }
 
-static void cover_parts(const celosia::core::changes::t_region& parts, t_vec2 size, ID3D11PixelShader* shader) { // of a target that big. cover.hlsl is set
-    ID3D11DeviceContext* context = celosia_win32::d3d::device_context;
-    celosia_win32::renderer::set_viewport(size);
+static void cover_parts(const mira::core::changes::t_region& parts, t_vec2 size, ID3D11PixelShader* shader) { // of a target that big. cover.hlsl is set
+    ID3D11DeviceContext* context = mira_win32::d3d::device_context;
+    mira_win32::renderer::set_viewport(size);
     context->PSSetShader(shader, nullptr, 0);
     for (int i = 0; i < parts.count; i++) {
         const D3D11_RECT part = to_d3d(parts.rects[i]);
@@ -152,62 +152,62 @@ static void cover_parts(const celosia::core::changes::t_region& parts, t_vec2 si
     }
 }
 
-void celosia_win32::effect_renderer::clear(const celosia::core::changes::t_region& parts) {
+void mira_win32::effect_renderer::clear(const mira::core::changes::t_region& parts) {
     renderer::cover_begins();
     d3d::device_context->VSSetShader(cover, nullptr, 0);
     cover_parts(parts, parts.bounds().max, nothing);
 }
 
-static void copy_frame(const celosia::core::drawing::t_copy& copy) { // what's been drawn so far, for the blur to read
+static void copy_frame(const mira::core::drawing::t_copy& copy) { // what's been drawn so far, for the blur to read
     for (int i = 0; i < copy.parts.count; i++) {
         const D3D11_RECT part = to_d3d(copy.parts.rects[i]);
         const D3D11_BOX box = { (UINT)part.left, (UINT)part.top, 0, (UINT)part.right, (UINT)part.bottom, 1 };
-        celosia_win32::d3d::device_context->CopySubresourceRegion(backdrop, 0, box.left, box.top, 0, celosia_win32::d3d::canvas, 0, &box);
+        mira_win32::d3d::device_context->CopySubresourceRegion(backdrop, 0, box.left, box.top, 0, mira_win32::d3d::canvas, 0, &box);
     }
-    celosia::platform::frame_stats.copied_pixels += (int)copy.parts.pixels();
+    mira::platform::frame_stats.copied_pixels += (int)copy.parts.pixels();
 }
 
-static void upload_constants(const celosia::effects::t_command& effect, int first) {
-    ID3D11DeviceContext* context = celosia_win32::d3d::device_context;
-    if (void* const to = celosia_win32::renderer::begin_writing(constant_buffer)) {
-        memcpy(to, &celosia::effects::constants[first], effect.floats * sizeof(float));
+static void upload_constants(const mira::effects::t_command& effect, int first) {
+    ID3D11DeviceContext* context = mira_win32::d3d::device_context;
+    if (void* const to = mira_win32::renderer::begin_writing(constant_buffer)) {
+        memcpy(to, &mira::effects::constants[first], effect.floats * sizeof(float));
         context->Unmap(constant_buffer, 0);
     }
     context->PSSetConstantBuffers(0, 1, &constant_buffer);
 }
-static void upload_constants(const celosia::effects::t_command& effect) { upload_constants(effect, effect.first); }
+static void upload_constants(const mira::effects::t_command& effect) { upload_constants(effect, effect.first); }
 
-static void blur_backdrop(const celosia::core::drawing::t_copy& copy) { // after it, into the smaller levels
-    celosia::core::drawing::t_pass passes[4];
-    const int count = levels.empty() ? 0 : celosia::core::drawing::passes(copy, levels[0].width, levels[0].height, passes);
+static void blur_backdrop(const mira::core::drawing::t_copy& copy) { // after it, into the smaller levels
+    mira::core::drawing::t_pass passes[4];
+    const int count = levels.empty() ? 0 : mira::core::drawing::passes(copy, levels[0].width, levels[0].height, passes);
     if (count == 0)
         return;
-    ID3D11DeviceContext* context = celosia_win32::d3d::device_context;
-    celosia_win32::renderer::cover_begins();
+    ID3D11DeviceContext* context = mira_win32::d3d::device_context;
+    mira_win32::renderer::cover_begins();
     context->VSSetShader(cover, nullptr, 0);
-    upload_constants(celosia::effects::commands[copy.soften]);
+    upload_constants(mira::effects::commands[copy.soften]);
     for (int i = 0; i < count; i++) {
-        const celosia::core::drawing::t_pass& pass = passes[i];
+        const mira::core::drawing::t_pass& pass = passes[i];
         const t_level& level = levels[pass.level];
-        ID3D11ShaderResourceView* none[1 + celosia::effects::max_textures] = {};
+        ID3D11ShaderResourceView* none[1 + mira::effects::max_textures] = {};
         context->PSSetShaderResources(0, (UINT)std::size(none), none); // one may still be the level that's drawn into now
         context->OMSetRenderTargets(1, &level.target, nullptr);
         context->PSSetShaderResources(0, 1, &levels[pass.level - 1].view);
         cover_parts(pass.parts, t_vec2((float)level.width, (float)level.height), pass.soften ? soften : halve);
     }
 
-    celosia_win32::renderer::vertices_begin();
+    mira_win32::renderer::vertices_begin();
 }
 
-static ID3D11PixelShader* get(const celosia::effects::t_shader& shader) { // null when it couldn't be made, it doesn't show then
+static ID3D11PixelShader* get(const mira::effects::t_shader& shader) { // null when it couldn't be made, it doesn't show then
     ID3D11PixelShader* const out = shaders[shader.index].get();
     if (!out)
-        celosia_win32::d3d::look_for_loss();
+        mira_win32::d3d::look_for_loss();
     return out;
 }
 
-void celosia_win32::effect_renderer::draw_steps(int command) {
-    using namespace celosia::effects;
+void mira_win32::effect_renderer::draw_steps(int command) {
+    using namespace mira::effects;
     renderer::cover_begins();
     d3d::device_context->VSSetShader(cover, nullptr, 0);
     for (const t_step& step : steps) {
@@ -219,30 +219,30 @@ void celosia_win32::effect_renderer::draw_steps(int command) {
     }
 }
 
-static void bind(const celosia::effects::t_command& effect, int index) {
-    ID3D11DeviceContext* context = celosia_win32::d3d::device_context;
-    if (effect.shader->uses & celosia::effects::uses_backdrop) {
+static void bind(const mira::effects::t_command& effect, int index) {
+    ID3D11DeviceContext* context = mira_win32::d3d::device_context;
+    if (effect.shader->uses & mira::effects::uses_backdrop) {
         if (effect.copy >= 0) {
-            const celosia::core::drawing::t_copy& copy = celosia::core::drawing::copies[effect.copy];
+            const mira::core::drawing::t_copy& copy = mira::core::drawing::copies[effect.copy];
             copy_frame(copy);
             blur_backdrop(copy);
         }
-        if (effect.memory && std::any_of(celosia::effects::steps.begin(), celosia::effects::steps.end(), [index](const celosia::effects::t_step& step) { return step.command == index; })) {
-            celosia_win32::effect_renderer::draw_steps(index);
-            celosia_win32::renderer::vertices_begin();
+        if (effect.memory && std::any_of(mira::effects::steps.begin(), mira::effects::steps.end(), [index](const mira::effects::t_step& step) { return step.command == index; })) {
+            mira_win32::effect_renderer::draw_steps(index);
+            mira_win32::renderer::vertices_begin();
         }
-        celosia_win32::renderer::blend(false); // the blur works out the final pixel itself, see blur.hlsl
+        mira_win32::renderer::blend(false); // the blur works out the final pixel itself, see blur.hlsl
     }
-    ID3D11ShaderResourceView* textures[celosia::effects::max_textures] = {};
-    for (int i = 0; i < celosia::effects::max_textures; i++)
+    ID3D11ShaderResourceView* textures[mira::effects::max_textures] = {};
+    for (int i = 0; i < mira::effects::max_textures; i++)
         if (effect.textures[i])
             textures[i] = *(ID3D11ShaderResourceView**)effect.textures[i];
-    context->PSSetShaderResources(1, celosia::effects::max_textures, textures);
+    context->PSSetShaderResources(1, mira::effects::max_textures, textures);
     upload_constants(effect);
     context->PSSetShader(get(*effect.shader), nullptr, 0);
 }
 
-bool celosia::platform::replace_shader(const effects::t_shader& shader, const void* code, size_t size) {
+bool mira::platform::replace_shader(const effects::t_shader& shader, const void* code, size_t size) {
     ID3D11PixelShader* const made = (size_t)shader.index < shaders.size() ? make_shader(code, size) : nullptr;
     if (!made)
         return false;
@@ -253,26 +253,26 @@ bool celosia::platform::replace_shader(const effects::t_shader& shader, const vo
     return true;
 }
 
-void celosia::platform::draw_effect(const t_drawlist*, const t_draw* command) {
+void mira::platform::draw_effect(const t_drawlist*, const t_draw* command) {
     const int index = (int)(intptr_t)command->data;
     bind(effects::commands[index], index);
 }
 
-t_texture celosia::platform::backdrop_texture() {
+t_texture mira::platform::backdrop_texture() {
     if (!backdrop_wanted) {
         backdrop_wanted = true;
-        celosia_win32::effect_renderer::update_backdrop();
+        mira_win32::effect_renderer::update_backdrop();
     }
     return backdrop_view ? &backdrop_view : nullptr;
 }
 
-void celosia::platform::free_kept_frame() {
-    celosia_win32::release(before_view);
-    celosia_win32::release(before);
+void mira::platform::free_kept_frame() {
+    mira_win32::release(before_view);
+    mira_win32::release(before);
 }
 
-bool celosia::platform::keep_frame() {
-    using namespace celosia_win32;
+bool mira::platform::keep_frame() {
+    using namespace mira_win32;
     free_kept_frame();
     if (!d3d::canvas || d3d::blank || device_lost)
         return false;
@@ -287,6 +287,6 @@ bool celosia::platform::keep_frame() {
     return true;
 }
 
-t_texture celosia::platform::kept_frame() { return before_view ? &before_view : nullptr; }
+t_texture mira::platform::kept_frame() { return before_view ? &before_view : nullptr; }
 
-static const celosia::ui::t_kept kept(celosia::ui::of_window, backdrop, backdrop_view, backdrop_wanted, levels, before, before_view);
+static const mira::ui::t_kept kept(mira::ui::of_window, backdrop, backdrop_view, backdrop_wanted, levels, before, before_view);

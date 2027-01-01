@@ -5,7 +5,7 @@
 #include <filesystem>
 #include <fstream>
 
-using namespace celosia;
+using namespace mira;
 using testing::check;
 
 int main() {
@@ -41,7 +41,7 @@ int main() {
 	app.wait(4.0);
 	check(app.has("Send") && !app.has("Allow"), "it stops when it's told to");
 
-	const std::filesystem::path folder = std::filesystem::temp_directory_path() / "celosui_chat_files";
+	const std::filesystem::path folder = std::filesystem::temp_directory_path() / "miraui_chat_files";
 	std::filesystem::create_directories(folder);
 	const std::string cat = utf8_of(folder / "cat.png"), notes = utf8_of(folder / "notes.txt"), song = utf8_of(folder / "song.mp3");
 	resources::images::save(cat, std::vector<unsigned char>(60 * 40 * 4, 200), 60, 40);

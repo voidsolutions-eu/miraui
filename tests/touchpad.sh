@@ -1,7 +1,7 @@
 #!/bin/sh
 # touchpad.sh <program>: runs it on an x server of its own, with a touchpad that the program moves over a socket and a screen that
 # nobody sees. ends with 77 where there's none (debian's xserver-xorg-core and xserver-xorg-video-dummy)
-folder=$(mktemp -d "${TMPDIR:-/tmp}/celosui_XXXXXX")
+folder=$(mktemp -d "${TMPDIR:-/tmp}/miraui_XXXXXX")
 cat > "$folder/xorg.conf" <<END
 Section "ServerFlags"
     Option "AutoAddDevices" "false"

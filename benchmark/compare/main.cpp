@@ -3,12 +3,12 @@
 #include <chrono>
 
 // the same windows here and in dear imgui, each of them in what it looks like by default. only what the processor does for a frame is
-// timed, up to its triangles, while the mouse moves over it. built with -DCELOSUI_COMPARE=ON
+// timed, up to its triangles, while the mouse moves over it. built with -DMIRAUI_COMPARE=ON
 
 double imgui_frame(int window, float x, float y); // dear_imgui.cpp. how many seconds one took, like our_frame()
 const char* imgui_version();
 
-using namespace celosia;
+using namespace mira;
 
 static bool on[10];
 static float value[10];
@@ -69,7 +69,7 @@ int main() {
 	if (!platform::create_offscreen(t_vec2(800.f, 1200.f)))
 		return 1;
 	initialize::fonts();
-	printf("%-20s %14s %25s\n", "", "CelosUI", (std::string("Dear ImGui ") + imgui_version()).c_str());
+	printf("%-20s %14s %25s\n", "", "MiraUI", (std::string("Dear ImGui ") + imgui_version()).c_str());
 	for (const int window : { 0, 1 }) {
 		const int at_once = window == 0 ? 500 : 20;
 		std::vector<double> times[2];

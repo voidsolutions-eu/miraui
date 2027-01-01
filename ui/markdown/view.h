@@ -7,7 +7,7 @@
 // a document as it shows: drawn, used with the mouse and the keyboard, selected, copied and read out loud. that's the same for
 // widgets::markdown(), code() and diff(), they only fill it in differently
 
-namespace celosia::markdown {
+namespace mira::markdown {
 	struct t_about { // a block of code, all of it is the caller's
 		const std::vector<code::t_part>* parts = nullptr; // what its words are, for their colors
 		const std::vector<code::t_span>* marks = nullptr; // words in it that stand out

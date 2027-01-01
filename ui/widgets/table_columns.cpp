@@ -3,8 +3,8 @@
 #include "table_columns.h"
 #include <algorithm>
 
-using namespace celosia;
-using namespace celosia::widgets;
+using namespace mira;
+using namespace mira::widgets;
 
 static std::string_view written_name(const t_table_column& column) {
     const std::string_view name = column.name;

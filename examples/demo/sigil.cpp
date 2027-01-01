@@ -2,7 +2,7 @@
 
 #include <algorithm>
 
-using namespace celosia;
+using namespace mira;
 using demo::t_sigil;
 
 namespace {

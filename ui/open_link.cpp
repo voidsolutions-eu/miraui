@@ -20,7 +20,7 @@ extern char** environ;
 
 // what other programs are for: links, files and where they are
 
-using namespace celosia;
+using namespace mira;
 
 #ifdef _WIN32
 template<class F> static void in_the_background(F f) { // it can take a while, and no frame waits for it
@@ -49,7 +49,7 @@ static bool manager_shows(const std::filesystem::path& path) {
     return true;
 }
 #else
-using namespace celosia_glfw::dbus;
+using namespace mira_glfw::dbus;
 
 static bool start(std::string what) {
     char program[] = "xdg-open";
@@ -86,10 +86,10 @@ static void take(t_message& message) {
 }
 
 static bool manager_shows(const std::filesystem::path& path) {
-    t_connection* const desktop = celosia_glfw::desktop::connection();
+    t_connection* const desktop = mira_glfw::desktop::connection();
     if (!desktop)
         return start(utf8_of(path.parent_path()));
-    celosia_glfw::desktop::hear(take);
+    mira_glfw::desktop::hear(take);
     t_writer values;
     const t_writer::t_array all = values.begin_array(4);
     values.text(platform::address_of(utf8_of(path)));
@@ -128,7 +128,7 @@ static std::string to_open(std::string_view address) {
     return out;
 }
 
-bool celosia::platform::open_link(std::string_view address) {
+bool mira::platform::open_link(std::string_view address) {
     const std::string link = to_open(address);
     if (link.empty())
         return false;
@@ -142,7 +142,7 @@ static std::filesystem::path there(std::string_view path) { // all of it, so tha
     return std::filesystem::exists(out, error) ? out.make_preferred() : std::filesystem::path();
 }
 
-bool celosia::platform::open_path(std::string_view path) {
+bool mira::platform::open_path(std::string_view path) {
     const std::filesystem::path file = there(path);
     if (file.empty())
         return false;
@@ -150,7 +150,7 @@ bool celosia::platform::open_path(std::string_view path) {
     return !native_window() || start(file.native());
 }
 
-bool celosia::platform::show_in_folder(std::string_view path) {
+bool mira::platform::show_in_folder(std::string_view path) {
     std::filesystem::path file = there(path);
     if (file.empty())
         return false;

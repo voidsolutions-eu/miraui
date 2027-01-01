@@ -46,7 +46,7 @@ public:
     }
     bool throws_out = false; // before it ends. or else what's in it goes with it
 
-    static celosia::t_rect place() { return celosia::t_rect(at + 3.f, at + 3.f, at + 3.f + side, at + 3.f + side); } // of the icon on the screen
+    static mira::t_rect place() { return mira::t_rect(at + 3.f, at + 3.f, at + 3.f + side, at + 3.f + side); } // of the icon on the screen
     unsigned long middle() { // of the icon, its color with the alpha in front. it isn't what's on the screen where that's put together from all windows
         const t_own_display own;
         XImage* const image = icon ? XGetImage(own.display, icon, side / 2, side / 2, 1, 1, AllPlanes, ZPixmap) : nullptr;

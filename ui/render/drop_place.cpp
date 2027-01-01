@@ -2,7 +2,7 @@
 
 // where something that's dragged can go, shown over the widgets that take it. see widgets::takes_files() and widgets::takes()
 
-void celosia::render::drop_place(t_id id, const t_rect& rect, const char* text, bool fits, bool over) {
+void mira::render::drop_place(t_id id, const t_rect& rect, const char* text, bool fits, bool over) {
 	const t_id key = animations::key("drop_place", id);
 	if (!fits && animations::get(key) == 0.f)
 		return;
@@ -25,7 +25,7 @@ void celosia::render::drop_place(t_id id, const t_rect& rect, const char* text, 
 	core::end_surface();
 }
 
-void celosia::render::drop_outline(t_id id, const t_rect& rect) { // of that place once more, over what's dragged and hides it
+void mira::render::drop_outline(t_id id, const t_rect& rect) { // of that place once more, over what's dragged and hides it
 	const float there = animations::get(animations::key("dropped_here", id));
 	if (there == 0.f)
 		return;
@@ -36,7 +36,7 @@ void celosia::render::drop_outline(t_id id, const t_rect& rect) { // of that pla
 	core::end_surface();
 }
 
-void celosia::render::drop_line(t_id id, const t_rect& where, bool upright, bool shows) { // between two widgets, what's dropped goes there
+void mira::render::drop_line(t_id id, const t_rect& where, bool upright, bool shows) { // between two widgets, what's dropped goes there
 	const t_id key = animations::key("drop_line", id);
 	if (!shows && animations::get(key) == 0.f)
 		return;

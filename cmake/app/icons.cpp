@@ -5,11 +5,11 @@
 #include <string>
 #include <ui/system/paths.h>
 
-// celosui_app() runs this while an app is built: its icon in every size the system wants, each made out of the whole picture. what windows
+// miraui_app() runs this while an app is built: its icon in every size the system wants, each made out of the whole picture. what windows
 // and linux make of a large one by themselves is blurry
-//   celosui_icons <icon.png> <app.ico or a folder> <size>...
+//   miraui_icons <icon.png> <app.ico or a folder> <size>...
 
-using namespace celosia;
+using namespace mira;
 
 static void add(std::vector<unsigned char>& out, unsigned int number, int bytes) { // the lowest first
     for (int i = 0; i < bytes; i++)
@@ -70,7 +70,7 @@ static bool write(const std::filesystem::path& path, const std::vector<unsigned 
 int main(int argc, char** argv) {
     std::string png;
     if (argc < 4 || !read_file(argv[1], &png)) {
-        fprintf(stderr, "celosui_icons <icon.png> <app.ico or a folder> <size>...\n");
+        fprintf(stderr, "miraui_icons <icon.png> <app.ico or a folder> <size>...\n");
         return 1;
     }
     const platform::t_icon icon((const unsigned char*)png.data(), (int)png.size());

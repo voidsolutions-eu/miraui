@@ -4,12 +4,12 @@
 // below) that lists the items, at most max_items rows of them before it scrolls
 
 static float popup_height(int items, float padding) { // of a popup that shows that many items, padding above and below them
-    const float spacing = celosia::style::general::spacing.y;
-    return (celosia::core::font_size() + spacing) * items - spacing + padding * 2.f;
+    const float spacing = mira::style::general::spacing.y;
+    return (mira::core::font_size() + spacing) * items - spacing + padding * 2.f;
 }
 
 static bool selectable(const char* label, bool selected) { // an item in the popup, as wide as it, highlighted when picked or hovered
-    using namespace celosia;
+    using namespace mira;
     const t_vec2 spacing = style::general::spacing;
     const core::t_label name = core::label(label);
     const t_id id = name.id;
@@ -35,19 +35,19 @@ static bool selectable(const char* label, bool selected) { // an item in the pop
     t_color text = look.text;
     if ((selected && !hovered) || pressed || held) { // on the accent, the theme's text stays unless dark or white is easier to read
         const t_color fill = lerp(style::themes::active.popup.tint.get(), col.value, col.value.w); // as it looks when it's see-through
-        const t_color on_accent = celosia::style::themes::text_on(fill);
-        if (celosia::style::themes::contrast(on_accent, fill) > celosia::style::themes::contrast(text, fill)) text = on_accent;
+        const t_color on_accent = mira::style::themes::text_on(fill);
+        if (mira::style::themes::contrast(on_accent, fill) > mira::style::themes::contrast(text, fill)) text = on_accent;
     }
-    text = t_color(celosia::animations::set(celosia::animations::key("selectable_text", id), t_vec4(text), celosia::style::themes::active.color_speed)); // eases along with the box
-    celosia::widgets::render_frame_animated(id, bb.min, bb.max, col);
-    celosia::render::text::draw_aligned(core::drawlist(), text_min, text_max, t_vec2(0.f, 0.f), text, label, name.end, &name.size, &bb);
+    text = t_color(mira::animations::set(mira::animations::key("selectable_text", id), t_vec4(text), mira::style::themes::active.color_speed)); // eases along with the box
+    mira::widgets::render_frame_animated(id, bb.min, bb.max, col);
+    mira::render::text::draw_aligned(core::drawlist(), text_min, text_max, t_vec2(0.f, 0.f), text, label, name.end, &name.size, &bb);
 
     if (pressed && core::popup_level() > 0)
         popup::close_current();
     return pressed;
 }
 
-bool celosia::widgets::combo(const char* label, int* current, const char* const items[], int count, int max_items) {
+bool mira::widgets::combo(const char* label, int* current, const char* const items[], int count, int max_items) {
     const t_vec2 padding = style::frame::size_padding, inner = style::general::inner_spacing;
     const float rounding = (float)style::general::rounding;
     const core::t_label name = core::label(label);

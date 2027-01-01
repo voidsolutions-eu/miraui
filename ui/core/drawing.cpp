@@ -7,11 +7,11 @@
 // that part that has to be copied and blurred again. the image has the finished glass there by now, so all that's under it is drawn
 // again as well
 
-using celosia::core::changes::t_region;
-using celosia::core::drawing::t_sight;
-using celosia::core::drawing::t_copy;
-using celosia::core::drawing::region;
-namespace effects = celosia::effects;
+using mira::core::changes::t_region;
+using mira::core::drawing::t_sight;
+using mira::core::drawing::t_copy;
+using mira::core::drawing::region;
+namespace effects = mira::effects;
 
 static t_rect drawn_area(const t_draw_data* data, const t_drawlist* list, const t_draw& command) { // what a draw covers, in framebuffer pixels
     t_rect area(FLT_MAX, FLT_MAX, -FLT_MAX, -FLT_MAX);
@@ -46,7 +46,7 @@ t_rect t_sight::looks_at(const t_rect& part) const {
 
 t_rect t_sight::seen_from(const t_rect& part) const { return widened(part, reach, area); }
 
-t_sight celosia::core::drawing::sight(const t_draw_data* data, const t_drawlist* list, int callback) {
+t_sight mira::core::drawing::sight(const t_draw_data* data, const t_drawlist* list, int callback) {
     const effects::t_command& effect = effects::commands[(size_t)(intptr_t)list->draws[callback].data];
     t_rect area(FLT_MAX, FLT_MAX, -FLT_MAX, -FLT_MAX);
     int draws = 0;
@@ -127,9 +127,9 @@ static void find_glass(const t_draw_data* data, const t_rect& frame) {
                 continue;
             }
             const int index = (int)(intptr_t)command.data;
-            if (command.callback != celosia::platform::draw_effect || !(effects::commands[index].shader->uses & effects::uses_backdrop))
+            if (command.callback != mira::platform::draw_effect || !(effects::commands[index].shader->uses & effects::uses_backdrop))
                 continue;
-            t_sight sight = celosia::core::drawing::sight(data, list, i);
+            t_sight sight = mira::core::drawing::sight(data, list, i);
             sight.needed.clip_inside(frame);
             sight.soft.clip_inside(frame);
             if (sight.needed.width() <= 0.f || sight.needed.height() <= 0.f)
@@ -245,13 +245,13 @@ static bool plan_copy(const t_draw_data* data, int begin, int end) {
     for (int k = 0; k < glass.size(); k++)
         for (int i = 0; i < written.count && (k < begin || k >= end); i++)
             glass[k].lost.add(widened(written.rects[i], size, glass[k].sight.needed), true);
-    effects::commands[glass[first].effect].copy = (int)celosia::core::drawing::copies.size();
-    celosia::core::drawing::copies.push_back(copy);
+    effects::commands[glass[first].effect].copy = (int)mira::core::drawing::copies.size();
+    mira::core::drawing::copies.push_back(copy);
     return true;
 }
 
 static bool plan_copies(const t_draw_data* data, const t_rect& frame) { // for all of the glass in the region. false when it has to begin again with more in it
-    if (region.whole || region.pixels() > frame.area() * celosia::core::changes::nearly_all) {
+    if (region.whole || region.pixels() > frame.area() * mira::core::changes::nearly_all) {
         region.whole = true;
         region.count = 1;
         region.rects[0] = frame;
@@ -262,7 +262,7 @@ static bool plan_copies(const t_draw_data* data, const t_rect& frame) { // for a
             if (!region.whole && g.at < before[r] && g.sight.covers.contains(region.rects[r]))
                 from[r] = g.at;
     }
-    const std::vector<t_region>& lost = celosia::core::changes::lost;
+    const std::vector<t_region>& lost = mira::core::changes::lost;
     for (t_glass& g : glass) {
         const bool known = lost.size() == effects::commands.size() && !lost[g.effect].whole;
         g.behind = !known ? effects::shows_maybe_new : lost[g.effect].empty() ? effects::shows_same : effects::shows_new;
@@ -274,7 +274,7 @@ static bool plan_copies(const t_draw_data* data, const t_rect& frame) { // for a
             g.lost = lost[g.effect];
         g.drawn = is_drawn(g.sight.area, g.at);
     }
-    celosia::core::drawing::copies.clear();
+    mira::core::drawing::copies.clear();
     for (effects::t_command& command : effects::commands)
         command.copy = -1;
     for (int begin = 0, end = 0; begin < glass.size(); begin = end) {
@@ -295,14 +295,14 @@ static void find_shown_effects(const t_draw_data* data) {
     for (int n = 0; n < data->lists.size(); n++) {
         const t_drawlist* list = data->lists[n];
         for (int i = 0; i < list->draws.size(); i++, at++)
-            if (list->draws[i].callback == celosia::platform::draw_effect)
+            if (list->draws[i].callback == mira::platform::draw_effect)
                 if (const int index = (int)(intptr_t)list->draws[i].data; !(effects::commands[index].shader->uses & effects::uses_backdrop))
-                    shows[index] = is_drawn(celosia::core::drawing::sight(data, list, i).area, at) ? effects::shows_same : effects::shows_not;
+                    shows[index] = is_drawn(mira::core::drawing::sight(data, list, i).area, at) ? effects::shows_same : effects::shows_not;
     }
 }
 
 static void make_steps(const t_draw_data* data) {
-    using celosia::core::drawing::steps;
+    using mira::core::drawing::steps;
     steps.clear();
     int at = 0;
     unsigned int first_index = 0, first_vertex = 0; // the list's
@@ -314,7 +314,7 @@ static void make_steps(const t_draw_data* data) {
             const int here = at++;
             if (command.callback) {
                 const bool reset = command.callback == reset_drawing;
-                hidden = command.callback == celosia::platform::draw_effect && shows[(size_t)(intptr_t)command.data] == effects::shows_not;
+                hidden = command.callback == mira::platform::draw_effect && shows[(size_t)(intptr_t)command.data] == effects::shows_not;
                 if (hidden || (reset && !changed))
                     continue;
                 changed = !reset;
@@ -339,7 +339,7 @@ static void make_steps(const t_draw_data* data) {
     }
 }
 
-void celosia::core::drawing::plan(const t_draw_data* data, const t_region& changed, const t_vec2& image) {
+void mira::core::drawing::plan(const t_draw_data* data, const t_region& changed, const t_vec2& image) {
     const t_rect frame(t_vec2(0.f, 0.f), smaller(floored(data->size * data->scale + t_vec2(0.5f, 0.5f)), image));
     region = changed;
     region.clip(frame);
@@ -361,7 +361,7 @@ void celosia::core::drawing::plan(const t_draw_data* data, const t_region& chang
     platform::frame_stats.drawn_pixels = (int)region.pixels();
 }
 
-int celosia::core::drawing::passes(const t_copy& copy, int width, int height, t_pass (&out)[4]) {
+int mira::core::drawing::passes(const t_copy& copy, int width, int height, t_pass (&out)[4]) {
     if (copy.soften < 0)
         return 0;
     const int last = smaller(effects::commands[copy.soften].level, effects::backdrop_levels(width, height) - 1);

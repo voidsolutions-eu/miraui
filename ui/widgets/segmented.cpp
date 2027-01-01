@@ -4,7 +4,7 @@
 // slides to the picked one and fades out while nothing is picked (current -1). text over the pill is dark or white,
 // whichever stands out more from the accent
 
-bool celosia::widgets::segmented(const char* label, int* current, const char* const items[], int count) {
+bool mira::widgets::segmented(const char* label, int* current, const char* const items[], int count) {
     if (count <= 0)
         return false;
 
@@ -38,14 +38,14 @@ bool celosia::widgets::segmented(const char* label, int* current, const char* co
     t_drawlist* drawlist = core::drawlist();
     const style::t_look::t_segmented& look = style::themes::active.segmented;
     const t_vec4 text = look.text.get();
-    const float scale = celosia::style::scale;
+    const float scale = mira::style::scale;
     const float rounding = (float)style::general::rounding;
 
     // the frame like a button's: the idle color with an outline a little towards the text color
-    if (!celosia::effects::draw(drawlist, frame.min, frame.max, celosia::style::fills::frame, { .rounding = rounding, .color = look.fill.get() }))
+    if (!mira::effects::draw(drawlist, frame.min, frame.max, mira::style::fills::frame, { .rounding = rounding, .color = look.fill.get() }))
         drawlist->fill_rect(frame.min, frame.max, look.fill, rounding);
-    if (!celosia::style::fills::frame.has_edge())
-        drawlist->rect(frame.min, frame.max, look.border, rounding, celosia::style::frame::border_size);
+    if (!mira::style::fills::frame.has_edge())
+        drawlist->rect(frame.min, frame.max, look.border, rounding, mira::style::frame::border_size);
 
     bool changed = false;
     for (int i = 0; i < count; i++) {
@@ -58,7 +58,7 @@ bool celosia::widgets::segmented(const char* label, int* current, const char* co
             *current = i;
             changed = true;
         }
-        const float hover = celosia::animations::set(celosia::animations::key("segmented_hover", item), hovered && *current != i ? 1.f : 0.f, celosia::style::themes::active.color_speed);
+        const float hover = mira::animations::set(mira::animations::key("segmented_hover", item), hovered && *current != i ? 1.f : 0.f, mira::style::themes::active.color_speed);
         if (hover > 0.01f) {
             t_vec4 color = look.hover.get();
             color.w *= hover;
@@ -70,12 +70,12 @@ bool celosia::widgets::segmented(const char* label, int* current, const char* co
 
     // the pill keeps its place while nothing is picked, so it fades out where it was. a hidden one appears where it's
     // going instead of sliding in from wherever it was last
-    const t_id pill_key = celosia::animations::key("segmented_pill", id), alpha_key = celosia::animations::key("segmented_pill_alpha", id);
+    const t_id pill_key = mira::animations::key("segmented_pill", id), alpha_key = mira::animations::key("segmented_pill_alpha", id);
     const float pill_goal = segment * *current; // from the frame's left edge, so it doesn't trail behind when the groupbox scrolls
-    if (*current >= 0 && celosia::animations::get(alpha_key) < 0.01f)
-        celosia::animations::snap(pill_key, pill_goal);
-    const float pill_x = celosia::animations::set(pill_key, *current >= 0 ? pill_goal : celosia::animations::get(pill_key), look.speed);
-    const float pill_alpha = celosia::animations::set(alpha_key, *current >= 0 ? 1.f : 0.f, celosia::style::themes::active.color_speed);
+    if (*current >= 0 && mira::animations::get(alpha_key) < 0.01f)
+        mira::animations::snap(pill_key, pill_goal);
+    const float pill_x = mira::animations::set(pill_key, *current >= 0 ? pill_goal : mira::animations::get(pill_key), look.speed);
+    const float pill_alpha = mira::animations::set(alpha_key, *current >= 0 ? 1.f : 0.f, mira::style::themes::active.color_speed);
     const float inset = look.pill_gap * scale;
     if (pill_alpha > 0.01f) {
         accessibility::drawing(id_of(*current));
@@ -83,10 +83,10 @@ bool celosia::widgets::segmented(const char* label, int* current, const char* co
         t_vec4 glow = look.glow.get(), pill = look.pill.get();
         glow.w *= pill_alpha;
         pill.w *= pill_alpha;
-        if (!celosia::style::fills::accent.has_edge())
-            celosia::effects::glow(drawlist, pill_min, pill_max, t_color(glow), rounding, look.glow_size * scale);
+        if (!mira::style::fills::accent.has_edge())
+            mira::effects::glow(drawlist, pill_min, pill_max, t_color(glow), rounding, look.glow_size * scale);
         const float pill_rounding = larger(rounding - inset * 0.5f, 0.f);
-        if (!celosia::effects::draw(drawlist, pill_min, pill_max, celosia::style::fills::accent, { pill_rounding, 0.f, 0.f, pill_alpha, look.pill.get() }))
+        if (!mira::effects::draw(drawlist, pill_min, pill_max, mira::style::fills::accent, { pill_rounding, 0.f, 0.f, pill_alpha, look.pill.get() }))
             drawlist->fill_rect(pill_min, pill_max, t_color(pill), pill_rounding);
     }
 
@@ -94,16 +94,16 @@ bool celosia::widgets::segmented(const char* label, int* current, const char* co
     for (int i = 0; i < count; i++) { // each label turns to the text on the accent as far as the pill covers its segment
         const float x = frame.min.x + segment * i;
         const float covered = saturate(1.f - fabsf(pill_x - segment * i) / segment) * pill_alpha;
-        const t_vec2 size = celosia::render::text::size(items[i]);
+        const t_vec2 size = mira::render::text::size(items[i]);
         const t_vec2 at(x + (segment - size.x) * 0.5f, frame.center().y - size.y * 0.5f);
         accessibility::drawing(id_of(i));
         drawlist->push_clip(t_vec2(x, frame.min.y), t_vec2(x + segment, frame.max.y), true);
-        celosia::render::text::draw(drawlist, at, t_color(lerp(text, on_accent, covered)), items[i]);
+        mira::render::text::draw(drawlist, at, t_color(lerp(text, on_accent, covered)), items[i]);
         drawlist->pop_clip();
     }
     accessibility::drawing(id);
     if (name.size.x > 0.f)
-        celosia::render::text::draw(core::drawlist(), t_vec2(frame.max.x + inner.x, frame.center().y - name.size.y * 0.5f), look.text, label, name.end);
+        mira::render::text::draw(core::drawlist(), t_vec2(frame.max.x + inner.x, frame.center().y - name.size.y * 0.5f), look.text, label, name.end);
 
     core::last = whole;
     return changed;

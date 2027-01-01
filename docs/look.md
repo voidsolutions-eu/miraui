@@ -39,14 +39,14 @@ widgets::button("Send");
 ```
 
 ## Drawing a widget yourself
-An app can draw a widget itself. The mouse, the keyboard, the value and the layout stay CelosUI's:
+An app can draw a widget itself. The mouse, the keyboard, the value and the layout stay MiraUI's:
 ```cpp
 style::drawing::toggle = [](const widgets::t_item& item) {
     // item.frame is where it goes, item.amount how far it's on, eased, item.hovered and item.held too
     item.drawlist->rect(item.frame.min, item.frame.max, style::t_tone(style::tones::accent).alpha(0.4f + 0.6f * item.amount));
 };
 ```
-That goes for buttons, tabs, checkboxes, toggles, sliders and combos, for all of them or in a scope. `examples/custom/` (`build/celos_custom`) does all of this. A widget can also have a [shader](shaders.md), and there can be [new ones](widgets.md#a-widget-of-your-own).
+That goes for buttons, tabs, checkboxes, toggles, sliders and combos, for all of them or in a scope. `examples/custom/` (`build/mira_custom`) does all of this. A widget can also have a [shader](shaders.md), and there can be [new ones](widgets.md#a-widget-of-your-own).
 
 ## Themes in files
 The same as text, a value a line:

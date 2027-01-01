@@ -5,7 +5,7 @@
 static struct { t_id id = 0; int settled = -1; } opened; // the one a click just opened, what comes out of it is scrolled into view. settled: the frame it was all there
 
 static float amount_open(t_id id, bool open) { // once a frame, what's measured has to come out the way it's drawn
-    using namespace celosia;
+    using namespace mira;
     const t_id key = animations::key("open", id), at = animations::key("open_at", id);
     if (core::kept(at, -1) == core::frame())
         return animations::get(key);
@@ -14,15 +14,15 @@ static float amount_open(t_id id, bool open) { // once a frame, what's measured 
 }
 
 static void arrow(t_drawlist* drawlist, t_vec2 center, float radius, t_rgba color, float open) { // to the right, and down once it's open
-    const celosia::style::themes::t_icons& icons = celosia::style::themes::active.icons;
-    if (celosia::render::icon(drawlist, open > 0.5f ? icons.down : icons.right, center, radius * 2.5f, color, open <= 0.5f))
+    const mira::style::themes::t_icons& icons = mira::style::themes::active.icons;
+    if (mira::render::icon(drawlist, open > 0.5f ? icons.down : icons.right, center, radius * 2.5f, color, open <= 0.5f))
         return;
     const float cos = cosf(open * pi * 0.5f), sin = sinf(open * pi * 0.5f);
     const auto turned = [&](float x, float y) { return center + t_vec2(x * cos - y * sin, x * sin + y * cos) * radius; };
     drawlist->fill_triangle(turned(0.75f, 0.f), turned(-0.75f, 0.866f), turned(-0.75f, -0.866f), color);
 }
 
-bool celosia::widgets::fold(const char* label, const t_fold_options& options, const layout::t_cell* content) {
+bool mira::widgets::fold(const char* label, const t_fold_options& options, const layout::t_cell* content) {
     const style::t_look::t_fold& look = style::themes::active.fold;
     const t_id id = core::id(label), remembered = animations::key("is_open", id);
     bool open = content && (options.is_open ? *options.is_open : core::kept(remembered, options.open));
@@ -164,4 +164,4 @@ bool celosia::widgets::fold(const char* label, const t_fold_options& options, co
     return pressed;
 }
 
-static const celosia::ui::t_kept kept(opened);
+static const mira::ui::t_kept kept(opened);

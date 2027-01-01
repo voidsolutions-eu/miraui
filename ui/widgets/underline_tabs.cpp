@@ -2,7 +2,7 @@
 
 // underline_tabs(): names in a row over a thin line, a thicker one in the accent slides to the picked name
 
-bool celosia::widgets::underline_tabs(const char* label, int* current, const char* const items[], int count) {
+bool mira::widgets::underline_tabs(const char* label, int* current, const char* const items[], int count) {
     const style::t_look::t_underline_tabs& look = style::themes::active.underline_tabs;
     const t_id id = core::id(label);
     const float gap = whole(look.gap * style::scale), thickness = larger(1.f, rounded(look.thickness * style::scale)), below = whole(style::frame::size_padding.y * 0.6f);

@@ -6,7 +6,7 @@
 #include <mutex>
 #include <thread>
 
-using namespace celosia::loading;
+using namespace mira::loading;
 
 static std::mutex guard; // of what's below
 static std::deque<std::shared_ptr<t_job>> queue;
@@ -47,7 +47,7 @@ static void work() {
     }
 }
 
-void celosia::loading::start(const std::shared_ptr<t_job>& job, bool first) {
+void mira::loading::start(const std::shared_ptr<t_job>& job, bool first) {
     static const int most = std::clamp((int)std::thread::hardware_concurrency() - 1, 1, 4); // the app needs one too
     const std::lock_guard lock(guard);
     queue.insert(first ? queue.begin() : queue.end(), job);
@@ -61,17 +61,17 @@ void celosia::loading::start(const std::shared_ptr<t_job>& job, bool first) {
     catch (const std::system_error&) {} // there can't be more of them, finish() makes what's left
 }
 
-void celosia::loading::finish(t_job& job) {
+void mira::loading::finish(t_job& job) {
     make(job);
     job.state.wait(t_job::begun);
 }
 
-void celosia::loading::stop(t_job& job) {
+void mira::loading::stop(t_job& job) {
     int state = t_job::waiting;
     job.state.compare_exchange_strong(state, t_job::done);
 }
 
-void celosia::loading::end() {
+void mira::loading::end() {
     {
         const std::lock_guard lock(guard);
         queue.clear();

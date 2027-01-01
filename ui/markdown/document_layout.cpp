@@ -8,9 +8,9 @@
 // one in it. what's shaped (arabic, hindi and the like) is put together as a whole, bold and code in it too. the columns of a
 // table are as wide as what's in them, and when that's too much as wide as their longest word with a share of what's left
 
-using namespace celosia;
-using namespace celosia::markdown;
-namespace shaping = celosia::resources::shaping;
+using namespace mira;
+using namespace mira::markdown;
+namespace shaping = mira::resources::shaping;
 
 static std::string file_in(const std::string& folder, std::string_view address) { // empty for what isn't in there or on another computer
     const std::filesystem::path name = path_of(decoded(address.substr(0, address.find_first_of("?#"))));
@@ -581,7 +581,7 @@ const t_face& t_layout::face(int level, unsigned char style) {
     return face;
 }
 
-const char* celosia::markdown::fold_text(const t_block& fold) {
+const char* mira::markdown::fold_text(const t_block& fold) {
     const accessibility::t_words& words = accessibility::words;
     if (fold.rows == 1)
         return fold.level > 0 ? words.more_one : words.unchanged_one;

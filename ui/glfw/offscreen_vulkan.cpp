@@ -3,18 +3,18 @@
 // reading back what's drawn without a window, for tests and the benchmark: frames go into the canvas like a window's, only that
 // nothing's copied from it to a screen
 
-std::vector<unsigned char> celosia::platform::capture() {
-    const celosia_glfw::vulkan::t_target& target = celosia_glfw::vulkan::target;
-    const VkDevice device = celosia_glfw::vulkan::device;
-    if (target.surface || celosia_glfw::vulkan::blank)
+std::vector<unsigned char> mira::platform::capture() {
+    const mira_glfw::vulkan::t_target& target = mira_glfw::vulkan::target;
+    const VkDevice device = mira_glfw::vulkan::device;
+    if (target.surface || mira_glfw::vulkan::blank)
         return {};
     vkDeviceWaitIdle(device);
 
     struct t_readback { // freed however this returns
-        celosia_glfw::vulkan::t_mapped buffer;
+        mira_glfw::vulkan::t_mapped buffer;
         VkCommandPool pool = VK_NULL_HANDLE;
         ~t_readback() {
-            vkDestroyCommandPool(celosia_glfw::vulkan::device, pool, nullptr);
+            vkDestroyCommandPool(mira_glfw::vulkan::device, pool, nullptr);
             buffer.destroy();
         }
     } readback;
@@ -24,7 +24,7 @@ std::vector<unsigned char> celosia::platform::capture() {
 
     VkCommandPoolCreateInfo pool = {};
     pool.sType = VK_STRUCTURE_TYPE_COMMAND_POOL_CREATE_INFO;
-    pool.queueFamilyIndex = celosia_glfw::vulkan::queue_family;
+    pool.queueFamilyIndex = mira_glfw::vulkan::queue_family;
     if (vkCreateCommandPool(device, &pool, nullptr, &readback.pool) != VK_SUCCESS)
         return {};
     VkCommandBufferAllocateInfo allocation = {};
@@ -43,7 +43,7 @@ std::vector<unsigned char> celosia::platform::capture() {
     VkBufferImageCopy region = {};
     region.imageSubresource = { VK_IMAGE_ASPECT_COLOR_BIT, 0, 0, 1 };
     region.imageExtent = { target.width, target.height, 1 };
-    vkCmdCopyImageToBuffer(commands, celosia_glfw::vulkan::canvas.image, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL, readback.buffer.buffer, 1, &region);
+    vkCmdCopyImageToBuffer(commands, mira_glfw::vulkan::canvas.image, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL, readback.buffer.buffer, 1, &region);
     VkMemoryBarrier barrier = {};
     barrier.sType = VK_STRUCTURE_TYPE_MEMORY_BARRIER;
     barrier.srcAccessMask = VK_ACCESS_TRANSFER_WRITE_BIT;
@@ -55,8 +55,8 @@ std::vector<unsigned char> celosia::platform::capture() {
     submit.commandBufferCount = 1;
     submit.pCommandBuffers = &commands;
     if (vkEndCommandBuffer(commands) != VK_SUCCESS ||
-        vkQueueSubmit(celosia_glfw::vulkan::queue, 1, &submit, VK_NULL_HANDLE) != VK_SUCCESS ||
-        vkQueueWaitIdle(celosia_glfw::vulkan::queue) != VK_SUCCESS)
+        vkQueueSubmit(mira_glfw::vulkan::queue, 1, &submit, VK_NULL_HANDLE) != VK_SUCCESS ||
+        vkQueueWaitIdle(mira_glfw::vulkan::queue) != VK_SUCCESS)
         return {};
     memcpy(pixels.data(), readback.buffer.mapped, pixels.size());
     return pixels;

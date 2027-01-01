@@ -8,7 +8,7 @@
 #include "as_text.h"
 
 // what the user set is there again the next time the app starts
-namespace celosia::variables {
+namespace mira::variables {
 	// say it once for each of them, after platform::app_id, which says whose they are. it gets what it was the last time, and is saved by itself
 	// about a second after it changed. what it is before is what it is until the user sets it, and it has to stay where it is
 	//   static float volume = 0.5f;
