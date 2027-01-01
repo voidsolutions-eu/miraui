@@ -4399,6 +4399,10 @@ static void unseen_window() {
 }
 
 static void states() { // one ui doesn't notice another being built between its frames
+    struct t_branch {
+        std::string name;
+        std::vector<t_branch> in_it = {};
+    };
     struct t_values { // what the widgets change
         bool on = false;
         float amount = 0.3f;
@@ -4411,6 +4415,8 @@ static void states() { // one ui doesn't notice another being built between its 
         std::vector<std::string> order = { "first", "second", "third", "fourth" };
         int dropped = 0;
         float wide = 120.f;
+        std::vector<t_branch> tree = { { "in", { { "here" }, { "there" } } }, { "out", { { "too" } } }, { "about" } };
+        t_branch* branch = nullptr;
     };
     static t_values app;
     static int dragging = 0, gliding = 0; // in so many frames something was
@@ -4441,6 +4447,7 @@ static void states() { // one ui doesn't notice another being built between its 
             { "Letters", [](const std::string& row) { return (int)row.size(); } },
             { "Longer", [](std::string& row) { if (widgets::button("Longer")) row += "!"; } },
         }, { .picked = &app.picked_rows, .columns = &app.columns, .max_rows = 4 });
+        widgets::tree("Tree", app.tree, &t_branch::in_it, &t_branch::name, { .picked = &app.branch, .max_rows = 4 });
         widgets::text_box("Name", &app.name);
         const std::vector<const char*> names = { "a name", "another", "and one more" };
         widgets::suggestions("Names", names.data(), (int)names.size());

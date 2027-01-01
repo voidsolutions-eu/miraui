@@ -157,8 +157,8 @@ void mira::tools::heading(const char* text, float above) {
 
 const char* mira::tools::kind_of(accessibility::e_role role) {
     static const char* const kinds[] = { "the window", "a group", "a text", "an image", "a button", "a checkbox", "a toggle", "a slider", "a number", "a text box", "a progress bar",
-        "a combo", "a color", "a list", "an option", "a row", "choices", "a choice", "tabs", "a tab", "a menu", "a menu item", "a dialog", "a message", "a heading", "a link", "a table", "a column", "a row of a table", "a cell" };
-    static_assert(count(kinds) == (int)accessibility::e_role::cell + 1);
+        "a combo", "a color", "a list", "an option", "a row", "choices", "a choice", "tabs", "a tab", "a menu", "a menu item", "a dialog", "a message", "a heading", "a link", "a table", "a column", "a row of a table", "a cell", "a tree", "a row of a tree" };
+    static_assert(count(kinds) == (int)accessibility::e_role::tree_row + 1);
     return kinds[(int)role];
 }
 

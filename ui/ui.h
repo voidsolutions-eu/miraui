@@ -40,6 +40,7 @@
 #include "shortcuts.h"
 #include "widgets/widgets.h"
 #include "widgets/table.h"
+#include "widgets/tree.h"
 #include "widgets/drag.h"
 #include "system/app.h"
 #include "system/files.h"

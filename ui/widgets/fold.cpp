@@ -13,15 +13,6 @@ static float amount_open(t_id id, bool open) { // once a frame, what's measured 
     return animations::set(key, open ? 1.f : 0.f, style::themes::active.fold.speed);
 }
 
-static void arrow(t_drawlist* drawlist, t_vec2 center, float radius, t_rgba color, float open) { // to the right, and down once it's open
-    const mira::style::themes::t_icons& icons = mira::style::themes::active.icons;
-    if (mira::render::icon(drawlist, open > 0.5f ? icons.down : icons.right, center, radius * 2.5f, color, open <= 0.5f))
-        return;
-    const float cos = cosf(open * pi * 0.5f), sin = sinf(open * pi * 0.5f);
-    const auto turned = [&](float x, float y) { return center + t_vec2(x * cos - y * sin, x * sin + y * cos) * radius; };
-    drawlist->fill_triangle(turned(0.75f, 0.f), turned(-0.75f, 0.866f), turned(-0.75f, -0.866f), color);
-}
-
 bool mira::widgets::fold(const char* label, const t_fold_options& options, const layout::t_cell* content) {
     const style::t_look::t_fold& look = style::themes::active.fold;
     const t_id id = core::id(label), remembered = animations::key("is_open", id);
@@ -65,7 +56,7 @@ bool mira::widgets::fold(const char* label, const t_fold_options& options, const
         }
         const float top = row.min.y + above, middle = top + line * 0.5f;
         if (content)
-            arrow(drawlist, t_vec2(row.max.x - side - line * 0.3f, middle), line * 0.32f, look.arrow, amount);
+            render::open_arrow(drawlist, t_vec2(row.max.x - side - line * 0.3f, middle), line * 0.32f, look.arrow, amount);
         float right = row.max.x - side - arrow_width;
         if (!value.empty()) {
             render::text::draw(drawlist, t_vec2(right - width_of(value), top), look.about, value.data(), value.data() + value.size());

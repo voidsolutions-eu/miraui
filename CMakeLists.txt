@@ -243,6 +243,8 @@ set(miraui_sources
     ui/widgets/table_rows.cpp
     ui/widgets/toast.cpp
     ui/widgets/tooltip.cpp
+    ui/widgets/tree.cpp
+    ui/widgets/tree_rows.cpp
     ui/widgets/underline_tabs.cpp
     ui/widgets/tab_button.cpp
     ui/widgets/list.cpp

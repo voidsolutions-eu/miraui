@@ -20,6 +20,8 @@ namespace mira::render {
 	// sideways: it points to the side, in a ui from the right that's the other one
 	bool icon(t_drawlist* drawlist, const std::string& icon, t_vec2 center, float size, t_rgba color, bool sideways = false);
 
+	void open_arrow(t_drawlist* drawlist, t_vec2 center, float radius, t_rgba color, float open); // of a row that opens, the theme's icons if it has some: to the right, and turning down until open is 1
+
 	// what's drawn where a theme has no icon
 	void arrow(t_drawlist* drawlist, t_vec2 center, float radius, t_rgba color, bool sideways = false); // down, or to the right
 	void check_mark(t_drawlist* drawlist, t_vec2 pos, float size, t_rgba color); // pos is its upper left corner

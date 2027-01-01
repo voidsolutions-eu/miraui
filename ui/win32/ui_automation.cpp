@@ -57,6 +57,8 @@ static long control_type(const t_node& node) {
     case e_role::column: return UIA_HeaderItemControlTypeId;
     case e_role::table_row: return UIA_DataItemControlTypeId;
     case e_role::cell: return UIA_TextControlTypeId;
+    case e_role::tree: return UIA_TreeControlTypeId;
+    case e_role::tree_row: return UIA_TreeItemControlTypeId;
     case e_role::choice: return UIA_RadioButtonControlTypeId;
     case e_role::tabs: return UIA_TabControlTypeId;
     case e_role::tab: return UIA_TabItemControlTypeId;
@@ -384,6 +386,7 @@ struct t_element : t_object<IRawElementProviderSimple, IRawElementProviderFragme
             case UIA_IsControlElementPropertyId: case UIA_IsContentElementPropertyId: yes(!(node.state & accessibility::state_repeats)); break;
             case UIA_IsDialogPropertyId: yes(node.role == e_role::dialog); break;
             case UIA_HeadingLevelPropertyId: if (node.role == e_role::heading) number(80050 + node.position); break; // HeadingLevel1 to HeadingLevel9
+            case UIA_LevelPropertyId: if (node.depth > 0) number(node.depth); break;
             case UIA_LiveSettingPropertyId: if (node.role == e_role::message) number(Polite); break;
             case UIA_PositionInSetPropertyId: case UIA_SizeOfSetPropertyId:
                 if (const auto [position, count] = tree.position(node); position > 0)

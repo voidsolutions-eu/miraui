@@ -663,16 +663,6 @@ void t_table::columns_menu(const t_rect& rect) { // which ones show
 
 static void draw(t_vec2 pos, t_rgba color, std::string_view text) { render::text::draw(core::drawlist(), whole(pos), color, text.data(), text.data() + text.size()); }
 
-static void behind(const t_rect& rect, t_id id, const t_color& color, bool eases_in) { // most rows have nothing there and cost nothing
-    const t_id key = animations::key("render_frame_animated", id);
-    const bool there = animations::values.contains(key);
-    if (color.value.w <= 0.f && !there)
-        return;
-    if (!there && eases_in)
-        animations::set(key, t_vec4(color.value.x, color.value.y, color.value.z, 0.f));
-    render_frame_animated(id, rect.min, rect.max, color, (float)style::general::rounding * 0.5f);
-}
-
 bool t_table::name(const t_one& one, const t_rect& rect) { // of a column, with an arrow when the rows are sorted by it. false when there's no room for all of it
     const style::t_look::t_table& look = style::themes::active.table;
     const t_table_column& column = column_of(one);
@@ -801,7 +791,7 @@ void t_table::names(const t_rect& rect) {
             moved = i;
             continue;
         }
-        behind(all, at, column.sorts ? look.column.get(hovered, held_now) : look.column.idle, hovered);
+        render_row_animated(at, all, column.sorts ? look.column.get(hovered, held_now) : look.column.idle, hovered);
         if (!name(one, all) && hovered)
             cut = { std::string(name_of(column)), shown, core::surface() };
         if (all.max.x < rect.max.x) // behind the last one there's the scrollbar
@@ -922,7 +912,7 @@ void t_table::row(int at, const t_rect& rect, bool shows) {
             core::drawlist()->fill_rect(rect.min, rect.max, look.stripe);
         const core::t_surface* const surface = core::surface();
         const bool rests = surface->scroll_target == surface->scroll_eased; // rows that go by under the mouse don't light up
-        behind(rect, row_id, picked ? look.row_picked : look.row.get(over && rests, core::active() == row_id), over && rests);
+        render_row_animated(row_id, rect, picked ? look.row_picked : look.row.get(over && rests, core::active() == row_id), over && rests);
     }
 
     const int from = core::item_count();

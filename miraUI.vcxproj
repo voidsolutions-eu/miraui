@@ -442,6 +442,8 @@
     <ClCompile Include="ui\widgets\table.cpp" />
     <ClCompile Include="ui\widgets\table_columns.cpp" />
     <ClCompile Include="ui\widgets\table_rows.cpp" />
+    <ClCompile Include="ui\widgets\tree.cpp" />
+    <ClCompile Include="ui\widgets\tree_rows.cpp" />
     <ClCompile Include="ui\effects\effects.cpp" />
     <ClCompile Include="ui\effects\memory.cpp" />
     <ClCompile Include="ui\effects\parameters.cpp" />
@@ -516,6 +518,8 @@
     <ClInclude Include="ui\widgets\table.h" />
     <ClInclude Include="ui\widgets\table_columns.h" />
     <ClInclude Include="ui\widgets\table_rows.h" />
+    <ClInclude Include="ui\widgets\tree.h" />
+    <ClInclude Include="ui\widgets\tree_rows.h" />
     <ClInclude Include="ui\widgets\widgets.h" />
     <ClInclude Include="ui\render\copied.h" />
     <ClInclude Include="ui\render\draw_list.h" />

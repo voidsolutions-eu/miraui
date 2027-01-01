@@ -309,6 +309,7 @@ namespace mira::widgets {
 	void render_frame_border_color(t_vec2 p_min, t_vec2 p_max, t_color clr, float rounding = 0.0f);
 	void render_frame_border_animated(t_id id, t_vec2 p_min, t_vec2 p_max, t_color fill_col, float rounding = 0.0f);
 	void render_frame_animated(t_id id, t_vec2 p_min, t_vec2 p_max, t_color fill_col, float rounding = 0.0f);
+	void render_row_animated(t_id id, const t_rect& rect, t_color fill_col, bool eases_in); // the same for one of many, those that are see-through and stay it cost nothing. eases_in: also a new one
 }
 
 // functions that draw a widget in place of MiraUI, null keeps its look. for all of a kind, or for a scope:

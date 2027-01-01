@@ -192,6 +192,26 @@ if (table.opened >= 0) // a double click, or enter
 
 `examples/table/` (`build/mira_table`) has a million files to try all of this with.
 
+## Trees
+Folders in folders, or what's in a scene. After the rows come what's in one of them, a member of the app's own struct or a function that returns it, and what's written on it:
+```cpp
+struct t_file { std::string name; std::vector<t_file> files; };
+
+static t_file* picked = nullptr;
+const auto tree = widgets::tree("Files", files, &t_file::files, &t_file::name, { .picked = &picked });
+if (tree.opened) // a double click, or enter
+    open(*tree.opened);
+```
+
+* **What the rows are:** whatever is in a `std::vector`, a `std::span` or the like. Structs, pointers to them, or numbers that a function looks up.
+* **What's in a row:** like in a column of a table it's a text, `widgets::t_table_text` for one with an icon or a color of its own, or widgets, when the function returns nothing and adds them.
+* **Opening:** a click on the arrow, a double click, or enter. The right arrow key opens a row and goes into it, the left one goes back out and closes it. The tree remembers what's open, `.is_open = &t_file::open` makes that a `bool` of the app instead. Without `.picked` a click anywhere on a row opens it.
+* **Picking:** `.picked` is the address of a pointer to a row. It always shows: when what it's in is closed, that's picked. A `menu::context()` after the tree is about the row that was clicked.
+* **Folders that are read once they're opened:** `.opens` says whether there's something in a row, so nobody asks for it before.
+* **Rows that change:** they can be others in every frame. What's open stays open, what's picked stays picked, wherever it is in memory now, and what the user looks at stays where it is. Rows are told apart by what's written on them, so those next to each other that are called the same need a `.key`, a path or a number of their own. Pointers and numbers are their own key.
+* **Dragging:** `.after` is called after each row, for what goes with the widget before it: `widgets::drags(file.path)`, `widgets::takes<std::string>()` or a tooltip.
+* **Many rows:** only what's in the open ones is asked for, and of that only the rows that show. A folder with a million files in it opens in 0.1 ms, and with a thousand folders of a thousand files open a frame takes 0.03 ms to build.
+
 ## A widget of your own
 `widgets::custom()` does what all widgets have in common: its place and its label, the mouse, the keyboard with its ring, being disabled, and what screen readers and tests are told. What's left is drawing it:
 ```cpp

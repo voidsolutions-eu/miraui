@@ -539,6 +539,12 @@
     <ClCompile Include="ui\widgets\tooltip.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
+    <ClCompile Include="ui\widgets\tree.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="ui\widgets\tree_rows.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
     <ClCompile Include="ui\widgets\underline_tabs.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
@@ -833,6 +839,12 @@
       <Filter>Header Files</Filter>
     </ClInclude>
     <ClInclude Include="ui\widgets\table_rows.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="ui\widgets\tree.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="ui\widgets\tree_rows.h">
       <Filter>Header Files</Filter>
     </ClInclude>
     <ClInclude Include="ui\widgets\widgets.h">

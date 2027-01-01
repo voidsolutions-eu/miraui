@@ -31,6 +31,7 @@ namespace mira::accessibility {
 		menu, menu_item, dialog, message,
 		heading, link, // in a text. a heading's position is its level, from 1
 		table, column, table_row, cell, // column: its name on top, pressing it sorts. a row can be picked and has its cells in it
+		tree, tree_row, // a row can be picked, and opened when something is in it
 	};
 	enum e_state : unsigned int {
 		state_disabled = 1 << 0, state_focusable = 1 << 1, state_focused = 1 << 2,
@@ -50,6 +51,7 @@ namespace mira::accessibility {
 		unsigned int state = 0;       // on, picked, opens and open, read_only, password, lines, checkable, many, hidden when that can't be seen from where it is. the rest is known
 		float amount = 0.f, min = 0.f, max = 0.f, step = 0.f; // when max is over min
 		int position = 0, count = 0;  // in a list that isn't all there, position from 1. the list itself only has the count
+		int depth = 0;                // of a tree's row, 1 is the outermost
 	};
 	void describe(e_role role, const char* label, const t_about& about);
 	inline void item(e_role role, const char* label, const t_about& about = {}) { // the last one core::add() got. without a label it's named after the text before it
@@ -97,7 +99,7 @@ namespace mira::accessibility {
 		unsigned int state = 0;
 		std::string name, value, help;
 		float amount = 0.f, min = 0.f, max = 0.f, step = 0.f;
-		int position = 0, count = 0;
+		int position = 0, count = 0, depth = 0;
 		int cursor = -1, anchor = -1; // of a text box, in bytes
 		t_rect rect;          // in the window, all of it whether it shows or not
 		t_rect shown;         // the part that does, empty when state_hidden
@@ -165,6 +167,7 @@ namespace mira::accessibility {
 	std::shared_ptr<t_description> description(); // of the ui that's worked with
 
 	// the widgets' side of the last four, asked every frame. true when it's for them
+	bool given_open(t_id id, bool* open); // a tree's row, others are pressed for that
 	bool given_number(t_id id, double* number);
 	bool given_text(t_id id, std::string* text);
 	bool given_selection(t_id id, int* from, int* to);

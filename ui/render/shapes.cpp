@@ -8,6 +8,15 @@ void mira::render::arrow(t_drawlist* drawlist, t_vec2 center, float radius, t_rg
 		drawlist->fill_triangle(center + tip * radius, center + left * radius, center + right * radius, color);
 }
 
+void mira::render::open_arrow(t_drawlist* drawlist, t_vec2 center, float radius, t_rgba color, float open) {
+	const style::themes::t_icons& icons = style::themes::active.icons;
+	if (icon(drawlist, open > 0.5f ? icons.down : icons.right, center, radius * 2.5f, color, open <= 0.5f))
+		return;
+	const float cos = cosf(open * pi * 0.5f), sin = sinf(open * pi * 0.5f);
+	const auto turned = [&](float x, float y) { return center + t_vec2(x * cos - y * sin, x * sin + y * cos) * radius; };
+	drawlist->fill_triangle(turned(0.75f, 0.f), turned(-0.75f, 0.866f), turned(-0.75f, -0.866f), color);
+}
+
 void mira::render::check_mark(t_drawlist* drawlist, t_vec2 pos, float size, t_rgba color) {
 	const float thickness = larger(size / 5.f, 1.f);
 	size -= thickness * 0.5f;

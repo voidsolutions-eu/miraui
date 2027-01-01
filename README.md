@@ -101,7 +101,7 @@ No frame allocates memory. `miraui_benchmark` measures all of this and more, and
 Without drawing them in between, a frame of sixty widgets is built in 0.014 ms, and the same ones take 0.017 ms in Dear ImGui 1.92.9b. [`miraui_compare`](docs/tools.md#mirauis-own-tests-and-the-benchmark) times both in turns.
 
 ## What there is
-* **[Widgets](docs/widgets.md)**: buttons, sliders, text boxes, menus, dialogs, lists, [tables](docs/widgets.md#tables) that are sorted, searched and arranged by the user, [dragging](docs/widgets.md#dragging) with a line of code at either end, cards that [go to their new place](docs/widgets.md#things-that-change-places) like on a spring, and [your own](docs/widgets.md#a-widget-of-your-own)
+* **[Widgets](docs/widgets.md)**: buttons, sliders, text boxes, menus, dialogs, lists, [tables](docs/widgets.md#tables) that are sorted, searched and arranged by the user, [trees](docs/widgets.md#trees), [dragging](docs/widgets.md#dragging) with a line of code at either end, cards that [go to their new place](docs/widgets.md#things-that-change-places) like on a spring, and [your own](docs/widgets.md#a-widget-of-your-own)
 * **[Panels](docs/app.md#whats-in-the-window)** in rows, columns and grids, and the user can pull at the edge between two of them
 * **[The window](docs/window.md)**: no frame of the system's, but resized, snapped and maximized like any other, see-through with the desktop blurred behind it on Windows and KDE Plasma, and as many of them as an app wants
 * **[What else the system has](docs/system.md)**: its window to pick files, dropping and pasting them, notifications, an icon next to the clock, keys that work while another program is in front

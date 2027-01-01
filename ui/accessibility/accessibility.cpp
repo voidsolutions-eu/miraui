@@ -59,8 +59,8 @@ std::pair<int, int> t_tree::position(const t_node& node) const {
     return out;
 }
 
-bool mira::accessibility::is_picked_from(e_role role) { return role == e_role::list || role == e_role::choices || role == e_role::tabs || role == e_role::table; }
-bool mira::accessibility::can_be_picked(e_role role) { return role == e_role::option || role == e_role::choice || role == e_role::tab || role == e_role::table_row; }
+bool mira::accessibility::is_picked_from(e_role role) { return role == e_role::list || role == e_role::choices || role == e_role::tabs || role == e_role::table || role == e_role::tree; }
+bool mira::accessibility::can_be_picked(e_role role) { return role == e_role::option || role == e_role::choice || role == e_role::tab || role == e_role::table_row || role == e_role::tree_row; }
 bool mira::accessibility::can_press(const t_node& node) { return node.role == e_role::button || node.role == e_role::link || node.role == e_role::column || node.role == e_role::message || (node.role == e_role::menu_item && !(node.state & state_opens)); }
 bool mira::accessibility::can_toggle(const t_node& node) { return node.role == e_role::checkbox || node.role == e_role::toggle || (node.role == e_role::menu_item && node.state & state_checkable); }
 bool mira::accessibility::has_range(const t_node& node) { return (node.role == e_role::slider || node.role == e_role::number || node.role == e_role::progress) && node.max > node.min; }
@@ -190,7 +190,7 @@ static void act() { // what a reader asked for, one a frame
         to_show = node->id;
         return;
     }
-    if (action.what == e_action::close && !can_press(*node)) { // what it opened is a popup
+    if (action.what == e_action::close && !can_press(*node) && node->role != e_role::tree_row) { // what it opened is a popup
         if (node->state & state_open)
             core::close_popups(node->level);
         return;
@@ -213,8 +213,15 @@ static void act() { // what a reader asked for, one a frame
     if (action.what == e_action::select && node->role == e_role::text_box)
         core::edit(action.id);
     core::reached = action.id;
-    if (pressed)
+    if (pressed && (node->role != e_role::tree_row || action.what == e_action::press)) // that one picks it
         core::press(action.id);
+}
+
+bool mira::accessibility::given_open(t_id id, bool* open) {
+    if ((action.what != e_action::open && action.what != e_action::close) || action.id != id || core::disabled || core::measuring())
+        return false;
+    *open = action.what == e_action::open;
+    return true;
 }
 
 bool mira::accessibility::given_number(t_id id, double* number) {
@@ -270,7 +277,7 @@ static int add(t_id id, e_role role, const char* label, const t_about& about, in
     node.value = about.value ? about.value : ""; // the strings keep their memory
     node.help = about.help ? about.help : "";
     node.amount = about.amount, node.min = about.min, node.max = about.max, node.step = about.step;
-    node.position = about.position, node.count = about.count;
+    node.position = about.position, node.count = about.count, node.depth = about.depth;
     node.cursor = node.anchor = -1;
     node.rect = node.shown = t_rect();
     node.parent = parent;
@@ -488,7 +495,7 @@ void mira::accessibility::end_frame(bool stayed) {
                     node.rect = all;
             }
             const bool cell = node.role == e_role::cell;
-            if ((cell || node.role == e_role::row || node.role == e_role::table_row) && node.name.empty()) // it says what's in it, a cell only the texts
+            if ((cell || node.role == e_role::row || node.role == e_role::table_row || node.role == e_role::tree_row) && node.name.empty()) // it says what's in it, a cell only the texts
                 for (int k = node.first; k >= 0; k = tree.nodes[k].next) {
                     if (cell && tree.nodes[k].role != e_role::text)
                         continue;
