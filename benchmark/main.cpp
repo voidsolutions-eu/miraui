@@ -219,6 +219,24 @@ static void in_order() { // ten thousand rows that can be put in another order
 	window::end();
 }
 
+static void plots() { // three times a million values, closer and farther in each frame
+	static const std::vector<float> values = [] {
+		std::vector<float> out;
+		for (int i = 0; i < 1000000; i++)
+			out.push_back(sinf((float)i * 0.0001f) + (float)(i * 7919LL % 1000) * 0.001f);
+		return out;
+	}();
+	static widgets::t_plot_view view;
+	window::begin("plots", t_vec2(0.f, 0.f), ui::size);
+	render::titlebar();
+	render::groupbox::area(t_rect(t_vec2(0.f, style::titlebar::height), ui::size));
+	render::groupbox::begin("A million values", "", render::groupbox::fullscreen);
+	for (const char* const name : { "One", "Two", "Three" })
+		widgets::plot(name, values, { .unit = " mV", .step = 0.004, .time = true, .view = &view });
+	render::groupbox::end();
+	window::end();
+}
+
 static void remembering() { // the gallery's page with shaders that have a memory
 	gallery::page = 1;
 	gallery::window();
@@ -251,6 +269,11 @@ static void hover_and_scroll(int frame) {
 static void scroll(int frame) {
 	input::add_mouse_pos(t_vec2(400.f, 300.f));
 	input::add_wheel(frame % 120 < 60 ? -3.f : 3.f);
+}
+
+static void zoom(int frame) {
+	input::add_mouse_pos(t_vec2(400.f, 200.f));
+	input::add_wheel(frame % 60 < 30 ? 1.f : -1.f);
 }
 
 static void stir(int frame) { input::add_mouse_pos(t_vec2(400.f + 300.f * sinf(frame * 0.05f), 330.f + 200.f * sinf(frame * 0.08f))); } // the smoke, and what's over it
@@ -293,6 +316,7 @@ static const std::vector<t_scene> scenes = {
 	{ "photos", photos, "", scroll },
 	{ "table", table, "", scroll },
 	{ "dragging", in_order, "", drag },
+	{ "plots", plots, "", zoom },
 	{ "memory", remembering, "", stir }, // the last one, letting go of what it remembers would be another scene's
 };
 
