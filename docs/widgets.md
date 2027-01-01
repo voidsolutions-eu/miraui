@@ -225,6 +225,8 @@ widgets::plot("Load", load, { .unit = " %" });
 widgets::plot("Computer", { { "cpu", cpu }, { "memory", memory }, { "disk", disk } }, { .min = 0.f, .max = 100.f, .unit = " %", .newest = 60 });
 ```
 
+![a pulse, breaths and a heart one under the other, all at the same second of a night](../assets/preview_plots.jpg)
+
 * **What the values are:** any numbers in a `std::vector`, an array or a `std::span`, or a member of the app's own structs, `{ samples, &t_sample::load }`. They can be others in every frame, and more. One that's `NAN` leaves a gap in the line.
 * **Where they are:** `.from` is the place of the first one and `.step` how far it is to the next, then that's written under the line. With `.time = true` they're seconds, and the time of the day when they count from 1970 like `time()`. `.place` and `.text` are functions that write a place and a value in another way.
 * **Up and down** it goes as far as what shows, to an even number. `.min` and `.max` say something else.
@@ -239,6 +241,8 @@ if (widgets::button("The last hour"))
 ```
 * **Many values:** a frame takes 0.03 ms to build with a thousand values and 0.05 ms with ten million. Where many of them are in one pixel it's filled as far as they go, and stronger where most of them are. None is left out: a single one that's higher than all others shows. New ones at the end are there at once, older ones that change among millions after a while. Another `.version` says so right away.
 * **The look** is `plot` in the theme. What's under the line can be a shader, `style::fills::plot = shaders::halftone{}`, for all plots or in a scope. With a `parameter(color, ink, own)` it has the color of the line.
+
+`examples/plots/` (`build/mira_plots`) has a night of someone's heart, ten million values, to go into until there's a single beat.
 
 ## A widget of your own
 `widgets::custom()` does what all widgets have in common: its place and its label, the mouse, the keyboard with its ring, being disabled, and what screen readers and tests are told. What's left is drawing it:

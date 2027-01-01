@@ -11,6 +11,7 @@ Small apps to start from, they're built along with MiraUI: `build/mira_table` is
 | [windows](windows/) | `mira_windows` | notes in a [window](../docs/window.md#more-windows) each, an icon next to the clock, and a key for a new one from anywhere |
 | [table](table/) | `mira_table` | [a million files](../docs/widgets.md#tables) to sort, search and pick from |
 | [files](files/) | `mira_files ~/project` | what's in a folder as a [tree](../docs/widgets.md#trees), and the picked file next to it: a page, a picture or code |
+| [plots](plots/) | `mira_plots` | a night of someone's heart in ten million values: [plots](../docs/widgets.md#plots) that show the same part of it, and a shader under one of the lines |
 | [board](board/) | `mira_board` | cards that are [dragged](../docs/widgets.md#dragging) from one column to another |
 | [cards](cards/) | `mira_cards` | cards that are searched and sorted, and [go to their new place](../docs/widgets.md#things-that-change-places) |
 | [pictures](pictures/) | `mira_pictures ~/Pictures` | a folder full of [photos](../docs/pictures.md), and one of them large |
