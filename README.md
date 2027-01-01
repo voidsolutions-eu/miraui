@@ -111,7 +111,7 @@ Without drawing them in between, a frame of sixty widgets is built in 0.014 ms, 
 * **[Markdown, code and a chat](docs/chat.md)**: also while a text is still being written, 69 languages, what changed between two files, and a message box with commands
 * **[Accessibility](docs/accessibility.md)**: everything can be used with the keyboard alone, screen readers read and use it on Windows and Linux, and it follows the system's reduced motion and high contrast
 * **[Tools and tests](docs/tools.md)**: what a frame costs and what keeps the window awake, and tests that use an app like a person would, in milliseconds
-* **[Examples](examples/)**: thirteen small apps to start from
+* **[Examples](examples/)**: fourteen small apps to start from
 
 ## Building
 **Windows:** open `miraUI.sln` in Visual Studio and build, or use CMake.
