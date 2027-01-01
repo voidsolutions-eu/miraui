@@ -515,6 +515,12 @@
     <ClCompile Include="ui\widgets\picture.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
+    <ClCompile Include="ui\widgets\plot.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="ui\widgets\plot_values.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
     <ClCompile Include="ui\widgets\progress.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
@@ -830,6 +836,12 @@
       <Filter>Header Files</Filter>
     </ClInclude>
     <ClInclude Include="ui\widgets\list.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="ui\widgets\plot.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="ui\widgets\plot_values.h">
       <Filter>Header Files</Filter>
     </ClInclude>
     <ClInclude Include="ui\widgets\table.h">

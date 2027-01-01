@@ -236,6 +236,8 @@ set(miraui_sources
     ui/widgets/fold.cpp
     ui/widgets/icon_button.cpp
     ui/widgets/menu.cpp
+    ui/widgets/plot.cpp
+    ui/widgets/plot_values.cpp
     ui/widgets/progress.cpp
     ui/widgets/suggestions.cpp
     ui/widgets/table.cpp

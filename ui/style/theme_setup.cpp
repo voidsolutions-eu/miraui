@@ -41,6 +41,11 @@ static void raise_contrast(mira::style::themes::t_theme& theme) {
 	theme.code.comment = t_tone(tones::text).alpha(0.8f);
 	theme.diff.number = theme.diff.fold_text = theme.files.about = theme.files.folder = theme.files.file = theme.table.faint = theme.table.name = text;
 	theme.table.line = faint;
+	theme.plot.faint = theme.plot.pointer = text;
+	theme.plot.grid = t_tone(tones::text).alpha(0.3f);
+	for (t_tone* const line : { &theme.plot.line_2, &theme.plot.line_3, &theme.plot.line_4, &theme.plot.line_5, &theme.plot.line_6 })
+		*line = line->mix(tones::text, 0.4f);
+	theme.plot.thickness = larger(theme.plot.thickness, 2.f);
 	theme.popup.tint = tones::panel;
 	theme.dialog.behind = t_color(0, 0, 0, 200);
 	theme.snap.border = accent;
@@ -87,6 +92,7 @@ void mira::style::themes::initialize() {
 	light.frame_border = t_color(0, 0, 0, 0);
 	light.frame_fill = t_color(236, 236, 240, 255);
 	light.glass_floor = 0.6f;
+	light.plot.line_2 = t_color(201, 79, 16), light.plot.line_3 = t_color(0, 138, 112), light.plot.line_4 = t_color(31, 116, 214), light.plot.line_5 = t_color(160, 106, 0), light.plot.line_6 = t_color(201, 50, 111);
 
 	// flat: greys, thin lines and the accent only where something is on or picked. nothing in it moves by itself
 	graphite = dark;
@@ -189,7 +195,7 @@ static auto in_use() { // everything that set() and update() change
 	using namespace mira::style;
 	return std::tie(target, themes::active, general::main_color, general::accent, general::rounding, general::rounding_window, general::rounding_popup, general::padding, general::spacing, general::inner_spacing,
 		frame::size_padding, frame::border_size, scrollbar::width, layout::gap, titlebar::height, sidebar::width, groupbox::height,
-		fills::window, fills::panel, fills::popup, fills::title, fills::button, fills::tab, fills::frame, fills::accent, apps);
+		fills::window, fills::panel, fills::popup, fills::title, fills::button, fills::tab, fills::frame, fills::accent, fills::plot, apps);
 }
 template<class... T> static std::tuple<T...> copy(const std::tuple<T&...>& values) { return values; }
 

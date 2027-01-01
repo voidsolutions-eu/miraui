@@ -87,7 +87,7 @@ namespace {
     enum e_at_role {
         role_check_box = 7, role_check_menu_item = 8, role_column_header = 10, role_combo_box = 11, role_dialog = 16, role_frame = 23, role_image = 27, role_label = 29, role_list = 31, role_list_item = 32,
         role_menu = 33, role_menu_item = 35, role_page_tab = 37, role_page_tab_list = 38, role_panel = 39, role_password_text = 40, role_progress_bar = 42, role_push_button = 43,
-        role_radio_button = 44, role_slider = 51, role_spin_button = 52, role_table = 55, role_table_cell = 56, role_text = 61, role_toggle_button = 62, role_tree = 65, role_application = 75, role_entry = 79, role_heading = 83, role_link = 88,
+        role_radio_button = 44, role_slider = 51, role_spin_button = 52, role_table = 55, role_table_cell = 56, role_text = 61, role_toggle_button = 62, role_tree = 65, role_application = 75, role_entry = 79, role_chart = 80, role_heading = 83, role_link = 88,
         role_table_row = 90, role_tree_item = 91, role_list_box = 98, role_notification = 101,
     };
     enum e_at_state {
@@ -133,6 +133,7 @@ static t_name role_of(const t_node* of) { // null is the app
     case e_role::cell: return { role_table_cell, "table cell" };
     case e_role::tree: return { role_tree, "tree" };
     case e_role::tree_row: return { role_tree_item, "tree item" };
+    case e_role::plot: return { role_chart, "chart" };
     case e_role::choice: return { role_radio_button, "radio button" };
     case e_role::tabs: return { role_page_tab_list, "page tab list" };
     case e_role::tab: return { role_page_tab, "page tab" };

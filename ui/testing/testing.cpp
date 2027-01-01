@@ -22,8 +22,8 @@ static t_vec2 first_size; // start()'s
 static const char* role_name(e_role role) {
     static const char* const names[] = { "window", "group", "text", "image", "button", "checkbox", "toggle", "slider", "number", "text box", "progress",
         "combo", "color", "list", "option", "row", "choices", "choice", "tabs", "tab", "menu", "menu item", "dialog", "message",
-        "heading", "link", "table", "column", "table row", "cell", "tree", "tree row" };
-    static_assert(count(names) == (int)e_role::tree_row + 1);
+        "heading", "link", "table", "column", "table row", "cell", "tree", "tree row", "plot" };
+    static_assert(count(names) == (int)e_role::plot + 1);
     return names[(int)role];
 }
 

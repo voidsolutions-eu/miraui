@@ -32,6 +32,7 @@ namespace mira::accessibility {
 		heading, link, // in a text. a heading's position is its level, from 1
 		table, column, table_row, cell, // column: its name on top, pressing it sorts. a row can be picked and has its cells in it
 		tree, tree_row, // a row can be picked, and opened when something is in it
+		plot, // its value says what the lines are at, and how far they go
 	};
 	enum e_state : unsigned int {
 		state_disabled = 1 << 0, state_focusable = 1 << 1, state_focused = 1 << 2,
@@ -90,6 +91,7 @@ namespace mira::accessibility {
 		const char* ascending = "Ascending", * descending = "Descending"; // what a table is sorted by
 		const char* place = "%d of %d"; // where a row is now that was moved
 		const char* width = "Width", * height = "Height"; // of what has an edge to pull at, see layout::resizable()
+		const char* reach = "from %s to %s"; // the lowest and the highest value of a plot
 	} words;
 
 	// the reader's side

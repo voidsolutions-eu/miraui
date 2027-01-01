@@ -279,4 +279,5 @@ namespace mira::style::fills {
 	inline effects::t_fill tab;      // held is 1 for the active one
 	inline effects::t_fill frame;    // of combo() and segmented()
 	inline effects::t_fill accent;   // what's filled in the accent: a toggle that's on, a slider up to its knob, the picked segment
+	inline effects::t_fill plot;     // what's under the line of a plot
 }

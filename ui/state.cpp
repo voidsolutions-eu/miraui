@@ -124,6 +124,6 @@ static const ui::t_kept sizes(ui::of_look, style::general::rounding, style::gene
     style::groupbox::height, style::groupbox::padding, style::groupbox::title_style);
 static const ui::t_kept look(ui::of_look, style::general::main_color, style::general::accent, style::window::background, style::window::noise, style::window::glass_blur, style::window::glass_opacity, style::window::resize_edge,
     style::themes::active, style::themes::lerp_speed, style::tones::colors,
-    style::fills::window, style::fills::panel, style::fills::popup, style::fills::title, style::fills::button, style::fills::tab, style::fills::frame, style::fills::accent,
+    style::fills::window, style::fills::panel, style::fills::popup, style::fills::title, style::fills::button, style::fills::tab, style::fills::frame, style::fills::accent, style::fills::plot,
     style::drawing::button, style::drawing::tab, style::drawing::checkbox, style::drawing::toggle, style::drawing::slider, style::drawing::combo);
 static const ui::t_kept window_options(ui::of_window, platform::resizable, platform::snapping, platform::min_size, platform::topmost);

@@ -438,6 +438,8 @@
     <ClCompile Include="ui\widgets\drag.cpp" />
     <ClCompile Include="ui\widgets\ordered.cpp" />
     <ClCompile Include="ui\widgets\picture.cpp" />
+    <ClCompile Include="ui\widgets\plot.cpp" />
+    <ClCompile Include="ui\widgets\plot_values.cpp" />
     <ClCompile Include="ui\widgets\shortcut.cpp" />
     <ClCompile Include="ui\widgets\table.cpp" />
     <ClCompile Include="ui\widgets\table_columns.cpp" />
@@ -515,6 +517,8 @@
     <ClInclude Include="ui\markdown\view.h" />
     <ClInclude Include="ui\widgets\drag.h" />
     <ClInclude Include="ui\widgets\list.h" />
+    <ClInclude Include="ui\widgets\plot.h" />
+    <ClInclude Include="ui\widgets\plot_values.h" />
     <ClInclude Include="ui\widgets\table.h" />
     <ClInclude Include="ui\widgets\table_columns.h" />
     <ClInclude Include="ui\widgets\table_rows.h" />

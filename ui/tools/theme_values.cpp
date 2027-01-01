@@ -347,7 +347,7 @@ void t_theme_values::shader(t_row& row) { // which one all widgets of a kind hav
 
 static const char* about_fill(int fill) {
     static constexpr const char* about[] = { "What render::background() draws", "The groupboxes, the titlebar and render::panel()", "Of combos, menus and dialogs", "Of the groupboxes", "", "", "Of combos, text boxes and choices",
-        "What's filled in it: a toggle that's on, a slider up to its knob, the picked choice" };
+        "What's filled in it: a toggle that's on, a slider up to its knob, the picked choice", "Under the line of one" };
     static_assert(count(about) == count(themes::all_fills));
     return about[fill];
 }

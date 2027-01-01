@@ -36,14 +36,14 @@ using accessibility::can_be_picked;
 using accessibility::can_press;
 using accessibility::can_toggle;
 using accessibility::has_range;
-static bool has_value(const t_node& node) { return node.role == e_role::text_box || node.role == e_role::number || node.role == e_role::combo || node.role == e_role::color || node.role == e_role::slider || node.role == e_role::progress; }
+static bool has_value(const t_node& node) { return node.role == e_role::text_box || node.role == e_role::number || node.role == e_role::combo || node.role == e_role::color || node.role == e_role::slider || node.role == e_role::progress || node.role == e_role::plot; }
 static bool tells_text(const t_node& node) { return accessibility::has_text(node) && !(node.state & accessibility::state_password); }
 
 static long control_type(const t_node& node) {
     switch (node.role) {
     case e_role::window: return UIA_WindowControlTypeId;
     case e_role::text: return UIA_TextControlTypeId;
-    case e_role::image: return UIA_ImageControlTypeId;
+    case e_role::image: case e_role::plot: return UIA_ImageControlTypeId;
     case e_role::button: case e_role::toggle: case e_role::color: return UIA_ButtonControlTypeId; // one that toggles is read as a switch
     case e_role::checkbox: return UIA_CheckBoxControlTypeId;
     case e_role::slider: return UIA_SliderControlTypeId;
@@ -492,7 +492,7 @@ struct t_element : t_object<IRawElementProviderSimple, IRawElementProviderFragme
         return secret ? E_ACCESSDENIED : found;
     }
     HRESULT STDMETHODCALLTYPE get_IsReadOnly(BOOL* out) override {
-        return look_up([&](const t_tree&, const t_node& node) { *out = node.state & (accessibility::state_read_only | accessibility::state_disabled) || node.role == e_role::progress || node.role == e_role::combo || node.role == e_role::color; });
+        return look_up([&](const t_tree&, const t_node& node) { *out = node.state & (accessibility::state_read_only | accessibility::state_disabled) || node.role == e_role::progress || node.role == e_role::combo || node.role == e_role::color || node.role == e_role::plot; });
     }
     HRESULT STDMETHODCALLTYPE SetValue(double value) override {
         bool can = false, in_range = false;
@@ -813,7 +813,7 @@ void mira::platform::describe(const t_tree& before, const t_tree& now) { // on t
         if (node.name != old->name)
             changed(node.id, UIA_NamePropertyId, text(node.name));
         if (node.value != old->value && !(node.state & accessibility::state_password)) {
-            if (has_value(node))
+            if (has_value(node) && node.role != e_role::plot) // that's another one all the time, it's read when someone goes there
                 changed(node.id, UIA_ValueValuePropertyId, text(node.value));
             if (has_range(node)) {
                 VARIANT amount;

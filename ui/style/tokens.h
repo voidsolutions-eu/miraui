@@ -310,6 +310,20 @@ namespace mira::style {
 			t_tone line = t(tones::text).alpha(0.12f);  // under the names and between them
 			t_tone edge = tones::accent;                // between two columns while it's pulled at, also what layout::resizable() has
 		} table;
+		struct t_plot {
+			t_tone line = tones::accent;                // the first one, and those after it. the seventh is like the first again
+			t_tone line_2 = t_color(231, 102, 36), line_3 = t_color(0, 168, 136), line_4 = t_color(51, 140, 237), line_5 = t_color(210, 142, 5), line_6 = t_color(226, 77, 139);
+			t_tone text = tones::text;
+			t_tone faint = t(tones::text).alpha(0.55f); // what the lines are called, and the numbers at the edges
+			t_tone grid = t(tones::text).alpha(0.1f);
+			t_tone pointer = t(tones::text).alpha(0.4f); // where the mouse is
+			float thickness = 1.5f;
+			float fill = 0.4f;   // so much of the line's color is under it, less and less down to 0. when there's only one
+			float rare = 0.4f;   // and where there are so many values that it's as wide as they go: where only a few of them are
+			float dot = 3.5f;    // on the line where the mouse is, its radius
+			float height = 150.f;
+			float speed = 14.f;  // it goes along when values come in, and up and down when they're higher than all others
+		} plot;
 		struct t_drop { // on what takes files or what's dragged, while something that fits is on its way
 			t_tone fill = t(tones::accent).alpha(0.08f);
 			t_tone border = t(tones::accent).alpha(0.5f);

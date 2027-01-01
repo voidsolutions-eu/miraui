@@ -4417,6 +4417,8 @@ static void states() { // one ui doesn't notice another being built between its 
         float wide = 120.f;
         std::vector<t_branch> tree = { { "in", { { "here" }, { "there" } } }, { "out", { { "too" } } }, { "about" } };
         t_branch* branch = nullptr;
+        std::vector<float> load = { 3.f, 8.f, 2.f, 9.f };
+        widgets::t_plot_view view;
     };
     static t_values app;
     static int dragging = 0, gliding = 0; // in so many frames something was
@@ -4453,6 +4455,7 @@ static void states() { // one ui doesn't notice another being built between its 
         widgets::suggestions("Names", names.data(), (int)names.size());
         widgets::text_area("Notes", &app.notes, 3);
         widgets::shortcut("Keys", &app.keys, { .plain = true });
+        widgets::plot("Load", { { "one", app.load }, { "two", std::span(app.load).first(4) } }, { .step = 1.0, .view = &app.view, .height = 100.f });
         for (const widgets::t_file& file : widgets::takes_files())
             app.name = file.name;
         widgets::combo("Pick", &app.picked, picks, 3);
@@ -4490,6 +4493,7 @@ static void states() { // one ui doesn't notice another being built between its 
         if (i % 19 == 8) given::drag(t_vec2(60.f, 60.f + i), { .paths = { "/a", "/b" } });
         if (i % 19 == 14) given::drop();
         if (i % 23 == 4) std::reverse(app.order.begin(), app.order.end());
+        app.load.push_back((float)(i * 7 % 10));
         if (i == 30) style::themes::set(style::themes::light);
         if (i == 60) style::set_scale(1.5f);
         if (i == 80) widgets::toast("saved", widgets::toast_success, 0.4f);

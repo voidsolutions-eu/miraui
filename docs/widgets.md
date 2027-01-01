@@ -216,6 +216,30 @@ if (tree.opened) // a double click, or enter
 
 `examples/files/` (`build/mira_files ~/project`) shows what's in a folder, and the picked file next to it, in 84 lines.
 
+## Plots
+Values over time, or whatever else has one after another at the same distance. The app keeps them, a plot draws a line through as many as there are:
+```cpp
+static std::vector<float> load; // a new one every second
+
+widgets::plot("Load", load, { .unit = " %" });
+widgets::plot("Computer", { { "cpu", cpu }, { "memory", memory }, { "disk", disk } }, { .min = 0.f, .max = 100.f, .unit = " %", .newest = 60 });
+```
+
+* **What the values are:** any numbers in a `std::vector`, an array or a `std::span`, or a member of the app's own structs, `{ samples, &t_sample::load }`. They can be others in every frame, and more. One that's `NAN` leaves a gap in the line.
+* **Where they are:** `.from` is the place of the first one and `.step` how far it is to the next, then that's written under the line. With `.time = true` they're seconds, and the time of the day when they count from 1970 like `time()`. `.place` and `.text` are functions that write a place and a value in another way.
+* **Up and down** it goes as far as what shows, to an even number. `.min` and `.max` say something else.
+* **Pointing at one** with the mouse says what all of the lines are at there. `plot()` returns which one it is, for a tooltip or another plot.
+* **Going closer:** a plot that gets a `widgets::t_plot_view` of the app goes closer with the wheel, to where the mouse is. Dragging moves it along, a double click shows all of it again, and the arrows do the same. Plots that get the same view always show the same part, even when one has a value each second and the other one 250. The app can change it, too, and the plots glide there:
+```cpp
+static widgets::t_plot_view view;
+widgets::plot("Pulse", pulse, { .from = began, .step = 1.0, .time = true, .view = &view });
+widgets::plot("Heart", heart, { .from = began, .step = 0.004, .time = true, .view = &view });
+if (widgets::button("The last hour"))
+    view.from = now - 3600.0, view.to = now;
+```
+* **Many values:** a frame takes 0.03 ms to build with a thousand values and 0.05 ms with ten million. Where many of them are in one pixel it's filled as far as they go, and stronger where most of them are. None is left out: a single one that's higher than all others shows. New ones at the end are there at once, older ones that change among millions after a while. Another `.version` says so right away.
+* **The look** is `plot` in the theme. What's under the line can be a shader, `style::fills::plot = shaders::halftone{}`, for all plots or in a scope. With a `parameter(color, ink, own)` it has the color of the line.
+
 ## A widget of your own
 `widgets::custom()` does what all widgets have in common: its place and its label, the mouse, the keyboard with its ring, being disabled, and what screen readers and tests are told. What's left is drawing it:
 ```cpp
