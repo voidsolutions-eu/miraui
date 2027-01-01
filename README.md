@@ -937,6 +937,9 @@ On Windows, release builds don't load DLLs from next to the executable, so a DLL
 
 Release builds also turn on Control Flow Guard (`/guard:cf`) and CET shadow stack support (`/CETCOMPAT`). On Linux the CMake build asks for the usual hardening (stack protector, fortify, full RELRO, non-executable stack, PIE) instead of relying on the compiler defaults.
 
+## Credits
+This began as [mistline/celosUI](https://github.com/mistline/celosUI), made by mistline and Celos. It has changed a lot since and goes its own way now, but it started with their work.
+
 ## Known issues
 * Rounding a window that uses the Windows blur gives weird looking edges, use the shader background for rounded windows (see Effects)
 * On X11 without a compositor the window isn't see-through, the parts that should be (like rounded corners) are black
