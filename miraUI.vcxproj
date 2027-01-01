@@ -350,6 +350,7 @@
     <ClCompile Include="ui\win32\ui_automation.cpp" />
     <ClCompile Include="ui\layout\glides.cpp" />
     <ClCompile Include="ui\layout\layout.cpp" />
+    <ClCompile Include="ui\layout\resizable.cpp" />
     <ClCompile Include="ui\widgets\swatches.cpp" />
     <ClCompile Include="ui\widgets\custom.cpp" />
     <ClCompile Include="ui\widgets\dialog.cpp" />

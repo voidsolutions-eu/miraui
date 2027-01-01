@@ -308,7 +308,7 @@ namespace mira::style {
 			t_tone column_moved = t(tones::panel).mix(tones::text, 0.12f); // while it's dragged somewhere else
 			t_tone name = t(tones::text).alpha(0.55f);  // of a column
 			t_tone line = t(tones::text).alpha(0.12f);  // under the names and between them
-			t_tone edge = tones::accent;                // between two columns while it's pulled at
+			t_tone edge = tones::accent;                // between two columns while it's pulled at, also what layout::resizable() has
 		} table;
 		struct t_drop { // on what takes files or what's dragged, while something that fits is on its way
 			t_tone fill = t(tones::accent).alpha(0.08f);

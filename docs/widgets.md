@@ -79,6 +79,14 @@ const t_vec2 size = layout::measure([&] { card(); }, 300.f);                    
 
 A groupbox in a cell of a column, or of a row that's as tall as the window, fills the cell. On a page that scrolls it's as tall as what's in it, and those next to each other in a row or a grid are as tall as the tallest of them.
 
+How wide or tall a cell is can be up to the user. They pull at the edge between it and the next one, or go there with tab and use the arrows:
+```cpp
+static float side = 220.f;
+variables::keep("side", &side); // it's the same the next time the app runs, see app.md
+layout::row({ layout::resizable(&side, 120.f), layout::grow(1.f, 300.f) }, files, editor); // files gets at least 120, and leaves editor 300
+```
+In a window that's too small for it the cell is narrower, and it has its width again once there's room.
+
 ## Menus, dialogs and toasts
 What opens over the window goes with the widget before it, or by its name:
 ```cpp

@@ -1,6 +1,6 @@
 #include <ui/testing/testing.h>
 
-// windows made of panels: groupboxes in rows, columns and grids
+// windows made of panels: groupboxes in rows, columns and grids, and edges between them that the user pulls at: layout::resizable()
 
 using namespace mira;
 using testing::check;
@@ -19,6 +19,20 @@ struct t_page : testing::t_app {
         float width = 0.f;
         use([&width] { width = ui::size.x; });
         return from_the_right ? t_rect(width - node->rect.max.x, node->rect.min.y, width - node->rect.min.x, node->rect.max.y) : node->rect;
+    }
+    void mouse(t_vec2 at) {
+        use([at] { input::add_mouse_pos(t_vec2(from_the_right ? ui::size.x - at.x : at.x, at.y)); });
+        frames(1);
+    }
+    void button(bool down) {
+        use([down] { input::add_mouse_button(input::left, down); });
+        frames(1);
+    }
+    bool pull(const char* edge, t_vec2 by) { return drag(edge, t_vec2(from_the_right ? -by.x : by.x, by.y)); }
+    int cursor() {
+        int out = 0;
+        use([&out] { out = ui::cursor; });
+        return out;
     }
 };
 
@@ -41,10 +55,10 @@ static std::string typed;
 
 static void three() {
     window::begin();
-    layout::row({ layout::fixed(side), layout::grow(1.f, 200.f) },
+    layout::row({ layout::resizable(&side, 100.f, 500.f), layout::grow(1.f, 200.f) },
         [] { panel("Files", 2); },
         [] {
-            layout::column({ layout::grow(1.f, 100.f), layout::fixed(below) },
+            layout::column({ layout::grow(1.f, 100.f), layout::resizable(&below, 80.f) },
                 [] {
                     render::groupbox::begin("Text");
                     widgets::text_box("Name", &typed);
@@ -72,6 +86,175 @@ static void fills_the_window() {
     check(is(app.at("Files").width(), 200.f) && is(app.at("Text").max.x, 1000.f - left) && is(app.at("Output").max.y, 700.f - left) && is(app.at("Output").height(), 120.f), "the one that grows has what a larger window adds");
 }
 
+static void pulled() {
+    side = 200.f, below = 120.f, buttons = 2;
+    typed.clear();
+    t_page app(three);
+    app.hover("Width");
+    check(app.cursor() == ui::cursor_resize_x, "the mouse shows that the edge between two cells can be pulled");
+    app.hover("Height");
+    check(app.cursor() == ui::cursor_resize_y, "the one in a column too");
+    app.hover("Save");
+    check(app.cursor() != ui::cursor_resize_x && app.cursor() != ui::cursor_resize_y, "and not next to it");
+
+    app.pull("Width", { 60.f, 0.f });
+    check(side == 260.f && is(app.at("Files").width(), 260.f) && is(app.at("Text").min.x, app.at("Files").max.x + 8.f), ("pulled, it's as wide as that" + told(app.at("Files"))).c_str());
+    app.pull("Height", { 0.f, -50.f });
+    check(below == 170.f && is(app.at("Output").height(), 170.f) && is(app.at("Text").max.y, app.at("Output").min.y - 8.f), "the last one of a column has its edge above it");
+
+    // nothing is behind the mouse
+    const t_vec2 edge = app.at("Width").center();
+    app.mouse(edge + t_vec2(3.f, 40.f));
+    app.button(true);
+    bool follows = true;
+    for (const float x : { 20.f, 90.f, 91.f, 30.f, -45.f, -40.f }) {
+        app.mouse(edge + t_vec2(3.f + x, 40.f));
+        follows &= is(app.at("Files").max.x, edge.x - 4.f + x) && is(app.at("Text").min.x, edge.x + 4.f + x);
+    }
+    check(follows, "both panels are at the mouse in each frame");
+    app.mouse(edge + t_vec2(-600.f, 40.f));
+    check(side == 100.f && is(app.at("Files").width(), 100.f), "it doesn't get smaller than its least");
+    app.mouse(edge + t_vec2(600.f, 40.f));
+    check(side == 500.f && is(app.at("Files").width(), 500.f), "nor larger than its most");
+    app.mouse(edge + t_vec2(-20.f, 40.f));
+    check(is(side, 237.f), ("and it's at the mouse again once that's back (" + std::to_string(side) + ")").c_str());
+    app.button(false);
+    app.settle();
+    app.mouse(edge + t_vec2(100.f, 40.f));
+    check(is(side, 237.f), "let go, it stays");
+    app.pull("Height", { 0.f, -600.f });
+    check(is(app.at("Text").height(), 100.f), ("the others keep their least" + told(app.at("Text"))).c_str());
+    app.pull("Height", { 0.f, 1000.f });
+    check(below == 80.f, "pulled the other way it's at its own");
+}
+
+static void less_room() {
+    side = 400.f, below = 120.f, buttons = 2;
+    t_page app(three);
+    app.resize({ 500.f, 600.f });
+    app.settle();
+    const float left = app.at("Files").min.x, room = 500.f - left * 2.f;
+    check(is(app.at("Files").width(), room - 8.f - 200.f) && is(app.at("Text").width(), 200.f) && side == 400.f, ("in a smaller window it's as wide as the others leave" + told(app.at("Files"))).c_str());
+    app.resize({ 800.f, 600.f });
+    app.settle();
+    check(is(app.at("Files").width(), 400.f), "and as wide as it was in a larger one");
+    app.resize({ 500.f, 600.f });
+    app.settle();
+    app.click(app.find("Width")->shown.center());
+    check(side == 400.f, "a click on its edge changes nothing");
+    app.pull("Width", { -30.f, 0.f });
+    check(is(side, room - 8.f - 200.f - 30.f), "it's pulled from where it shows");
+    app.use([] { style::set_scale(1.25f); });
+    app.settle();
+    check(is(app.at("Text").width(), 250.f) && is(app.at("Files").max.x, app.at("Text").min.x - 10.f) && fabsf(app.at("Files").min.x - 500.f + app.at("Text").max.x) < 1.1f, ("the least grows with the scale" + told(app.at("Files"))).c_str());
+    side = 120.f;
+    app.settle();
+    check(is(app.at("Files").width(), 150.f), "so does what it is itself");
+    app.pull("Width", { 11.f, 0.f });
+    check(is(side * 1.25f, 161.f) && is(app.at("Files").width(), 161.f), ("and a pull is as far as the mouse goes (" + std::to_string(side) + ")").c_str());
+}
+
+static void without_a_mouse() {
+    side = 200.f, below = 120.f, buttons = 2;
+    typed.clear();
+    t_page app(three);
+    for (int i = 0; i < 20 && !(app.find("Width")->state & accessibility::state_focused); i++)
+        app.press("Tab");
+    check(app.find("Width")->state & accessibility::state_focused, "the keyboard goes to an edge");
+    app.press(from_the_right ? "Left" : "Right");
+    check(side == 210.f, "the arrows pull it");
+    app.press(from_the_right ? "Shift+Right" : "Shift+Left");
+    check(side == 160.f, "with shift farther");
+    for (int i = 0; i < 4; i++)
+        app.press(from_the_right ? "Shift+Right" : "Shift+Left");
+    check(side == 100.f && is(app.at("Files").width(), 100.f), "up to its least");
+    for (int i = 0; i < 20 && !(app.find("Height")->state & accessibility::state_focused); i++)
+        app.press("Tab");
+    app.press("Up");
+    check(below == 130.f, "one in a column goes up and down");
+    app.press("Down");
+    app.press("Down");
+    check(below == 110.f, "the way the key says");
+
+    const accessibility::t_node* const width = app.find("Width");
+    check(width->role == accessibility::e_role::slider && width->amount == 100.f && width->min == 100.f && width->max == 500.f, "a screen reader knows how wide it is and can be");
+    app.set("Width", 300.0);
+    check(side == 300.f && is(app.at("Files").width(), 300.f), "and sets it");
+
+    app.click("Name");
+    app.type("Mi");
+    app.pull("Width", { 20.f, 0.f });
+    app.type("a");
+    check(typed == "Mia" && side == 320.f, "what's typed into keeps the keyboard while an edge is pulled");
+}
+
+// several, and ones that share what's left
+
+static float first, second;
+static int kind;
+static void in_a_row() {
+    window::begin();
+    const auto one = [] { panel("One", 1); };
+    const auto two = [] { panel("Two", 1); };
+    const auto more = [] { panel("Three", 1); };
+    switch (kind) {
+    case 0: layout::row({ layout::resizable(&first, 40.f, FLT_MAX, "Left edge"), layout::resizable(&second, 40.f, FLT_MAX, "Right edge"), layout::grow(1.f, 100.f) }, one, two, more); break;
+    case 1: layout::row({ layout::grow(1.f, 100.f), layout::resizable(&first), layout::resizable(&second) }, one, two, more); break;
+    case 2: layout::row({ layout::grow(), layout::resizable(&first), layout::grow(3.f) }, one, two, more); break;
+    case 3: layout::row({ layout::resizable(&first) }, one); break;
+    }
+    window::end();
+}
+
+static void several() {
+    const auto pull = [](t_page& app, int which, float by) { // they have the same name, this is the one counted from the left
+        float x = app.at("One").max.x + 4.f;
+        if (which == 1)
+            x = app.at("Two").max.x + 4.f;
+        app.mouse({ x, 300.f });
+        app.button(true);
+        app.mouse({ x + by * 0.5f, 300.f });
+        app.mouse({ x + by, 310.f });
+        app.button(false);
+        app.settle();
+    };
+    {
+        first = 150.f, second = 200.f, kind = 0;
+        t_page app(in_a_row);
+        pull(app, 0, 40.f);
+        check(first == 190.f && second == 200.f && is(app.at("Two").width(), 200.f), "of two next to each other each has its own edge");
+        pull(app, 1, -30.f);
+        check(first == 190.f && second == 170.f, "the second one too");
+        app.set("Left edge", 210.0);
+        app.pull("Right edge", { 10.f, 0.f });
+        check(first == 210.f && second == 180.f && !app.has("Width"), "and its own name, when the app gives it one");
+        first = 500.f, second = 300.f;
+        app.settle();
+        check(is(app.at("One").width(), 500.f) && is(app.at("Three").width(), 100.f) && is(app.at("Two").width(), app.at("Three").min.x - app.at("One").max.x - 16.f), "the first one keeps what it has when there isn't room for both");
+    }
+    {
+        first = 150.f, second = 200.f, kind = 1;
+        t_page app(in_a_row);
+        pull(app, 0, -40.f);
+        check(first == 190.f && second == 200.f, "behind one that grows their edges are in front of them");
+        pull(app, 1, 30.f);
+        check(first == 190.f && second == 170.f, "of the last one as well");
+    }
+    {
+        first = 200.f, kind = 2;
+        t_page app(in_a_row);
+        const float right = app.at("Two").max.x;
+        pull(app, 1, 60.f);
+        check(is(app.at("Two").max.x, right + 60.f), ("between two that grow its edge goes as far as the mouse does, and it grows to both sides (" + std::to_string(first) + ")").c_str());
+    }
+    {
+        first = 200.f, kind = 3;
+        t_page app(in_a_row);
+        pull(app, 0, 100.f);
+        check(first == 300.f && is(app.at("One").width(), 300.f), "one by itself has its edge behind it");
+    }
+}
+
 // in what scrolls
 
 static int lines;
@@ -81,7 +264,7 @@ static void page() {
     widgets::button("After");
     layout::grid(200.f, 5, [](int i) { panel(("In a grid " + std::to_string(i)).c_str(), 1 + i); });
     widgets::button("After the grid");
-    layout::row({ layout::fixed(side), layout::grow() },
+    layout::row({ layout::resizable(&side), layout::grow() },
         [] { panel("Left", 2); },
         [] { panel("Right", 5); });
     widgets::button("The end");
@@ -110,11 +293,40 @@ static void as_tall_as_whats_in_it() {
     app.show("The end");
     const t_rect left = app.at("Left"), right = app.at("Right");
     check(is(left.min.y, right.min.y) && is(left.max.y, right.max.y) && is(right.max.y - app.at("Right 4").max.y, around), ("so are those in a row" + told(left)).c_str());
+    const t_rect edge = app.at("Width");
+    check(is(edge.max.y, right.max.y) && is(edge.min.y, right.min.y), ("the edge in it is as tall as the tallest" + told(edge)).c_str());
+    app.pull("Width", { 50.f, 0.f });
+    check(side == 250.f && is(app.at("Left").width(), 250.f), "and can be pulled there too");
 
     app.show("Before");
     const float before = app.at("By itself").min.y;
     app.wheel("By itself 0", -2.f);
     check(app.at("By itself").min.y < before - 50.f, "over one of them the whole page scrolls");
+}
+
+static void plain() { // without a groupbox
+    layout::row({ layout::resizable(&side), layout::grow() },
+        [] { widgets::button("One"); },
+        [] { widgets::button("Two\nin two lines"); });
+    widgets::tooltip("For the last one");
+    const widgets::disabled all;
+    layout::row({ layout::resizable(&below), layout::grow() }, [] { widgets::button("Three"); }, [] { widgets::button("Four"); });
+}
+
+static void between_widgets() {
+    side = 200.f, below = 120.f;
+    t_page app(window::page<plain>);
+    const t_rect one = app.at("One"), two = app.at("Two\nin two lines"), edge = app.at("Width");
+    check(is(one.center().y, two.center().y) && is(edge.min.y, smaller(one.min.y, two.min.y)) && is(edge.max.y, larger(one.max.y, two.max.y)) && is(two.min.x, one.min.x + 208.f), ("there can be an edge between any two cells, as tall as the row" + told(edge)).c_str());
+    app.pull("Width", { -40.f, 0.f });
+    check(side == 160.f && is(app.at("Two\nin two lines").min.x, one.min.x + 168.f), "that's pulled");
+    check(app.find("Two\nin two lines")->help == "For the last one", "a tooltip after the row is for the last widget in it");
+    const t_rect three = app.at("Three"), four = app.at("Four");
+    app.mouse({ four.min.x - 4.f, four.center().y });
+    app.button(true);
+    app.mouse({ four.min.x + 50.f, four.center().y });
+    app.button(false);
+    check(below == 120.f && is(app.at("Four").min.x, four.min.x) && three.max.x < four.min.x, "a disabled one isn't");
 }
 
 // with a name each, they go to their new place
@@ -216,7 +428,12 @@ int main(int argc, char** argv) {
     if (!testing::start({ 800.f, 600.f }))
         return 1;
     fills_the_window();
+    pulled();
+    less_room();
+    without_a_mouse();
+    several();
     as_tall_as_whats_in_it();
+    between_widgets();
     gliding();
     fitting_cells();
     in_each_other();

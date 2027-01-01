@@ -41,6 +41,8 @@ Its examples are left out in both cases, `-DMIRAUI_BUILD_EXAMPLES=ON` has them b
 ## What's in the window
 `window::page<draw>` puts what `draw()` adds on one panel that fills the window, and scrolls when there's more than fits. For more than one panel a function draws the whole window: `window::begin()` has its background and its titlebar, [rows and columns](widgets.md#rows-columns-and-grids) say where the panels go, and a groupbox fills its cell.
 ```cpp
+static float side = 220.f;
+
 static void files() {
     render::groupbox::begin("Files", "Everything in the folder");
     for (const std::string& file : folder)
@@ -50,7 +52,7 @@ static void files() {
 
 static void draw() {
     window::begin();
-    layout::row({ layout::fixed(220.f), layout::grow() }, files, [] {
+    layout::row({ layout::resizable(&side), layout::grow() }, files, [] { // the user can pull at the edge between the two
         layout::column({ layout::grow(), layout::fixed(140.f) }, editor, output); // two more like files()
     });
     window::end();

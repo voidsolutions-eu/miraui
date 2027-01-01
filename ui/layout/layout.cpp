@@ -82,6 +82,13 @@ void mira::layout::share(const t_size* sizes, int count, float room, float* out)
     }
 }
 
+static const mira::layout::t_edges* edges_in(const t_size* sizes, int count) { // that the user can pull at, null without any
+    for (int i = 0; i < count; i++)
+        if (sizes[i].edges)
+            return sizes[i].edges;
+    return nullptr;
+}
+
 static void sizes_of(const t_size* sizes, const t_cell* cells, int count, t_vec2 room, bool across, float* out) {
     const float scale = mira::style::scale;
     std::fill_n(out, count, 0.f);
@@ -94,7 +101,11 @@ static void sizes_of(const t_size* sizes, const t_cell* cells, int count, t_vec2
         else if (sizes[i].grows <= 0.f)
             out[i] = rounded(sizes[i].size * scale);
     }
-    share(sizes, count, (across ? room.x : room.y) - rounded(mira::style::layout::gap) * (count - 1), out);
+    const float left = (across ? room.x : room.y) - rounded(mira::style::layout::gap) * (count - 1);
+    if (const mira::layout::t_edges* const edges = edges_in(sizes, count))
+        edges->share(sizes, count, left, across, out);
+    else
+        share(sizes, count, left, out);
 }
 
 void mira::layout::row(const t_size* sizes, const t_cell* cells, int count) {
@@ -123,6 +134,8 @@ void mira::layout::row(const t_size* sizes, const t_cell* cells, int count) {
         bottom = larger(bottom, at.y + core::end_cell(before).y);
         x += widths[i] + gap;
     }
+    if (const t_edges* const edges = edges_in(sizes, count))
+        edges->add(sizes, count, t_rect(pos, t_vec2(x - gap, tall ? pos.y + room.y : bottom)), true, widths);
     core::layout(t_vec2(x - gap - pos.x, bottom - pos.y));
 }
 
@@ -142,6 +155,8 @@ void mira::layout::column(const t_size* sizes, const t_cell* cells, int count, f
         core::end_cell(before);
         y += heights[i] + gap;
     }
+    if (const t_edges* const edges = edges_in(sizes, count))
+        edges->add(sizes, count, t_rect(pos, t_vec2(pos.x + room.x, y - gap)), false, heights);
     core::layout(t_vec2(room.x, y - gap - pos.y));
 }
 

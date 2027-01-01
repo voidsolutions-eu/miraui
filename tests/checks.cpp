@@ -4410,6 +4410,7 @@ static void states() { // one ui doesn't notice another being built between its 
         std::string columns;
         std::vector<std::string> order = { "first", "second", "third", "fourth" };
         int dropped = 0;
+        float wide = 120.f;
     };
     static t_values app;
     static int dragging = 0, gliding = 0; // in so many frames something was
@@ -4431,7 +4432,7 @@ static void states() { // one ui doesn't notice another being built between its 
                 gliding += i == 0 && core::surface()->glide.x != 0.f;
             });
         });
-        layout::row({ layout::fixed(120.f), layout::grow() }, [] { on_a_panel("In a cell", 1); }, [] { on_a_panel("Next to it", 2); });
+        layout::row({ layout::resizable(&app.wide), layout::grow() }, [] { on_a_panel("In a cell", 1); }, [] { on_a_panel("Next to it", 2); });
         widgets::button(("Dropped " + std::to_string(app.dropped) + "###dropped").c_str());
         app.dropped += widgets::takes<std::string>().has_value();
         dragging += widgets::dragged<std::string>() != nullptr;

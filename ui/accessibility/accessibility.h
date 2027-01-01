@@ -87,6 +87,7 @@ namespace mira::accessibility {
 		const char* remove = "Remove %s"; // an attachment
 		const char* ascending = "Ascending", * descending = "Descending"; // what a table is sorted by
 		const char* place = "%d of %d"; // where a row is now that was moved
+		const char* width = "Width", * height = "Height"; // of what has an edge to pull at, see layout::resizable()
 	} words;
 
 	// the reader's side

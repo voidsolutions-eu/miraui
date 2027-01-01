@@ -482,6 +482,9 @@
     <ClCompile Include="ui\layout\layout.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
+    <ClCompile Include="ui\layout\resizable.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
     <ClCompile Include="ui\widgets\custom.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>

@@ -10,14 +10,25 @@
 //       [&] { widgets::button("Save"); });
 // sizes are at scale 1. between cells is style::layout::gap, and style::layout::align says where in a row the lower ones go
 namespace mira::layout {
+	struct t_edges;
 	struct t_size {
 		float size = 0.f, grows = 0.f; // grows: its share of what the others leave
 		float min = 0.f, max = FLT_MAX;
 		bool fits = false;
+		float* user = nullptr; // what the user makes of it, see resizable()
+		const char* label = nullptr;
+		const t_edges* edges = nullptr;
 	};
 	constexpr t_size fixed(float size) { return { .size = size }; }
 	constexpr t_size grow(float share = 1.f, float min = 0.f, float max = FLT_MAX) { return { .grows = share, .min = min, .max = max }; }
 	constexpr t_size fit(float min = 0.f, float max = FLT_MAX) { return { .min = min, .max = max, .fits = true }; } // as big as what's in it
+	// as big as the user wants it, they pull at the edge between it and the next cell, or go there with tab and use the arrows. the others keep
+	// their least, and while there's less room than that it gets smaller without forgetting what it was. to have it the next time the app runs:
+	//   static float side = 220.f;
+	//   variables::keep("side", &side);
+	//   layout::row({ layout::resizable(&side, 120.f), layout::grow(1.f, 300.f) }, files, editor);
+	// label is what screen readers and tests call the edge, "Width" or "Height" when there's only one of them
+	t_size resizable(float* size, float min = 40.f, float max = FLT_MAX, const char* label = nullptr);
 
 	struct t_cell { // a function with what it captured, which only has to be there during the call
 		void* data;
@@ -26,6 +37,10 @@ namespace mira::layout {
 	};
 	template<class T> t_cell cell(T& fill) { return { (void*)std::addressof(fill), [](void* data) { (*(std::remove_reference_t<T>*)data)(); } }; }
 
+	struct t_edges { // what resizable() does, which an app that doesn't use it doesn't have
+		void (*share)(const t_size* sizes, int count, float room, bool across, float* out); // in place of share()
+		void (*add)(const t_size* sizes, int count, const t_rect& all, bool across, const float* out); // what's pulled at, once the cells are laid out
+	};
 	void share(const t_size* sizes, int count, float room, float* out); // how much of the room each gets, in pixels. out: those that don't grow have theirs in there already
 	void row(const t_size* sizes, const t_cell* cells, int count);                  // side by side, over the width there is. 32 cells at most, like column()
 	void column(const t_size* sizes, const t_cell* cells, int count, float height); // one under the other, 0 is the height that's left. for a header, what's between and a footer

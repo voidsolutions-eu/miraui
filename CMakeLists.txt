@@ -196,6 +196,7 @@ set(miraui_sources
     ui/system/tray.cpp
     ui/layout/glides.cpp
     ui/layout/layout.cpp
+    ui/layout/resizable.cpp
     ui/tools/code_places.cpp
     ui/tools/costs_page.cpp
     ui/tools/inspect.cpp
