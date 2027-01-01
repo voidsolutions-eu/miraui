@@ -34,31 +34,40 @@ static void show(t_card& card) {
 	});
 }
 
-void board() {
-	window::begin();
-	const float top = style::titlebar::height, width = ui::size.x / count(now.columns), below = 60.f * style::scale;
-	for (int i = 0; i < count(now.columns); i++) {
-		t_column& column = now.columns[i];
-		const int cards = (int)column.cards.size();
-		render::groupbox::area(t_rect(t_vec2(width * i, top), t_vec2(width * (i + 1), ui::size.y - below)));
-		render::groupbox::begin(column.name, (std::to_string(cards) + (cards == 1 ? " card" : " cards")).c_str(), render::groupbox::fullscreen);
-		widgets::list(column.name, &column.cards, show, { .shares = true });
-		render::groupbox::end();
-	}
+static void cards_of(t_column& column) {
+	const int cards = (int)column.cards.size();
+	render::groupbox::begin(column.name, (std::to_string(cards) + (cards == 1 ? " card" : " cards")).c_str());
+	widgets::list(column.name, &column.cards, show, { .shares = true });
+	render::groupbox::end();
+}
 
-	// the lists take what's dragged from anywhere, when it's a t_card
-	core::set_cursor(t_vec2(style::frame::size_padding.x, ui::size.y - below));
-	widgets::button("New card");
-	widgets::drags(t_card{ now.next, "Something new", "" });
-	widgets::tooltip("Drag it to a column");
+static void buttons() { // the lists take what's dragged from anywhere, when it's a t_card
+	layout::row({ layout::fit(), layout::fit() },
+		[] {
+			widgets::button("New card");
+			widgets::drags(t_card{ now.next, "Something new", "" });
+			widgets::tooltip("Drag it to a column");
+		},
+		[] {
+			widgets::button("Throw away");
+			if (const auto card = widgets::takes<t_card>())
+				for (t_column& column : now.columns)
+					std::erase(column.cards, *card);
+		});
 	for (const t_column& column : now.columns)
 		for (const t_card& card : column.cards)
 			now.next = larger(now.next, card.id + 1);
+}
 
-	core::same_line();
-	widgets::button("Throw away");
-	if (const auto card = widgets::takes<t_card>())
-		for (t_column& column : now.columns)
-			std::erase(column.cards, *card);
+void board() {
+	window::begin();
+	layout::column({ layout::grow(), layout::fit() },
+		[] {
+			layout::row({ layout::grow(), layout::grow(), layout::grow() },
+				[] { cards_of(now.columns[0]); },
+				[] { cards_of(now.columns[1]); },
+				[] { cards_of(now.columns[2]); });
+		},
+		buttons);
 	window::end();
 }

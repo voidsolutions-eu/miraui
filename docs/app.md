@@ -39,23 +39,29 @@ FetchContent_MakeAvailable(miraui)
 Its examples are left out in both cases, `-DMIRAUI_BUILD_EXAMPLES=ON` has them built too.
 
 ## What's in the window
-`window::page<draw>` puts what `draw()` adds on one panel that fills the window, and scrolls when there's more than fits. For more than one panel a function draws the whole window: `window::begin()` has its background and its titlebar, and groupboxes share the room under that.
+`window::page<draw>` puts what `draw()` adds on one panel that fills the window, and scrolls when there's more than fits. For more than one panel a function draws the whole window: `window::begin()` has its background and its titlebar, [rows and columns](widgets.md#rows-columns-and-grids) say where the panels go, and a groupbox fills its cell.
 ```cpp
+static void files() {
+    render::groupbox::begin("Files", "Everything in the folder");
+    for (const std::string& file : folder)
+        widgets::text(file.c_str());
+    render::groupbox::end();
+}
+
 static void draw() {
     window::begin();
-    render::groupbox::begin("Sound", "What there is to hear"); // two go under each other, render::groupbox::four as the third argument makes it a 2x2 grid
-    widgets::slider_float("Volume", &volume, 0.f, 1.f);
-    render::groupbox::end();
-    render::groupbox::begin("Picture");
-    widgets::toggle("Sharper", &sharper);
-    render::groupbox::end();
+    layout::row({ layout::fixed(220.f), layout::grow() }, files, [] {
+        layout::column({ layout::grow(), layout::fixed(140.f) }, editor, output); // two more like files()
+    });
     window::end();
 }
 
 int main() {
-    return ui::run("Settings", draw);
+    return ui::run("Notes", draw);
 }
 ```
+Without a layout around them groupboxes share the window, two under each other, or four with `render::groupbox::four` as the third argument.
+
 What's on a page of its own goes behind a tab, `widgets::underline_tabs()` is a row of them and `render::tabs()` has them one under the other for a sidebar. The parts of a window are functions too (`ui/render/render.h`), for one that's put together in another way. All of the small [examples](../examples/) start with one of these two.
 
 ## Its icon, name and version

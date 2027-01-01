@@ -60,7 +60,8 @@ namespace mira::render {
 		void area(const t_rect& room); // the groupboxes after this go in room, with style::frame::size_padding around them
 		float title_height(const char* description = ""); // of the title at the top, grows when the text needs it
 		void body(t_drawlist* drawlist, const t_vec2 offset, const t_vec2 offset_max, const char* title = "", const char* description = "");
-		// layout: fullscreen fills the area, two stack in it, four make a 2x2 grid. groupbox::index picks the cell. without a title,
+		// in a cell of layout::row() or column() it fills the cell, and in what scrolls it's as tall as what's in it. without a layout around it
+		// it goes in the area: fullscreen fills that, two stack in it, four make a 2x2 grid, groupbox::index picks the cell. without a title,
 		// "##settings" doesn't show one either, it's only the panel
 		void begin(const char* title, const char* description = "", e_group_layout layout = e_group_layout::two);
 		void end();

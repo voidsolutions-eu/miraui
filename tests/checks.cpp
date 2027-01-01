@@ -4414,6 +4414,12 @@ static void states() { // one ui doesn't notice another being built between its 
     static t_values app;
     static int dragging = 0, gliding = 0; // in so many frames something was
     static const char* const picks[] = { "one", "two", "three" };
+    static const auto on_a_panel = [](const char* name, int lines) {
+        render::groupbox::begin(name);
+        for (int i = 0; i < lines; i++)
+            widgets::text("A line");
+        render::groupbox::end();
+    };
     const t_ui items = [] {
         widgets::checkbox("State", &app.on);
         widgets::tooltip("What it's for");
@@ -4425,6 +4431,7 @@ static void states() { // one ui doesn't notice another being built between its 
                 gliding += i == 0 && core::surface()->glide.x != 0.f;
             });
         });
+        layout::row({ layout::fixed(120.f), layout::grow() }, [] { on_a_panel("In a cell", 1); }, [] { on_a_panel("Next to it", 2); });
         widgets::button(("Dropped " + std::to_string(app.dropped) + "###dropped").c_str());
         app.dropped += widgets::takes<std::string>().has_value();
         dragging += widgets::dragged<std::string>() != nullptr;

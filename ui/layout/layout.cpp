@@ -17,13 +17,19 @@ static void fill_in(const t_cell& cell, int index) { // index: its ids are its o
         mira::core::pop_id();
 }
 
-static t_vec2 measure_in(const t_cell& cell, int index, t_vec2 size, bool fills) { // in a cell that big at the cursor
+enum e_panels { no_panel, a_panel, panels }; // groupboxes in a cell. a_panel: one, and nothing under it, so it can be as tall as what's next to it
+
+static t_vec2 measure_in(const t_cell& cell, int index, t_vec2 size, bool fills, bool tall = false, e_panels* has = nullptr) { // in a cell that big at the cursor
     using namespace mira;
     core::begin_measure();
     const t_vec2 pos = core::cursor();
-    const core::t_cell_before before = core::begin_cell(t_rect(pos, pos + size), fills);
+    const core::t_cell_before before = core::begin_cell(t_rect(pos, pos + size), fills, tall);
+    const auto& in_it = core::surface()->panels;
+    const int first = in_it.count;
     fill_in(cell, index);
     const t_vec2 out = core::end_cell(before);
+    if (has)
+        *has = in_it.count == first ? no_panel : in_it.count == first + 1 && in_it.bottom >= pos.y + out.y ? a_panel : panels;
     core::end_measure();
     return larger(out, t_vec2(0.f, 0.f));
 }
@@ -101,15 +107,18 @@ void mira::layout::row(const t_size* sizes, const t_cell* cells, int count) {
     float widths[max_cells], heights[max_cells] = {};
     sizes_of(sizes, cells, count, room, true, widths);
     float tallest = 0.f;
+    const bool tall = core::is_tall();
+    e_panels has[max_cells] = {};
     if (style::layout::align > 0.f)
         for (int i = 0; i < count; i++) {
-            heights[i] = measure_in(cells[i], i, t_vec2(widths[i], room.y), !sizes[i].fits).y;
+            heights[i] = measure_in(cells[i], i, t_vec2(widths[i], room.y), !sizes[i].fits, tall, &has[i]).y;
             tallest = larger(tallest, heights[i]);
         }
     float x = pos.x, bottom = pos.y;
     for (int i = 0; i < count; i++) {
-        const t_vec2 at(x, pos.y + whole((tallest - heights[i]) * style::layout::align));
-        const core::t_cell_before before = core::begin_cell(t_rect(at, t_vec2(x + widths[i], pos.y + room.y)), !sizes[i].fits);
+        const bool same = !tall && has[i] == a_panel; // groupboxes next to each other are as tall as the tallest
+        const t_vec2 at(x, pos.y + (has[i] ? 0.f : whole((tallest - heights[i]) * style::layout::align)));
+        const core::t_cell_before before = core::begin_cell(t_rect(at, t_vec2(x + widths[i], pos.y + (same ? tallest : room.y))), !sizes[i].fits, tall || same);
         fill_in(cells[i], i);
         bottom = larger(bottom, at.y + core::end_cell(before).y);
         x += widths[i] + gap;
@@ -128,7 +137,7 @@ void mira::layout::column(const t_size* sizes, const t_cell* cells, int count, f
     sizes_of(sizes, cells, count, room, false, heights);
     float y = pos.y;
     for (int i = 0; i < count; i++) {
-        const core::t_cell_before before = core::begin_cell(t_rect(t_vec2(pos.x, y), t_vec2(pos.x + room.x, y + heights[i])), true);
+        const core::t_cell_before before = core::begin_cell(t_rect(t_vec2(pos.x, y), t_vec2(pos.x + room.x, y + heights[i])), true, true);
         fill_in(cells[i], i);
         core::end_cell(before);
         y += heights[i] + gap;
@@ -157,11 +166,23 @@ void mira::layout::grid(float min_width, int count, void (*fill)(void* data, int
     const t_group group;
     const t_vec2 pos = core::cursor(), room = core::room();
     const t_columns all = columns(min_width);
+    const t_id key = core::measuring() ? 0 : hash("##panels", core::surface()->group.id);
+    const bool with_panels = key && core::kept(key, false); // then those of a line are as tall, so it's measured first
+    const int panels_before = core::surface()->panels.count;
     float y = pos.y;
     for (int i = 0; i < count; i += all.count) {
-        float bottom = y;
-        for (int k = i; k < smaller(i + all.count, count); k++) {
-            const core::t_cell_before before = core::begin_cell(t_rect(pos.x + all.left(k - i), y, pos.x + all.right(k - i), pos.y + room.y), true);
+        const int end = smaller(i + all.count, count);
+        float bottom = y, tallest = 0.f;
+        uint32_t same = 0; // which of them have one
+        for (int k = i; with_panels && k < smaller(end, i + 32); k++) {
+            e_panels has = no_panel;
+            const auto one = [&] { fill(data, k); };
+            tallest = larger(tallest, measure_in(cell(one), -1, t_vec2(all.right(k - i) - all.left(k - i), room.y), true, false, &has).y);
+            same |= (has == a_panel ? 1u : 0u) << (k - i);
+        }
+        for (int k = i; k < end; k++) {
+            const bool tall = k - i < 32 && (same >> (k - i) & 1);
+            const core::t_cell_before before = core::begin_cell(t_rect(pos.x + all.left(k - i), y, pos.x + all.right(k - i), tall ? y + tallest : pos.y + room.y), true, tall);
             const int place = core::push_place(k);
             fill(data, k);
             core::pop_place(place);
@@ -169,6 +190,8 @@ void mira::layout::grid(float min_width, int count, void (*fill)(void* data, int
         }
         y = bottom + all.gap;
     }
+    if (const bool has = core::surface()->panels.count != panels_before; key && has != with_panels)
+        core::keep(key, has);
     core::layout(t_vec2(room.x, y - all.gap - pos.y));
 }
 

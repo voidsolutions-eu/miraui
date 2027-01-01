@@ -8,6 +8,7 @@ int main() {
 	if (!testing::start({ 900.f, 600.f }))
 		return 1;
 	testing::t_app app(board);
+	check(app.find("New card")->rect.max.x < app.find("Throw away")->rect.min.x && app.find("Throw away")->rect.max.x < 300.f, "both buttons show, next to each other");
 	const auto where = [&](const char* card) { return app.has(card) ? app.find(card)->rect.min : t_vec2(); };
 	app.drag("Draw the icons", "Rent a room", { 0.5f, 3.f }); // under it
 	check(where("Draw the icons").x == where("Rent a room").x && where("Draw the icons").y > where("Rent a room").y, "a card goes to another column");

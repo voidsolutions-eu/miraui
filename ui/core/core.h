@@ -85,6 +85,7 @@ namespace mira::core {
 	float item_width();  // how wide a frame is by default, 65% of the surface's width
 	float item_width(float label); // the same with a label that wide next to it: in a cell of layout::row() both together fill the cell
 	float fill_width(float width); // how wide something is that fills a cell, width outside of one or in one that fits what's in it
+	bool is_tall();      // what's being filled is as tall as it is whatever is in it: a window, a cell of layout::column(). what a groupbox fills
 	float line_end();    // where the surface's content ends on the right
 	float text_offset(); // how far under the cursor the text of the items on this line sits, text after them lines up with it
 	t_vec2 item_size(t_vec2 size, float default_w, float default_h); // a 0 takes the default, a negative is that far from the content's right or bottom
@@ -216,6 +217,8 @@ namespace mira::core {
 		bool same_line = false;
 		float margin = 0.f;  // kept free on the right by what's as wide as there's room, the scrollbar goes in it
 		bool in_cell = false, cell_fills = false; // see layout::row(). fills: widgets are as wide as the cell
+		bool cell_tall = false; // it's as tall as it is whatever is in it, a groupbox takes all of that
+		struct { int count = 0; float bottom = 0.f; } panels; // the groupboxes in it, and where the last one ends. those next to each other are as tall
 		t_rect cell;         // where its content goes, scrolled along with it
 		bool from_left = false; // begun in a from_left, all of it is
 		float about = 0.f;   // and x would be about - x in the ui
@@ -251,10 +254,10 @@ namespace mira::core {
 	struct t_cell_before { // the surface's layout, end_cell() puts it back
 		t_vec2 cursor, cursor_max, cursor_line_end;
 		float line_height, line_height_last, line_text_offset, line_text_offset_last;
-		bool same_line, in_cell, cell_fills;
+		bool same_line, in_cell, cell_fills, cell_tall;
 		t_rect cell, work;
 	};
-	t_cell_before begin_cell(const t_rect& cell, bool fills); // content goes in there from here on
+	t_cell_before begin_cell(const t_rect& cell, bool fills, bool tall = false); // content goes in there from here on
 	t_vec2 end_cell(const t_cell_before& before);             // how big it was
 	void scroll_by(t_surface* surface, float notches); // the mouse wheel, see surfaces.cpp
 	float wheel_to_side(const t_rect& bb, t_id id);    // how many of them are for something that goes to the side, positive is to where a line begins. id: its surface's

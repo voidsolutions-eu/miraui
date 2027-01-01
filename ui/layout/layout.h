@@ -85,7 +85,7 @@ namespace mira::layout {
 	t_columns columns(float min_width);
 
 	// how big something would be, without drawing it: a card around text, a panel that has to know its height first. what's in it
-	// can't be used meanwhile, so run the same function again to have it. width 0 is the width there is. not for groupboxes
+	// can't be used meanwhile, so run the same function again to have it. width 0 is the width there is
 	t_vec2 measure_cell(const t_cell& fill, float width);
 	template<class T> requires std::is_invocable_v<T&>
 	t_vec2 measure(T&& fill, float width = 0.f) { return measure_cell(cell(fill), width); }

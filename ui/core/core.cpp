@@ -767,6 +767,10 @@ t_vec2 mira::core::room() {
 	const float margin = s->in_cell ? 0.f : larger(s->margin - (s->scrollbar ? style::scrollbar::width : 0.f), 0.f);
 	return larger(available() - t_vec2(margin, 0.f), t_vec2(0.f, 0.f));
 }
+bool mira::core::is_tall() {
+	const t_surface* s = stack.back();
+	return s->in_cell ? s->cell_tall : s->kind == t_surface::window;
+}
 float mira::core::item_width() { return item_width(0.f); }
 float mira::core::item_width(float label) {
 	const t_surface* s = stack.back();
@@ -853,7 +857,7 @@ void mira::core::begin_measure() {
 	s->scroll = from->scroll, s->scroll_max = from->scroll_max, s->scrollbar = from->scrollbar;
 	s->item_width = from->item_width;
 	s->margin = from->margin;
-	s->in_cell = from->in_cell, s->cell_fills = from->cell_fills, s->cell = from->cell;
+	s->in_cell = from->in_cell, s->cell_fills = from->cell_fills, s->cell_tall = from->cell_tall, s->cell = from->cell;
 	s->from_left = from->from_left, s->about = from->about;
 	s->cursor = s->cursor_start = s->cursor_max = s->cursor_line_end = from->cursor;
 	s->line_height = s->line_height_last = s->line_text_offset = s->line_text_offset_last = 0.f;
@@ -873,11 +877,12 @@ t_vec2 mira::core::end_measure() {
 
 bool mira::core::measuring() { return measures > 0; }
 
-mira::core::t_cell_before mira::core::begin_cell(const t_rect& cell, bool fills) {
+mira::core::t_cell_before mira::core::begin_cell(const t_rect& cell, bool fills, bool tall) {
 	t_surface* s = stack.back();
-	const t_cell_before before = { s->cursor, s->cursor_max, s->cursor_line_end, s->line_height, s->line_height_last, s->line_text_offset, s->line_text_offset_last, s->same_line, s->in_cell, s->cell_fills, s->cell, s->work };
+	const t_cell_before before = { s->cursor, s->cursor_max, s->cursor_line_end, s->line_height, s->line_height_last, s->line_text_offset, s->line_text_offset_last, s->same_line, s->in_cell, s->cell_fills, s->cell_tall, s->cell, s->work };
 	s->in_cell = true;
 	s->cell_fills = fills;
+	s->cell_tall = tall;
 	s->cell = cell;
 	s->work.min.x = cell.min.x;
 	s->work.max.x = cell.max.x;
@@ -893,7 +898,7 @@ t_vec2 mira::core::end_cell(const t_cell_before& before) {
 	s->cursor = before.cursor, s->cursor_max = before.cursor_max, s->cursor_line_end = before.cursor_line_end;
 	s->line_height = before.line_height, s->line_height_last = before.line_height_last;
 	s->line_text_offset = before.line_text_offset, s->line_text_offset_last = before.line_text_offset_last;
-	s->same_line = before.same_line, s->in_cell = before.in_cell, s->cell_fills = before.cell_fills;
+	s->same_line = before.same_line, s->in_cell = before.in_cell, s->cell_fills = before.cell_fills, s->cell_tall = before.cell_tall;
 	s->cell = before.cell, s->work = before.work;
 	return size;
 }

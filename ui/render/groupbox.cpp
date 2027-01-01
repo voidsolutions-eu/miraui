@@ -3,9 +3,18 @@
 static const t_id active_spacing = mira::animations::key("groupbox_active_spacing");
 static const t_id text_color_key = mira::animations::key("Groupbox Text Color");
 
+namespace {
+	struct t_open {
+		bool placed = false, tall = true; // placed: by the layout, otherwise they share groupbox::room. tall: it fills the cell, otherwise it's as tall as what's in it
+		t_rect rect = {};
+		mira::core::t_cell_before before = {};
+	};
+}
+static std::vector<t_open> begun; // up to end(), there can be some in others
+
 // where the groupbox at groupbox::index goes in groupbox::room, moved down by the tab switch animation:
 // fullscreen takes all of it, two share the height, four make a 2x2 grid filled row by row
-static void rect(mira::render::groupbox::e_group_layout layout, t_vec2* offset, t_vec2* offset_max, t_vec2* offset_size) {
+static t_rect shared(mira::render::groupbox::e_group_layout layout) {
 	using mira::render::groupbox::e_group_layout;
 	const t_vec2 padding = mira::style::frame::size_padding;
 	const t_rect& room = mira::render::groupbox::room;
@@ -16,19 +25,9 @@ static void rect(mira::render::groupbox::e_group_layout layout, t_vec2* offset, 
 	const float width = (room.max.x - padding.x - left) / columns;
 	const float height = (room.height() / rows) - padding.y;
 
-	*offset = {
-		left + width * (cell % columns),
-		room.min.y + mira::animations::get(active_spacing) + padding.y + (height * (cell / columns))
-	};
-	*offset_max = {
-		offset->x + width - (cell % columns < columns - 1 ? padding.x : 0.f), // a gap between columns, the last one ends at the window's padding
-		offset->y + height - padding.y
-	};
-
-	*offset_size = {
-		offset_max->x - offset->x,
-		offset_max->y - offset->y
-	};
+	const t_vec2 pos(left + width * (cell % columns), room.min.y + mira::animations::get(active_spacing) + padding.y + (height * (cell / columns)));
+	const float gap = cell % columns < columns - 1 ? padding.x : 0.f; // between columns, the last one ends at the window's padding
+	return t_rect(pos, pos + t_vec2(width - gap, height - padding.y));
 }
 
 void mira::render::groupbox::area(const t_rect& new_room) {
@@ -95,25 +94,59 @@ void mira::render::groupbox::body(t_drawlist* drawlist, const t_vec2 offset, con
 }
 
 void mira::render::groupbox::begin(const char* title, const char* description, e_group_layout layout) {
-	t_drawlist* drawlist_window = core::drawlist();
-	t_vec2 offset, offset_max, offset_size;
-	rect(layout, &offset, &offset_max, &offset_size);
+	core::t_surface* const surface = core::surface();
+	const t_vec2 padding = style::frame::size_padding;
 	const float height = has_title(title, description) ? title_height(description) : 0.f;
+	const t_vec2 around(padding.x * 2.f, padding.y * 2.f + height);
 
 	core::push_id(ui::tab_current.c_str()); // the scroll area is per tab, titles can repeat in other tabs without sharing it (its scroll)
 	const t_id child = core::id(title);
 	core::pop_id();
-	accessibility::begin(hash("##groupbox", child), accessibility::e_role::group, title, { .help = description });
-	accessibility::extent(t_rect(offset, offset_max));
-	body(drawlist_window, offset, offset_max, title, description);
-	core::set_cursor(t_vec2(offset.x + style::frame::size_padding.x, offset.y + style::frame::size_padding.y + height));
-	scroll_area::begin(child, t_vec2(offset_size.x - style::frame::size_padding.x, offset_size.y - height - (2 * style::frame::size_padding.y)));
-	core::surface()->margin = style::frame::size_padding.x; // the same as on the left
-	tab_content.children.push_back(core::drawlist());
+
+	t_open now = { .placed = surface->in_cell || surface->kind != core::t_surface::window };
+	const bool measuring = core::measuring();
+	bool shows = !measuring;
+	if (now.placed) {
+		const t_vec2 pos = whole(core::cursor()), room = core::room();
+		const core::t_surface* const last = core::find(hash_of(child, surface->id));
+		now.tall = core::is_tall();
+		now.rect = t_rect(pos, pos + larger(t_vec2(room.x, now.tall ? room.y : last ? around.y + (float)last->content_height : 0.f), around + t_vec2(1.f, 1.f)));
+		now.before = core::begin_cell(now.rect, true);
+		shows &= now.tall || last; // how tall it is comes from the last frame
+	}
+	else
+		now.rect = shared(layout);
+	const t_rect& rect = now.rect;
+	begun.push_back(now);
+
+	if (!measuring) {
+		accessibility::begin(hash("##groupbox", child), accessibility::e_role::group, title, { .help = description });
+		accessibility::extent(rect);
+	}
+	if (shows)
+		body(core::drawlist(), rect.min, rect.max, title, description);
+	surface->cursor = rect.min + t_vec2(padding.x, padding.y + height);
+	scroll_area::begin(child, t_vec2(rect.width() - padding.x, rect.height() - around.y));
+	core::surface()->margin = padding.x; // the same as on the left
+	if (!measuring)
+		tab_content.children.push_back(core::drawlist());
 }
 
 void mira::render::groupbox::end() {
-	index += 1;
+	const t_open now = begun.back();
+	begun.pop_back();
+	const core::t_surface* const inside = core::surface();
+	const float content = inside->cursor_max.y - inside->cursor_start.y, around = now.rect.height() - inside->size.y;
 	scroll_area::end();
-	accessibility::end();
+	const bool measuring = core::measuring();
+	if (!measuring)
+		accessibility::end();
+	if (!now.placed) {
+		index += 1;
+		return;
+	}
+	core::end_cell(now.before);
+	const t_vec2 size(now.rect.width(), measuring && !now.tall ? around + content : now.rect.height());
+	core::layout(size);
+	core::surface()->panels = { core::surface()->panels.count + 1, now.rect.min.y + size.y };
 }

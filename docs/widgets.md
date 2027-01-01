@@ -77,6 +77,8 @@ const t_vec2 size = layout::measure([&] { card(); }, 300.f);                    
 ```
 `layout::grow(2.f, 100.f)` takes two shares and at least 100. `layout::column()` shares the height instead, for a header and a footer with the rest between them. Cells can have rows and columns in them again. `layout::glides()` is for what can [change places](#things-that-change-places).
 
+A groupbox in a cell of a column, or of a row that's as tall as the window, fills the cell. On a page that scrolls it's as tall as what's in it, and those next to each other in a row or a grid are as tall as the tallest of them.
+
 ## Menus, dialogs and toasts
 What opens over the window goes with the widget before it, or by its name:
 ```cpp
