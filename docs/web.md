@@ -19,7 +19,7 @@ cmake --install build/web --component hello --prefix site
 ```
 That's about 1.5 MB to load, once the server has compressed it, and half of it are the fonts. With `target_link_options(hello PRIVATE -sSINGLE_FILE)` all of it is in the page's script. It's larger, but opens from a folder on the computer or out of a mail as well. `--component examples` is a folder with the demo, all of the [examples](../examples/README.md) and a page to pick one from.
 
-`miraui_app()`'s `NAME` and `ABOUT` are the title of the page and what search engines show of it. With an `ICON` browsers offer to install it, in a window and with an icon of its own.
+`miraui_app()`'s `NAME` and `ABOUT` are the title of the page and what search engines show of it, and `LANGUAGE de` says that the app isn't in English. With an `ICON` browsers offer to install it, in a window and with an icon of its own.
 
 ## In a page of your own
 `miraui_app(hello main.cpp PAGE page.html)` takes your page in place of the one it makes. When that has a canvas for the app, the app fills it and is as large as the page says:
@@ -42,7 +42,7 @@ Nearly everything is there: more windows, text in any language with input method
 * **Keys of the browser**, like ctrl+T, F5 and F12, are still its own. The [tools](tools.md) are open after `tools::open()`
 * **Debug builds** don't reload shaders there, and the tools can't say where in the code a widget is made
 * **Fonts** of the computer can't be read. For more than what's compiled in there are `MIRAUI_SCRIPTS`, `MIRAUI_CJK` and `MIRAUI_COLOR_EMOJI`, see [Text](text.md)
-* **Screen readers** don't find the widgets there yet, only what `accessibility::announce()` says. The system's reduced motion and high contrast are followed
+* **Screen readers** read and use the app [like everywhere](accessibility.md). A page can't find out whether there's one, so the browser always has an element that nobody sees for each widget. Keeping them right takes half a millisecond for 1000 widgets, a few times a second
 
 `platform::window_state()` is `window_in_page` while it's a part of a page. The titlebar has no buttons then, because the browser's window has them, and `platform::fullscreen()` still makes it as large as the screen.
 

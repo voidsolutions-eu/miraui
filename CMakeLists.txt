@@ -376,6 +376,7 @@ elseif(MIRAUI_PLATFORM STREQUAL "web")
         ui/web/files_web.cpp
         ui/web/memory_webgl.cpp
         ui/web/platform_web.cpp
+        ui/web/readers_web.cpp
         ui/web/renderer_webgl.cpp
         ui/web/system_web.cpp
     )

@@ -295,6 +295,56 @@ async function in_the_page_of_an_app(browser, server) { // it has a word for whe
     await page.close();
 }
 
+async function with_a_screen_reader(browser, server) { // it gets what the browser knows, and does what it can do with an element
+    const page = await open_page(browser, `${server}/`);
+    await page.send('Accessibility.enable');
+    const all = async () => (await page.send('Accessibility.getFullAXTree')).nodes.filter((node) => !node.ignored).map((node) => ({ node: node.backendDOMNodeId, role: node.role.value, name: node.name?.value, value: node.value?.value,
+        ...Object.fromEntries((node.properties || []).map(({ name, value }) => [name, value.value])) }));
+    async function finds(role, name, about = {}) { // what's told about it, null when it never says that
+        let found = null;
+        const fits = (one) => one.role === role && one.name === name && Object.entries(about).every(([what, value]) => one[what] === value);
+        const ok = await until(async () => found = (await all()).find(fits), 3);
+        if (!ok)
+            console.log(`         no ${role} ${name} ${JSON.stringify(about)}, but ${JSON.stringify((await all()).filter((one) => one.name === name))}`);
+        return ok ? found : null;
+    }
+    const on = (name, code) => page.run(`{ const element = document.querySelector('[aria-label=${JSON.stringify(name)}]'); ${code} }`);
+
+    const button = await finds('button', 'Press');
+    report(await finds('group', 'Things') && button && await finds('slider', 'Volume', { value: 50, valuemin: 0, valuemax: 100 }) && await finds('textbox', 'Text', { multiline: false }) && await finds('StaticText', 'Files go here'), 'they find the widgets, and what they are');
+    const { model } = await page.send('DOM.getBoxModel', { backendNodeId: button.node }), [x, y, width, height] = await page.place('Press');
+    report(`${model.border.slice(0, 2)} ${model.width} ${model.height}` === `${x},${y} ${width} ${height}`, 'in the places where they are');
+    await on('Press', 'element.click()');
+    report(await page.is('clicks', 1) && await until(() => page.run(`[...document.querySelectorAll('[aria-live]')].some((element) => element.textContent === 'It was pressed')`)), 'what they press is pressed, and what the app says they say');
+
+    await page.click('Press');
+    for (let i = 0; i < 2; i++) // the first one only shows where it is
+        await page.key('Tab', 9);
+    report(await finds('slider', 'Volume', { focused: true }), 'they know where the keyboard is');
+    await page.key('ArrowRight', 39);
+    report(await page.is('volume', 51) && await finds('slider', 'Volume', { value: 51 }), 'and what it does there');
+    await on('Text', 'element.focus()');
+    await page.is('types into it', 'yes');
+    await page.type('abc');
+    report(await page.is('text', 'abc') && await finds('textbox', 'Text', { value: 'abc', focused: true }), 'it goes where they put it');
+    await on('Volume', `for (const kind of ['keydown', 'keyup']) element.dispatchEvent(new KeyboardEvent(kind, { key: 'ArrowLeft', bubbles: true }))`);
+    report(await page.is('volume', 50) && await finds('textbox', 'Text', { focused: true }), 'a slider they move does not need it');
+
+    await on('Text', 'element.setSelectionRange(1, 2)');
+    await until(async () => await page.fact('selected') === 'b');
+    await page.type('x');
+    report(await page.is('text', 'axc') && await finds('textbox', 'Text', { value: 'axc' }), 'so does the cursor in a text');
+    await on('Text', `element.setRangeText('other', 0, 3, 'end'); element.dispatchEvent(new InputEvent('input', { bubbles: true }))`);
+    await on('Kept', `element.value = 'given'; element.dispatchEvent(new InputEvent('input', { bubbles: true }))`);
+    report(await page.is('text', 'other') && await page.is('kept', 'given'), 'other programs can type');
+
+    await page.click('Press', 'right');
+    report(await finds('menuitem', 'From a menu'), 'what opens is there');
+    await page.key('Escape', 27);
+    report(await until(async () => !(await all()).some((one) => one.role === 'menuitem')) && !page.complaints.length, `and gone with it${page.complaints.map((text) => '\n' + text).join('')}`);
+    await page.close();
+}
+
 async function with_a_finger(browser, server) {
     const page = await open_page(browser, `${server}/`);
     const tap = async (name, seconds = 0.05, late = 0) => {
@@ -420,7 +470,7 @@ async function main() {
             started.on('error', failed).on('exit', () => failed(new Error(`the browser ended\n${said}`)));
         }));
         await browser.send('Browser.grantPermissions', { permissions: ['clipboardReadWrite', 'clipboardSanitizedWrite'] });
-        for (const test of [in_a_page_of_its_own, files, again, in_the_page_of_an_app, with_a_finger, in_a_part_of_a_page, in_front_of_a_page])
+        for (const test of [in_a_page_of_its_own, files, again, in_the_page_of_an_app, with_a_screen_reader, with_a_finger, in_a_part_of_a_page, in_front_of_a_page])
             await test(browser, server.address);
         browser.close();
     } finally {

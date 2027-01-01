@@ -26,7 +26,7 @@ extern "C" {
 	void miraui_set_title(const char* title);
 	void miraui_preview(mira::ui::t_state* window, float x, float y, float width, float height, float border_size, float rounding, const char* fill, const char* border, float opacity);
 
-	void miraui_take_text(mira::ui::t_state* window, bool takes, float x, float y, float width, float height);
+	void miraui_take_text(mira::ui::t_state* window, bool takes, unsigned int box, float x, float y, float width, float height); // box: see miraui_describe()
 	void miraui_drop_composition(mira::ui::t_state* window);
 	void miraui_copy(mira::ui::t_state* window, const char* text);
 	void miraui_open_link(const char* address);
@@ -40,6 +40,14 @@ extern "C" {
 	void miraui_say_so(const char* text);    // where the app would be
 	char* miraui_argument(int which);        // that it was started with, to be freed. null after the last one
 	char* miraui_script();                   // the name of the file the app is in, to be freed
+
+	// for screen readers, see readers_web.cpp. inside and after: where its element goes, in which one and behind which one in there
+	void miraui_describe(mira::ui::t_state* window, unsigned int thing, unsigned int inside, unsigned int after, const char* about);
+	void miraui_describe_place(mira::ui::t_state* window, unsigned int thing, float x, float y, float width, float height);
+	void miraui_forget(mira::ui::t_state* window, unsigned int thing);
+	void miraui_keyboard_on(mira::ui::t_state* window, unsigned int thing); // 0 when it's on none of them
+	void miraui_place_keyboard(mira::ui::t_state* window);                  // there, or where the last miraui_take_text() said
+	void miraui_types_in(mira::ui::t_state* window, unsigned int box, const char* text, int from, int to, unsigned int list, unsigned int row);
 	void miraui_announce(const char* text, bool now);
 
 	// webgl

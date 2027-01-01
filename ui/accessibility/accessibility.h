@@ -4,7 +4,7 @@
 
 // for people who can't look at the ui or use it the way it's meant to: less movement, more contrast, and a description of
 // what's on screen that screen readers get from the system (windows' ui automation, see win32/ui_automation.cpp, and linux'
-// at-spi, see glfw/atspi.cpp).
+// at-spi, see glfw/atspi.cpp) or from the browser (see web/readers_web.cpp).
 // the widgets describe themselves, one of your own does it like this, with its name read out loud in mind:
 //   const bool visible = core::add(rect, id);
 //   if (accessibility::active) accessibility::item(accessibility::e_role::button, "Play");
@@ -16,7 +16,8 @@ namespace mira::accessibility {
 	inline bool less_motion = false;   // what the two came to this frame, for what an app draws itself
 	inline bool more_contrast = false;
 
-	// the description. it's only made once something asks for it, active is false until then and none of it costs anything
+	// the description. it's only made once something asks for it, active is false until then and none of it costs anything. in a browser
+	// that's always so
 	inline bool active = false;
 	void listen(bool always); // makes it whether it's asked for or not, for tests and other readers
 	void system_asks(bool on); // a reader of the system does, for the platform

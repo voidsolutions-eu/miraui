@@ -110,7 +110,7 @@ Without drawing them in between, a frame of sixty widgets is built in 0.014 ms, 
 * **[Text](docs/text.md)**: accents, Greek, Cyrillic, symbols and emoji, and with a build setting Chinese, Japanese, Korean, Arabic, Hebrew, Hindi and more. The whole UI goes [from right to left](docs/text.md#from-right-to-left) with one line
 * **[Pictures](docs/pictures.md)**: read in the background and only as large as they show, a folder full of photos too
 * **[Markdown, code and a chat](docs/chat.md)**: also while a text is still being written, 69 languages, what changed between two files, and a message box with commands
-* **[Accessibility](docs/accessibility.md)**: everything can be used with the keyboard alone, screen readers read and use it on Windows and Linux, and it follows the system's reduced motion and high contrast
+* **[Accessibility](docs/accessibility.md)**: everything can be used with the keyboard alone, screen readers read and use it on Windows, on Linux and in a browser, and it follows the system's reduced motion and high contrast
 * **[Tools and tests](docs/tools.md)**: what a frame costs and what keeps the window awake, and tests that use an app like a person would, in milliseconds
 * **[Examples](examples/)**: fifteen small apps to start from
 

@@ -67,6 +67,7 @@ bool mira::platform::create(const char* title, t_vec2 pos, t_vec2 size) {
     const bool was_maximized = windows::put_back("", resizable, &pos, &size);
     own = miraui_open_page(); // miraui_page_is() knows after that how big everything is
     there = true;
+    accessibility::system_asks(true); // it may, a page can't find out
     ui::size = size * style::scale;
     fit();
     style::set_scale(fitting_scale);
@@ -165,8 +166,10 @@ void mira::platform::destroy() { // also cleans up after a create() that failed 
     destroy_device();
     webgl::destroy_device();
     device_lost = false;
-    if (std::exchange(there, false))
+    if (std::exchange(there, false)) {
+        accessibility::system_asks(false);
         miraui_close_page();
+    }
 }
 
 void mira::platform::set_title(const char* title) {
@@ -386,6 +389,7 @@ CALLED void miraui_holds(ui::t_state* window, bool shift, bool control, bool alt
 
 CALLED void miraui_text(ui::t_state* window, const char* typed) {
     const t_event event(window);
+    forget_typed();
     if (strpbrk(typed, "\r\n")) { // lines that come at once, from the clipboard of a phone's keyboard for one. an enter between them would send the first one
         widgets::type(core::edited(), typed);
         return;
@@ -535,7 +539,7 @@ void mira::platform::set_text_input(const t_rect* cursor) {
         return;
     takes_text = cursor != nullptr;
     text_cursor = cursor ? *cursor : t_rect();
-    miraui_take_text(self, takes_text, text_cursor.min.x, text_cursor.min.y, text_cursor.width(), text_cursor.height());
+    miraui_take_text(self, takes_text, core::keyboard_item(), text_cursor.min.x, text_cursor.min.y, text_cursor.width(), text_cursor.height());
 }
 
 void mira::platform::end_composition() {
@@ -583,11 +587,5 @@ unsigned int mira::platform::sign_on(int key) {
 }
 
 const mira::platform::t_preferences& mira::platform::preferences() { return wishes; }
-void mira::platform::describe(const accessibility::t_tree&, const accessibility::t_tree&) {}
-
-void mira::platform::announce(const char* text, bool now) {
-    if (there)
-        miraui_announce(text, now);
-}
 
 static const ui::t_kept kept(ui::of_window, self, window_pos, window_size, own, normal_rect, maximized, full, fitting_scale, blurred, takes_text, text_cursor);

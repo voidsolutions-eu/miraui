@@ -9,6 +9,7 @@
 namespace mira_web {
 	[[noreturn]] void run(void (*window)()); // the browser calls for the frames from now on, ui::run() ends with this
 	mira::ui::t_state* current_window();     // the one that's worked with, as page.js knows it. null is the first one
+	void forget_typed();                     // the text field has something else in it than readers_web.cpp told it
 
 	struct t_program { // a vertex and a pixel shader. the browser makes them in the background, the first use() waits for it
 		bool start(GLuint vertices, const void* pixels, size_t size); // vertices: renderer::place or renderer::cover

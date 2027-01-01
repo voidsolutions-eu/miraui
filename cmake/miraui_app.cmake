@@ -10,7 +10,8 @@
 #       [OPENS text/plain ...]     what linux offers to open with it, platform::started_with() has the files
 #       [SCHEMES notes ...]        and addresses, notes://all
 #       [OWN_DLLS]                 it comes with dlls of its own. without this windows only loads its own ones, nobody can put one next to the program
-#       [PAGE page.html]           what it's in on the web, when it isn't just the app in the whole page. see docs/web.md
+#       [LANGUAGE de]              that it's written in, for its page on the web. screen readers choose a voice by it. en without one
+#       [PAGE page.html]           what it's in there, when it isn't just the app in the whole page. see docs/web.md
 #       [TEST test.cpp ...])       also makes <target>_test, the same program with these in place of main.cpp. ctest runs it, after enable_testing()
 #
 # on windows all of that is in the .exe, along with a manifest: text is utf-8 there too, also what main() gets, and paths can be long.
@@ -83,7 +84,7 @@ function(miraui_make_icons target icon made sizes)
 endfunction()
 
 function(miraui_app target)
-    cmake_parse_arguments(PARSE_ARGV 1 app "OWN_DLLS" "NAME;ID;VERSION;ICON;ABOUT;PUBLISHER;PAGE" "CATEGORIES;OPENS;SCHEMES;TEST")
+    cmake_parse_arguments(PARSE_ARGV 1 app "OWN_DLLS" "NAME;ID;VERSION;ICON;ABOUT;PUBLISHER;LANGUAGE;PAGE" "CATEGORIES;OPENS;SCHEMES;TEST")
     if(NOT app_NAME)
         set(app_NAME ${target})
     endif()
@@ -175,6 +176,9 @@ function(miraui_app target)
         endif()
         install(TARGETS ${target} RUNTIME DESTINATION . COMPONENT ${target} ${miraui_app_rules})
     elseif(EMSCRIPTEN)
+        if(NOT app_LANGUAGE)
+            set(app_LANGUAGE en)
+        endif()
         set(head "")
         foreach(what NAME ABOUT)
             string(TOLOWER ${what} to)

@@ -73,8 +73,10 @@ static void draw_things() {
     static float volume = 50.f;
     static std::string text;
     render::groupbox::begin("Things");
-    if (widgets::button("Press"))
+    if (widgets::button("Press")) {
         clicks++;
+        accessibility::announce("It was pressed");
+    }
     at("Press");
     if (menu::context()) {
         if (menu::item("From a menu"))
@@ -86,6 +88,7 @@ static void draw_things() {
     at("Volume");
     widgets::text_box("Text", &text);
     at("Text");
+    facts["types into it"] = core::has_keyboard(core::last.id) ? "yes" : "no";
     widgets::text_box("Kept", &kept);
     at("Kept");
     if (widgets::button("A link"))
@@ -105,6 +108,7 @@ static void draw_things() {
     facts["from the menu"] = std::to_string(from_menu);
     facts["volume"] = std::to_string((int)volume);
     facts["text"] = text;
+    facts["selected"] = widgets::selected_text();
     facts["composing"] = input::composition();
     facts["kept"] = kept;
 }
