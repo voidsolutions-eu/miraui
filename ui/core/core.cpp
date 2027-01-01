@@ -206,6 +206,10 @@ static t_id under_wheel(float notches) { // the innermost surface under the mous
 	const t_surface* const last_one = goes_on ? core::find(scrolled.id) : nullptr;
 	t_id target = last_one && last_one->frame == frame_count - 1 && last_one->scroll_max > 0.0 ? last_one->id : 0;
 	const t_surface* const first = by_itself ? nullptr : input::pointing.on ? surface_under(mouse) : hovered; // what was pushed takes no other one along once it's gone
+	if (first && !target)
+		for (const auto& [id, rect] : first->wheel_takers)
+			if (rect.contains(mouse))
+				target = id;
 	for (const bool any : { false, true })
 		for (const t_surface* s = first; s && !target && !(s->to_side && input::key_down(keys::shift)); s = s->parent)
 			if (s->kind != t_surface::window && s->scroll_max > 0.0 && (any || (notches > 0.f ? s->scroll_target > 0.0 : s->scroll_target < s->scroll_max)))
@@ -964,11 +968,21 @@ void mira::core::scroll_at_edge() {
 	}
 }
 
+float mira::core::wheel_on(t_id id, const t_rect& bb) {
+	if (measuring() || disabled)
+		return 0.f;
+	t_surface* const s = stack.back();
+	t_rect shows = in_ui(bb);
+	shows.clip(clip_in_ui(s));
+	s->wheel_takers.push_back({ id, shows });
+	return wheel_target == id ? input::wheel() : 0.f;
+}
+
 float mira::core::wheel_to_side(const t_rect& bb, t_id id) {
 	const float notches = input::wheel_to_side();
 	if (notches == 0.f || measuring())
 		return 0.f;
-	const bool on_it = (hovered && hovered->id == id && active_id == 0) || (hoverable(bb, 0) && input::wheel() == 0.f); // next to it the ones up and down are what's around it's
+	const bool on_it = (hovered && hovered->id == id && active_id == 0) || (hoverable(bb, hovered_id == id ? id : 0) && input::wheel() == 0.f); // next to it the ones up and down are what's around it's
 	if (input::wheel_goes_on() ? scrolled_to_side != id : !on_it) // what was pushed goes on wherever the mouse is
 		return 0.f;
 	scrolled_to_side = id;
@@ -1176,6 +1190,7 @@ t_surface* mira::core::begin_surface(t_id id, t_surface::e_kind kind, t_vec2 pos
 	s->parent = kind == t_surface::scroll_area ? surface() : nullptr;
 	(s->parent ? s->parent->children : roots).push_back(s);
 	s->children.clear();
+	s->wheel_takers.clear();
 	s->id_stack.assign(1, id);
 	s->frame = frame_count;
 	s->last_used = ui::time;

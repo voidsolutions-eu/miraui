@@ -207,6 +207,7 @@ namespace mira::core {
 		double scroll_target = 0.0, scroll_eased = 0.0; // where it's heading and where it is on the way
 		bool sent = false;   // by show(), this frame
 		bool to_side = false; // what's in it goes to the side while shift is held, by itself: the wheel leaves it to that
+		std::vector<std::pair<t_id, t_rect>> wheel_takers; // the items in it that do something else with the wheel, and where they are in the ui
 		float scale = 0.f;   // style::scale when it was begun last
 		bool scrollbar = false;
 
@@ -262,6 +263,7 @@ namespace mira::core {
 	void scroll_by(t_surface* surface, float notches); // the mouse wheel, see surfaces.cpp
 	float wheel_to_side(const t_rect& bb, t_id id);    // how many of them are for something that goes to the side, positive is to where a line begins. id: its surface's
 	float wheel_step(float room);                      // so far one goes in something that's this tall, or this wide for one to the side
+	float wheel_on(t_id id, const t_rect& bb);         // for an item that does something else with it: how many of them while the mouse is there, what's around it doesn't scroll then
 	void scrollbar(t_surface* surface);                 // draws it and lets it be dragged, see surfaces.cpp
 	void next_to_scrollbar(t_surface* surface);         // it's narrow, a little to the side of it is as good. once everything in the surface is there, that goes first
 	void scroll_at_edge();                              // the one under the mouse, while that's close to its top or bottom with something it drags
