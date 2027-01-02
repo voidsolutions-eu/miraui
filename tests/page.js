@@ -311,9 +311,10 @@ async function with_a_finger(browser, server) {
     await tap('From a menu');
     report(await page.is('from the menu', 1) && await page.is('clicks', 2), 'one that rests is the right button');
     const [x, y] = await page.middle('Lines');
-    await page.touch('touchStart', [x, y]);
+    const now = Date.now() / 1000; // a slow computer takes longer for these than a finger that rests
+    await page.touch('touchStart', [x, y], now);
     for (let i = 1; i <= 8; i++)
-        await page.touch('touchMove', [x, y - i * 10]);
+        await page.touch('touchMove', [x, y - i * 10], now + i * 0.016);
     report(await until(async () => await page.fact('scrolled') >= 60), 'and scrolls what it is on');
     await page.touch('touchEnd');
     await page.send('Input.synthesizePinchGesture', { x: 300, y: 300, scaleFactor: 2 });
