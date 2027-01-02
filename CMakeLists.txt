@@ -309,7 +309,8 @@ elseif(MIRAUI_PLATFORM STREQUAL "glfw")
     FetchContent_MakeAvailable(glfw vulkan_headers volk)
 
     # shaders are compiled at build time to spir-v by glslangValidator (glslang-tools package, or the vulkan sdk on windows)
-    find_program(MIRAUI_GLSLANG glslangValidator HINTS $ENV{VULKAN_SDK}/bin REQUIRED)
+    include(cmake/miraui_find_glslang.cmake)
+    miraui_find_glslang()
 
     list(APPEND miraui_sources
         ui/glfw/atspi.cpp

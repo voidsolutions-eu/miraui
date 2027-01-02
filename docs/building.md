@@ -20,7 +20,7 @@ GLFW is patched after it's downloaded (`external/glfw_patch/patch.cmake`) so its
 
 [FreeType](https://freetype.org) rasterizes the fonts. It's downloaded while building (CMake) or before the first build (Visual Studio, into `.deps/`), its hash is checked, and only the modules for TrueType and OpenType fonts are compiled.
 
-Shaders (`ui/shaders/*.hlsl`) are compiled at build time and embedded as well, nothing is compiled at runtime. Visual Studio and the Windows CMake build use `fxc` from the Windows SDK, the Linux build uses `glslangValidator` from `glslang-tools` (the GLFW build on Windows takes it from the Vulkan SDK).
+Shaders (`ui/shaders/*.hlsl`) are compiled at build time and embedded as well, nothing is compiled at runtime. Visual Studio and the Windows CMake build use `fxc` from the Windows SDK, the Linux build uses `glslangValidator` from `glslang-tools` (the GLFW build on Windows takes it from the Vulkan SDK). glslang 16 is the last version that reads HLSL: on a system with a newer one, or with none, 16 is downloaded and built while configuring, once, which takes about a minute. `-DMIRAUI_GLSLANG=none` does so in any case, a path in place of `none` is the one to use.
 
 ## Where things are
 * `ui/ui.h`: the public namespaces (`platform`, `effects`, `resources`, `animations`, `variables`, ...)
