@@ -9,6 +9,7 @@ cmake --build build --config Release
 CMake picks the backend with `MIRAUI_PLATFORM`:
 * `win32`: Win32 + DirectX 11, the default on Windows. The OS blurs the desktop behind the window here and with `glfw` on KDE Plasma, everywhere else the shader background is used.
 * `glfw`: GLFW + Vulkan, the default on Linux. It also builds on Windows, without what only `win32` has there: the system's file window and notifications, the icon next to the clock, screen readers and the keys for snapping. GLFW, the Vulkan headers and [volk](https://github.com/zeux/volk) are downloaded while configuring, so Vulkan only has to be installed as a driver.
+* `web`: a page in a browser + WebGL 2, the default with emscripten's `emcmake`. See [In a browser](web.md).
 
 On Linux you need a compiler, CMake, the X11 development packages and a Vulkan driver. On Debian/Ubuntu:
 ```
@@ -39,7 +40,7 @@ Shaders (`ui/shaders/*.hlsl`) are compiled at build time and embedded as well, n
 * `ui/widgets/`: our widgets (`mira::widgets`, `widgets.h`)
 * `ui/style/`: style values, themes, accents and animations
 * `ui/tools/`: the window `tools::open()` opens
-* `ui/win32/` and `ui/glfw/`: the two platform layers (window, device, textures, effects)
+* `ui/win32/`, `ui/glfw/` and `ui/web/`: the platform layers (window, device, textures, effects)
 * `ui/shaders/`: the effect shaders
 * `ui/resources/`: fonts compiled into the binary, drawing their characters, loading images and pictures
 * `ui/system/`: picking files, those that are dropped and pasted, the app's name and icon, notifications and the icon next to the clock

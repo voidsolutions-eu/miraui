@@ -1,5 +1,5 @@
 # MiraUI
-A C++20 UI framework for Windows (Win32 + DirectX 11) and Linux (GLFW + Vulkan). An app is ten lines, a window full of widgets takes less than a tenth of a millisecond to build, and whatever is in it can be drawn by a shader of your own.
+A C++20 UI framework for Windows (Win32 + DirectX 11), Linux (GLFW + Vulkan) and the browser (WebGL 2). An app is ten lines, a window full of widgets takes less than a tenth of a millisecond to build, and whatever is in it can be drawn by a shader of your own.
 
 It's immediate mode: an app says in every frame what's in its window, and only what's different from the last one is drawn. It started on top of Dear ImGui and has replaced all of it, down to the draw lists, fonts and renderers.
 
@@ -104,6 +104,7 @@ Without drawing them in between, a frame of sixty widgets is built in 0.014 ms, 
 * **[Widgets](docs/widgets.md)**: buttons, sliders, text boxes, menus, dialogs, lists, [tables](docs/widgets.md#tables) that are sorted, searched and arranged by the user, [trees](docs/widgets.md#trees), [plots](docs/widgets.md#plots) of ten million values, [dragging](docs/widgets.md#dragging) with a line of code at either end, cards that [go to their new place](docs/widgets.md#things-that-change-places) like on a spring, and [your own](docs/widgets.md#a-widget-of-your-own)
 * **[Panels](docs/app.md#whats-in-the-window)** in rows, columns and grids, and the user can pull at the edge between two of them
 * **[The window](docs/window.md)**: no frame of the system's, but resized, snapped and maximized like any other, see-through with the desktop blurred behind it on Windows and KDE Plasma, and as many of them as an app wants
+* **[In a browser](docs/web.md)**: the same app as a web page, on a phone too
 * **[What else the system has](docs/system.md)**: its window to pick files, dropping and pasting them, notifications, an icon next to the clock, keys that work while another program is in front
 * **[Settings](docs/app.md#settings)** in one line each, and an app that's [started again](docs/app.md#one-at-a-time) brings its window to the front
 * **[Text](docs/text.md)**: accents, Greek, Cyrillic, symbols and emoji, and with a build setting Chinese, Japanese, Korean, Arabic, Hebrew, Hindi and more. The whole UI goes [from right to left](docs/text.md#from-right-to-left) with one line
@@ -125,7 +126,7 @@ sudo apt install build-essential cmake libx11-dev libxrandr-dev libxinerama-dev 
 cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
 cmake --build build --config Release
 ```
-Then `build/mira_ui` is the demo. [Building](docs/building.md) has the settings, where things are in the code, and what to know when an app goes to other people.
+Then `build/mira_ui` is the demo. With emscripten the same makes [web pages](docs/web.md). [Building](docs/building.md) has the settings, where things are in the code, and what to know when an app goes to other people.
 
 ## Credits
 This began as [mistline/celosUI](https://github.com/mistline/celosUI), made by mistline and Celos. It has changed a lot since and goes its own way now, but it started with their work.
