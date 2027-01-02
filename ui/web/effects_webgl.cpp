@@ -1,4 +1,5 @@
 #include "ui_web.h"
+#include "page.h"
 #include "shaders/clear_glsl.h"
 #include "shaders/halve_glsl.h"
 #include "shaders/soften_glsl.h"
@@ -202,7 +203,22 @@ static void bind(const mira::effects::t_command& effect, int index) {
         glUseProgram(0); // it doesn't show
 }
 
-bool mira::platform::replace_shader(const effects::t_shader&, const void*, size_t) { return false; } // there's nobody in a page who compiles it
+bool mira::platform::replace_shader(const effects::t_shader& shader, const void* code, size_t size, std::string* printed) {
+    const size_t index = (size_t)shader.index;
+    if (index >= programs.size())
+        return false;
+    t_program made;
+    if (made.start(renderer::place, code, size) && !made.use(printed) && !miraui_context_lost()) { // webgl doesn't take everything that could be compiled
+        made.destroy();
+        return false;
+    }
+    programs[index].destroy();
+    programs[index] = made;
+    step_programs[index].destroy();
+    if (shader.uses & effects::uses_memory)
+        step_programs[index].start(renderer::cover, code, size);
+    return true;
+}
 
 void mira::platform::draw_effect(const t_drawlist*, const t_draw* command) {
     const int index = (int)(intptr_t)command->data;

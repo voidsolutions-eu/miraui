@@ -551,7 +551,7 @@ namespace mira {
 		void destroy_textures(); // all that are left, for destroy()
 
 		// renderer side of effects
-		bool replace_shader(const effects::t_shader& shader, const void* code, size_t size); // draws with this code from now on, false when it's not a shader the renderer can use and the old one stays
+		bool replace_shader(const effects::t_shader& shader, const void* code, size_t size, std::string* printed); // draws with this code from now on, false when it's not a shader the renderer can use and the old one stays. printed: what the driver says then, if anything
 		void draw_effect(const t_drawlist* drawlist, const t_draw* command); // a t_draw_callback, switches to the shader of effects::commands[command->data]
 		t_texture backdrop_texture(); // copy of the frame drawn so far, refreshed by every blur. null when the renderer can't copy the frame
 		bool keep_frame();       // the window as it is now, for before() in a shader. false when it never showed anything, or there's no memory for it

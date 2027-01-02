@@ -22,6 +22,7 @@ const pages = {
     '/part': `<!doctype html><title>A page</title><style>body { margin: 0; height: 3000px } canvas { position: absolute; left: 100px; top: 300px; width: 640px; height: 420px }</style><input id="own" autofocus><canvas id="app"></canvas>${script_for('canvas: app')}`,
     '/frame': `<!doctype html><title>A page</title><style>iframe { position: fixed; inset: 0; width: 100%; height: 100%; border: 0 } input { position: fixed; right: 0; bottom: 0 }</style><iframe src="/"></iframe><input id="own" autofocus><script>Object.defineProperties(window, { Module: { get: () => frames[0].Module }, runs: { get: () => frames[0].runs } })</script>`,
     '/made': fs.readFileSync(path.join(__dirname, '../cmake/app/page.html.in'), 'utf8').replace('@head@', '').replace(/\$<[^>]*>/, `/${path.basename(program)}`), // miraui_app()'s
+    '/without': `<!doctype html><title>A page</title><canvas id="app"></canvas>${script_for("canvas: app, locateFile: (name) => (name.startsWith('miraui_shader') ? '/nowhere/' : '/') + name")}`,
     '/elsewhere': '<!doctype html><title>Elsewhere</title>',
 };
 
@@ -454,6 +455,23 @@ async function in_front_of_a_page(browser, server) {
     await page.close();
 }
 
+async function with_a_compiler(browser, server) { // for shaders
+    const page = await open_page(browser, `${server}/`);
+    let code = 'float4 effect_main(float2 uv, float2 pixel) { return 1.0; }';
+    const said = async () => { // about the next one
+        await page.tell('shader', code += ' ');
+        await page.is('compiled', code);
+        return page.fact('what the compiler says');
+    };
+    report(await said() === "it's fine", 'an app can have shaders compiled');
+    await page.run("miraui_compiler.program._miraui_compile = () => { throw new WebAssembly.RuntimeError('unreachable'); }");
+    report(await said() === "the compiler can't cope with this", 'one that the compiler crashes with is only a mistake in it');
+    report(await until(async () => await said() === "it's fine"), 'and there is a new compiler for the next one');
+    await page.load(`${server}/without`);
+    report(await said() === "/nowhere/miraui_shader_compiler.js isn't there", "an app whose compiler isn't next to it says so when it needs it");
+    await page.close();
+}
+
 async function main() {
     fs.writeFileSync(path.join(folder, 'a.png'), 'not a picture');
     fs.writeFileSync(path.join(folder, 'b.jpg'), 'nor is this');
@@ -470,7 +488,7 @@ async function main() {
             started.on('error', failed).on('exit', () => failed(new Error(`the browser ended\n${said}`)));
         }));
         await browser.send('Browser.grantPermissions', { permissions: ['clipboardReadWrite', 'clipboardSanitizedWrite'] });
-        for (const test of [in_a_page_of_its_own, files, again, in_the_page_of_an_app, with_a_screen_reader, with_a_finger, in_a_part_of_a_page, in_front_of_a_page])
+        for (const test of [in_a_page_of_its_own, files, again, in_the_page_of_an_app, with_a_screen_reader, with_a_finger, in_a_part_of_a_page, in_front_of_a_page, with_a_compiler])
             await test(browser, server.address);
         browser.close();
     } finally {

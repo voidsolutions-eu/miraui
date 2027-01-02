@@ -88,7 +88,7 @@ static void add_step_pipeline(const mira::effects::t_shader& shader, const void*
     step_pipelines.emplace(shader.index, [=] { return make_pipeline(code, size, false, true, pass); });
 }
 
-bool mira::platform::replace_shader(const effects::t_shader& shader, const void* code, size_t size) {
+bool mira::platform::replace_shader(const effects::t_shader& shader, const void* code, size_t size, std::string*) {
     const size_t index = shaders + (size_t)shader.index;
     if (index >= pipelines.size())
         return false;

@@ -171,6 +171,8 @@ void mira::platform::lose_device(const char* why) {
         return;
     std::cerr << "[device] lost: " << why << std::endl;
     device_lost = true;
+    if (effects::device_lost)
+        effects::device_lost();
     ui::redraw(); // the next frame makes it again
 }
 

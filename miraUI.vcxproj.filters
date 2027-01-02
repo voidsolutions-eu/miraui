@@ -203,6 +203,9 @@
     <ClCompile Include="ui\effects\reload.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
+    <ClCompile Include="ui\effects\rewrite.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
     <ClCompile Include="ui\effects\source.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
@@ -701,6 +704,9 @@
       <Filter>Header Files</Filter>
     </ClInclude>
     <ClInclude Include="ui\state.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="ui\effects\compiler.h">
       <Filter>Header Files</Filter>
     </ClInclude>
     <ClInclude Include="ui\effects\effects.h">

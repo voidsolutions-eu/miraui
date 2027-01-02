@@ -41,15 +41,15 @@ bool mira_web::t_program::start(GLuint place, const void* code, size_t size) {
     return true;
 }
 
-static void complain(GLuint shader, GLuint program) {
+static std::string wrong_with(GLuint shader, GLuint program) {
     GLchar text[2000] = {};
     glGetShaderInfoLog(shader, sizeof(text), nullptr, text);
     if (!text[0])
         glGetProgramInfoLog(program, sizeof(text), nullptr, text);
-    std::cerr << "[webgl] a shader can't be used: " << text << std::endl;
+    return text;
 }
 
-bool mira_web::t_program::use() {
+bool mira_web::t_program::use(std::string* printed) {
     if (broken || !id)
         return false;
     if (ready) {
@@ -60,8 +60,10 @@ bool mira_web::t_program::use() {
     glGetProgramiv(id, GL_LINK_STATUS, &linked);
     if (!linked) {
         broken = true;
-        if (!miraui_context_lost())
-            complain(pixels, id);
+        if (printed)
+            *printed = wrong_with(pixels, id);
+        else if (!miraui_context_lost())
+            std::cerr << "[webgl] a shader can't be used: " << wrong_with(pixels, id) << std::endl;
         return false;
     }
     ready = true;

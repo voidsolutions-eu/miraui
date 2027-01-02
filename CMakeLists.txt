@@ -134,6 +134,7 @@ set(miraui_sources
     ui/effects/memory.cpp
     ui/effects/parameters.cpp
     ui/effects/reload.cpp
+    ui/effects/rewrite.cpp
     ui/effects/source.cpp
     ui/effects/transition.cpp
     ui/functions.cpp
@@ -462,6 +463,7 @@ ${optional_calls}}
 target_include_directories(miraui PRIVATE ${CMAKE_CURRENT_BINARY_DIR}/miraui_fonts)
 
 include(cmake/miraui_add_shader.cmake)
+include(cmake/miraui_add_shader_compiler.cmake)
 foreach(effect gradient glow noise)
     miraui_add_shader(miraui ui/shaders/${effect}.hlsl OWN_MAIN DEPENDS ui/shaders/batched.hlsli)
 endforeach()

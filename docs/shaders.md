@@ -160,6 +160,25 @@ Debug builds reload a shader. Save its file, or one it includes, while the app r
 
 `examples/shaders/` (`build/mira_shaders`) is a gallery to start from: light curtains as the background, buttons lit up by the mouse, one with a light running around it, stripes, a grid of dots, a light that slides over text, a picture under water, a glass lens, a picture pressed into glass, and fire, a wave and falling grains that lead from one theme to the other. The ones with a memory are on a page of their own: smoke that's a real fluid, water over widgets, a comet's tail and the game of life. `miraui_benchmark --shaders` lists what each shader costs the GPU.
 
+## Written in the app
+A shader gets other code from the app itself, too. That's for people who write one for their window, or for a place to try some:
+```cmake
+miraui_add_shader(app mine.hlsl)
+miraui_add_shader_compiler(app)
+```
+```cpp
+static std::string code = "..."; // the same as in mine.hlsl
+static effects::t_mistake mistake;
+
+if (widgets::code_area("##mine.hlsl", &code, 20, { .numbers = true, .marked = mistake.line })) // 20 lines
+    effects::rewrite(shaders::mine::shader, code, &mistake); // false when there's a mistake in it, then nothing changes
+```
+Everything that's drawn with `shaders::mine` shows it from the next frame on. It's written like one in a file, and compiling one takes one to three milliseconds.
+
+* It may have other parameters than the struct in C++. `shaders::mine::shader.parameters` are those it has, with their names, types and comments, and `effects::set_value(fill, "speed", "2")` is for any of them. A fill keeps what it was given when the code changes.
+* One that never ends stops the graphics card, until the system takes it away from the app. The code from before comes back then, and `effects::mistakes` says why. Not every browser gives the card back before the page is loaded again. An app that keeps the code for the next time should see to it that it isn't drawn again right away.
+* On Windows the compiler is Direct3D's own. On Linux it's 4 MB in the app, and in a browser two files next to it, 0.7 MB to load. Without `miraui_add_shader_compiler()` there's nothing of this in an app.
+
 ## The ones that are there
 What MiraUI draws its own look with, in `mira::effects` (`ui/effects/effects.h`), for any draw list:
 * `gradient`: two color gradient with exact rounded corners, optionally sliding back and forth (groupbox titles)

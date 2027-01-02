@@ -13,7 +13,7 @@ namespace mira_web {
 
 	struct t_program { // a vertex and a pixel shader. the browser makes them in the background, the first use() waits for it
 		bool start(GLuint vertices, const void* pixels, size_t size); // vertices: renderer::place or renderer::cover
-		bool use(); // what's drawn from now on, false when there's something wrong with it. that's on the console then
+		bool use(std::string* printed = nullptr); // what's drawn from now on, false when there's something wrong with it. that's in printed then, or on the console
 		void destroy();
 	private:
 		GLuint id = 0, pixels = 0;

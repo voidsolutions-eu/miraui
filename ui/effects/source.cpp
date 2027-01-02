@@ -1,6 +1,4 @@
 #include "source.h"
-
-#ifdef MIRAUI_SHADER_RELOAD
 #include <algorithm>
 #include <charconv>
 #include <filesystem>
@@ -132,7 +130,7 @@ namespace {
     class t_reader {
     public:
         t_reader(const t_source& built, t_source& out, t_mistake& mistake) : built(built), out(out), mistake(mistake) {}
-        bool read(const std::string& file);
+        bool read(const std::string& file, const std::string* code);
     private:
         const t_source& built;
         t_source& out;
@@ -146,7 +144,7 @@ namespace {
         bool ok = true;
 
         void wrong(const std::string& file, int line, const std::string& text);
-        void read_file(const std::string& path);
+        void read_file(const std::string& path, const std::string* given);
         void read_include(const std::string& path, int number, std::string_view line);
         void read_parameter(const std::string& path, int number, std::string_view line);
         const char* keep(std::string_view text) { return out.texts.emplace_back(text).c_str(); }
@@ -188,10 +186,10 @@ void t_reader::read_include(const std::string& path, int number, std::string_vie
     const files::path folder = files::path(out.files[0]).parent_path(), beside = files::path(path).parent_path();
     const files::path included = (folder / name).lexically_normal(), neighbor = (beside / name).lexically_normal();
     std::error_code error;
-    if (neighbor != included && files::exists(neighbor, error)) // glslang looks there first and fxc doesn't
+    if (neighbor != included && files::is_regular_file(neighbor, error)) // glslang looks there first and fxc doesn't
         wrong(path, number, "files are included from where the shader is, so this one is \"" + neighbor.lexically_relative(folder).generic_string() + "\"");
     // effect.hlsli has everything a shader could use, so what's in that one doesn't count
-    if (included.filename() != "effect.hlsli" && files::exists(included, error) && std::find(out.files.begin(), out.files.end(), included.generic_string()) == out.files.end())
+    if (included.filename() != "effect.hlsli" && files::is_regular_file(included, error) && std::find(out.files.begin(), out.files.end(), included.generic_string()) == out.files.end())
         out.files.push_back(included.generic_string());
 }
 
@@ -286,11 +284,16 @@ void t_reader::read_parameter(const std::string& path, int number, std::string_v
         wrong(path, number, "there are too many parameters");
 }
 
-void t_reader::read_file(const std::string& path) {
-    std::ifstream file(path, std::ios::binary);
-    std::string code((std::istreambuf_iterator<char>(file)), std::istreambuf_iterator<char>());
-    if (!file)
-        wrong(path, 0, "it can't be read");
+void t_reader::read_file(const std::string& path, const std::string* given) {
+    std::string code;
+    if (given)
+        code = *given;
+    else {
+        std::ifstream file(path, std::ios::binary);
+        code.assign((std::istreambuf_iterator<char>(file)), std::istreambuf_iterator<char>());
+        if (!file)
+            wrong(path, 0, "it can't be read");
+    }
     std::erase(code, '\r');
     for (char& c : code) // as in the build, whose lists end at these
         c = c == '\\' ? '/' : c == '[' || c == ']' || c == ';' ? ' ' : c;
@@ -368,19 +371,18 @@ void t_reader::put_together() {
         wrong(out.files[0], 1, "there are too many parameters");
 }
 
-bool t_reader::read(const std::string& file) {
+bool t_reader::read(const std::string& file, const std::string* code) {
     out.files = { std::filesystem::path(file).lexically_normal().generic_string() };
     out.usual = built.usual;
     for (const t_parameter& parameter : built.parameters)
         end = larger(end, (parameter.at + parameter.size() + 7) / 8 * 8);
     for (size_t i = 0; i < out.files.size(); i++)
-        read_file(std::string(out.files[i]));
+        read_file(std::string(out.files[i]), i == 0 ? code : nullptr);
     put_together();
     out.usual.floats = (floats + 3) / 4 * 4;
     return ok;
 }
 
-bool mira::effects::read_source(const std::string& file, const t_source& built, t_source* out, t_mistake* mistake) {
-    return t_reader(built, *out, *mistake).read(file);
+bool mira::effects::read_source(const std::string& file, const t_source& built, t_source* out, t_mistake* mistake, const std::string* code) {
+    return t_reader(built, *out, *mistake).read(file, code);
 }
-#endif

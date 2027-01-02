@@ -1,4 +1,5 @@
 #include <ui/ui.h>
+#include <shaders/plain.h>
 
 #include <emscripten.h>
 #include <fstream>
@@ -148,11 +149,20 @@ static void draw_lines() {
     render::groupbox::end();
 }
 
+static void change_shader() {
+    if (facts["compiled"] == facts["shader"])
+        return;
+    effects::t_mistake mistake;
+    facts["what the compiler says"] = effects::rewrite(shaders::plain::shader, facts["shader"], &mistake) ? "it's fine" : mistake.text;
+    facts["compiled"] = facts["shader"];
+}
+
 static void draw() {
     static int frames = 0;
     window::begin();
     layout::row({ layout::grow(), layout::grow(), layout::fixed(150.f) }, draw_things, draw_files, draw_lines);
     window::end();
+    change_shader();
     platform::stay_open(facts["unsaved"] == "yes");
     facts["window"] = place();
     facts["mouse"] = numbers({ platform::cursor_pos().x, platform::cursor_pos().y });

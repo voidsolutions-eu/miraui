@@ -810,6 +810,45 @@ const library = {
         context.clearRect(x, y, width, height);
         context.drawImage(miraui.gl.canvas, 0, 0, width, height, x, y, width, height);
     },
+
+    // the program that compiles shaders, shader_compiler.cpp. what somebody is still typing can make it crash, then there's a new one
+    $miraui_compiler__deps: ['$addRunDependency', '$removeRunDependency'],
+    $miraui_compiler__postset: () => addAtPreRun("addRunDependency('miraui_compiler'); miraui_compiler.load().catch((e) => { miraui_compiler.missing = String(e.message || e); }).finally(() => removeRunDependency('miraui_compiler'));"),
+    $miraui_compiler: {
+        program: null,
+        missing: '',
+        async load() { // before main() runs
+            const file = (ending) => locateFile('miraui_shader_compiler' + ending);
+            await new Promise((ready, failed) => {
+                document.head.append(Object.assign(document.createElement('script'), { src: file('.js'), onload: ready, onerror: () => failed(new Error(`${file('.js')} isn't there`)) }));
+            });
+            const bytes = await fetch(file('.wasm'));
+            if (!bytes.ok)
+                throw new Error(`${file('.wasm')} isn't there`);
+            miraui_compiler.code = await WebAssembly.compile(await bytes.arrayBuffer());
+            await miraui_compiler.start();
+        },
+        async start() {
+            miraui_compiler.program = null;
+            miraui_compiler.program = await miraui_shader_compiler({ instantiateWasm: (given, ready) => { WebAssembly.instantiate(miraui_compiler.code, given).then(ready); return {}; } });
+        },
+        compile(...texts) {
+            const { program } = miraui_compiler;
+            if (!program)
+                return '0' + (miraui_compiler.missing || 'the compiler starts again');
+            try {
+                const given = texts.map((text) => program.stringToNewUTF8(text)), out = program.UTF8ToString(program._miraui_compile(...given));
+                given.forEach((text) => program._free(text));
+                return out;
+            }
+            catch {
+                miraui_compiler.start();
+                return "0the compiler can't cope with this";
+            }
+        },
+    },
+    miraui_compile_shader__deps: ['$miraui_compiler', '$stringToNewUTF8', '$UTF8ToString'],
+    miraui_compile_shader: (...texts) => stringToNewUTF8(miraui_compiler.compile(...texts.map((text) => UTF8ToString(text)))),
 };
 
 addToLibrary(library);

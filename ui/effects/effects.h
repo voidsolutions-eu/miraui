@@ -38,10 +38,10 @@ namespace mira::effects {
 	// a shader compiled into the binary, it registers itself before main() runs. the renderers make theirs from the list
 	struct t_shader {
 		const char* name;
-		const void* code;  // for the renderer it was built for, d3d11's or vulkan's
-		size_t size;
+		mutable const void* code; // for the renderer it was built for. d3d11's, vulkan's or webgl's
+		mutable size_t size;
 		mutable int uses;  // e_uses. a reloaded shader may use more than it did
-		mutable int reloaded = 0; // how often its file was changed while running
+		mutable int reloaded = 0; // how often it got other code while running, see rewrite()
 		t_fill (*make)();  // with the default parameters, null for one with its own main()
 		const t_reload* reload;
 		mutable std::span<const t_parameter> parameters; // in their order. of a reloaded one what its file has by now
@@ -91,6 +91,7 @@ namespace mira::effects {
 #define MIRAUI_FROM const char* file = nullptr, int line = 0 // a release build doesn't say what the app's files are called
 #endif
 
+	inline const t_fill& up_to_date(const t_fill& fill); // see below
 	void remember(); // the app has a shader with a memory, what's needed for that is only in those. see memory.cpp
 
 	// a shader with its parameters, any of the structs in mira::shaders turns into one. an empty one draws nothing
@@ -116,7 +117,7 @@ namespace mira::effects {
 		t_fill() {}
 		t_fill(const t_shader& shader, MIRAUI_FROM) { // with its default parameters
 			if (shader.make)
-				*this = shader.make(), this->file = file, this->line = line;
+				*this = up_to_date(shader.make()), this->file = file, this->line = line;
 		}
 		template<class T> requires std::is_same_v<decltype(T::shader), const t_shader>
 		t_fill(const T& from, MIRAUI_FROM) : shader(&T::shader), floats(T::floats), file(file), line(line), write([](const t_fill& fill, float* out) { ((const T*)fill.look)->write(out); }) {
@@ -137,8 +138,25 @@ namespace mira::effects {
 	};
 #undef MIRAUI_FROM
 
-	// a shader that was changed while the app runs may have other parameters than the program was built with
-	const t_fill& converted(const t_fill& fill); // the same with the ones its file has now, up to the next call
+	struct t_mistake { // in a shader that was changed while the app runs. it's drawn with the last version that worked
+		const t_shader* shader;
+		std::string file;  // the path of the one it's in
+		int line = 0;      // 0 when nothing says where it is
+		std::string text;  // the first one, in the compiler's words
+		std::string code;  // the lines around it, these two only for one that was saved
+		int first = 1;     // the number of the first one of those
+	};
+	inline std::vector<t_mistake> mistakes; // in the ones that were saved, one for each shader that has any. a toast says so too. and in those that rewrite() took, but the graphics card didn't
+
+	// other code for a shader, from the app instead of its file: people write one in it, and see it where it's drawn from the next frame on.
+	// false when there's a mistake in it. it needs a compiler in the app, which miraui_add_shader_compiler(<target>) brings in cmake
+	//   if (widgets::code_area("##mine.hlsl", &code, 0, { .marked = mistake.line })) effects::rewrite(shaders::mine::shader, code, &mistake);
+	// one that never ends stops the graphics card for some seconds. it goes back to what it was before then, and mistakes says so
+	bool rewrite(const t_shader& shader, std::string_view code, t_mistake* mistake = nullptr);
+
+	// it may have other parameters than the program was built with then
+	inline const t_fill& (*converted)(const t_fill& fill) = nullptr; // the same with the ones it has now, up to the next call
+	inline void (*device_lost)() = nullptr;                          // the renderer's is, it may be because of one of these
 	inline const t_fill& up_to_date(const t_fill& fill) { return fill.shader && fill.version != fill.shader->reloaded ? converted(fill) : fill; }
 	void look_changed(t_fill& fill); // what's in its struct, some of that it has twice
 	bool same(const t_fill& a, const t_fill& b); // the same shader with the same parameters, wherever they're from
@@ -256,16 +274,6 @@ namespace mira::effects {
 	void mirror(int constants_from, int batched_from, float about); // where those from there on are, x becomes about - x. for a ui from the right
 	int backdrop_levels(int width, int height); // how many the backdrop has, each half as big as the one before it
 	void reload_changed(); // compiles the shaders whose file was saved again and swaps them in, new_frame() calls it in debug builds (MIRAUI_SHADER_RELOAD)
-
-	struct t_mistake { // in one that was saved, up to when it's right again. the window has the last version that worked, and a toast that says so
-		const t_shader* shader;
-		std::string file;  // the path of the one it's in
-		int line = 0;      // 0 when nothing says where it is
-		std::string text;  // the first one, in the compiler's words
-		std::string code;  // the lines around it
-		int first = 1;     // the number of the first one of those
-	};
-	inline std::vector<t_mistake> mistakes; // one for each shader that has any
 }
 
 // shaders in place of the colors the widgets fill themselves with. empty, the default, keeps the color.

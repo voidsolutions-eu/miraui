@@ -242,7 +242,7 @@ static void bind(const mira::effects::t_command& effect, int index) {
     context->PSSetShader(get(*effect.shader), nullptr, 0);
 }
 
-bool mira::platform::replace_shader(const effects::t_shader& shader, const void* code, size_t size) {
+bool mira::platform::replace_shader(const effects::t_shader& shader, const void* code, size_t size, std::string*) {
     ID3D11PixelShader* const made = (size_t)shader.index < shaders.size() ? make_shader(code, size) : nullptr;
     if (!made)
         return false;

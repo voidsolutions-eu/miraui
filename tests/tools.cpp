@@ -577,6 +577,14 @@ static void changing_shaders() { // while the page shows them
         "a mistake is on the page, with the lines around it");
     save("parameter(float, amount, 1.0) // up to 2\n", "return float4(amount, 0.0, 0.0, 1.0);");
     check(shows(rgba(128, 0, 0)) && !tools.has("A mistake in line 3") && !tools.has("added"), "until it's right");
+
+    save("parameter(float, amount, 1.0) // up to 2\n", "return float4(0.0, amount, 0.0, 1.0);");
+    const bool green = shows(rgba(0, 128, 0));
+    app.use([] { platform::lose_device("a check"); });
+    check(green && shows(rgba(128, 0, 0)) && tools.has("A mistake") && app.everything().find("changed.hlsl\nthe graphics card didn't get done with it") != std::string::npos,
+        "when one takes the graphics card away, the window has what it was before, and says so");
+    save("parameter(float, amount, 1.0) // up to 2\n", "return float4(0.0, 0.0, amount, 1.0);");
+    check(shows(rgba(0, 0, 128)) && !tools.has("A mistake"), "and another one can be tried");
 }
 #endif
 

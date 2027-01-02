@@ -21,7 +21,7 @@ GLFW is patched after it's downloaded (`external/glfw_patch/patch.cmake`) so its
 
 [FreeType](https://freetype.org) rasterizes the fonts. It's downloaded while building (CMake) or before the first build (Visual Studio, into `.deps/`), its hash is checked, and only the modules for TrueType and OpenType fonts are compiled.
 
-Shaders (`ui/shaders/*.hlsl`) are compiled at build time and embedded as well, nothing is compiled at runtime. Visual Studio and the Windows CMake build use `fxc` from the Windows SDK, the Linux build uses `glslangValidator` from `glslang-tools` (the GLFW build on Windows takes it from the Vulkan SDK). glslang 16 is the last version that reads HLSL: on a system with a newer one, or with none, 16 is downloaded and built while configuring, once, which takes about a minute. `-DMIRAUI_GLSLANG=none` does so in any case, a path in place of `none` is the one to use.
+Shaders (`ui/shaders/*.hlsl`) are compiled at build time and embedded as well. At runtime nothing is compiled, except in an app that wants to [do that](shaders.md#written-in-the-app). Visual Studio and the Windows CMake build use `fxc` from the Windows SDK, the Linux build uses `glslangValidator` from `glslang-tools` (the GLFW build on Windows takes it from the Vulkan SDK). glslang 16 is the last version that reads HLSL: on a system with a newer one, or with none, 16 is downloaded and built while configuring, once, which takes about a minute. `-DMIRAUI_GLSLANG=none` does so in any case, a path in place of `none` is the one to use.
 
 ## Where things are
 * `ui/ui.h`: the public namespaces (`platform`, `effects`, `resources`, `animations`, `variables`, ...)
@@ -44,7 +44,7 @@ Shaders (`ui/shaders/*.hlsl`) are compiled at build time and embedded as well, n
 * `ui/shaders/`: the effect shaders
 * `ui/resources/`: fonts compiled into the binary, drawing their characters, loading images and pictures
 * `ui/system/`: picking files, those that are dropped and pasted, the app's name and icon, notifications and the icon next to the clock
-* `cmake/`: `miraui_app()`, `miraui_add_shader()` and `miraui_embed_font()`
+* `cmake/`: `miraui_app()`, `miraui_add_shader()`, `miraui_add_shader_compiler()` and `miraui_embed_font()`
 * `examples/`: [small apps](../examples/) to start from
 * `tests/` and `benchmark/`
 * `external/`: stb_image, the FreeType config, what's changed in GLFW
@@ -57,6 +57,7 @@ Their licenses, for software that has MiraUI in it:
 * Poppins, JetBrains Mono and Noto (the fonts in `assets/`, and what `MIRAUI_CJK` downloads): SIL Open Font License 1.1, its text (`assets/OFL.txt`) has to be shipped with the software
 * Twemoji, only with `MIRAUI_COLOR_EMOJI`: CC-BY 4.0, software with it has to credit it
 * stb_image: public domain or MIT
+* glslang (3-clause BSD and others) and in a browser SPIRV-Cross (Apache 2.0), only on Linux and the web with `miraui_add_shader_compiler()`: their license texts have to be shipped with the software
 
 ## On other people's computers
 On Windows, release builds don't load DLLs from next to the executable, so a DLL someone places there (e.g. in Downloads) can't run inside it. `ui::run()` and `miraui_app()` see to that, `OWN_DLLS` is for an app that comes with some. Software that uses neither should do the same:

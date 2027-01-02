@@ -451,6 +451,7 @@
     <ClCompile Include="ui\effects\memory.cpp" />
     <ClCompile Include="ui\effects\parameters.cpp" />
     <ClCompile Include="ui\effects\reload.cpp" />
+    <ClCompile Include="ui\effects\rewrite.cpp" />
     <ClCompile Include="ui\effects\source.cpp" />
     <ClCompile Include="ui\effects\transition.cpp" />
     <ClCompile Include="ui\system\app.cpp" />
@@ -535,6 +536,7 @@
     <ClInclude Include="ui\style\style.h" />
     <ClInclude Include="ui\style\tokens.h" />
     <ClInclude Include="ui\pch.h" />
+    <ClInclude Include="ui\effects\compiler.h" />
     <ClInclude Include="ui\effects\effects.h" />
     <ClInclude Include="ui\effects\memory.h" />
     <ClInclude Include="ui\effects\source.h" />
