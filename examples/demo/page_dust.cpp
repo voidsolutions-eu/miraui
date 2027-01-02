@@ -148,7 +148,7 @@ void demo::dust(const t_rect& room) {
 		for (const t_speck& speck : swarm.all) // the fast ones are hot
 			brush.dot(speck.pos, size * (0.7f + 0.8f * speck.own), on_plate(1.f, smaller(sqrtf(length_squared(speck.speed)) * fast, 1.f)));
 	}
-	print(inked);
+	print(inked, press.ink, true);
 	moves();
 
 	begin_panel("Dust", t_rect(room.min.x, sheet.max.y, room.max.x, room.max.y));

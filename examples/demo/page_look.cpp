@@ -17,10 +17,8 @@ static void card(int i, const t_rect& rect) { // a sigil in the colors of that t
 	if (!visible)
 		return;
 	bool hovered = false, held = false;
-	if (core::button(rect, id, &hovered, &held)) {
-		choose(i);
-		shake(input::mouse_pos().x >= 0.f ? input::mouse_pos() : rect.center(), 0.8f);
-	}
+	if (core::button(rect, id, &hovered, &held))
+		spill(i, input::mouse_pos().x >= 0.f ? input::mouse_pos() : rect.center());
 	const float over = animations::set(animations::key("over", id), hovered ? 1.f : 0.f, 7.f), picked = animations::set(animations::key("picked", id), on ? 1.f : 0.f, 12.f);
 	const t_color paper = sheet.theme.background, ink = sheet.theme.text;
 	t_sigil& shown = wall.sigils[i];

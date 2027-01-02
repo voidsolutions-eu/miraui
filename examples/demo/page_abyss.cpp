@@ -244,7 +244,7 @@ void demo::abyss(const t_rect& sheet) {
 	draw(*from, at, size, 0.f, level & 1, mouse, reach, sheet);
 	t_ink ink = press.ink;
 	ink.fallen = (float)(fall.fallen - floor(fall.fallen / 64.0) * 64.0) + 0.001f;
-	print(inked, ink);
+	print(inked, ink, true);
 	if (!core::trial && fall.fallen > 0.0 && ((int)(now() * 2.0) & 1))
 		forget(*fall.top);
 	if (!fall.held || press.smear.wet())

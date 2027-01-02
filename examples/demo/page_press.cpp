@@ -89,7 +89,7 @@ static void draw(const t_rect& sheet) {
 		if (bar > sheet.max.y + speed * 4.f && !core::trial)
 			press.rolled = -1.0, press.born = press.time - 1000.0; // all of it is dry
 	}
-	demo::print(inked);
+	demo::print(inked, press.ink, true);
 	if (!dry || rolling || press.smear.wet())
 		moves();
 }

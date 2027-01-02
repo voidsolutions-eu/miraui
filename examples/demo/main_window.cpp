@@ -1,7 +1,9 @@
 #include "press.h"
 #include "glow.h"
 
+#include <shaders/blot.h>
 #include <shaders/dusk.h>
+#include <shaders/roll.h>
 #include <shaders/sheet.h>
 #include <shaders/wave.h>
 
@@ -82,6 +84,15 @@ void demo::choose(int sheet, bool instant) {
 	style::themes::set(sheets[sheet].theme, instant);
 	press.ink.chrome = sheets[sheet].chrome;
 	press.ink.glow = sheets[sheet].glow;
+}
+
+void demo::spill(int sheet, t_vec2 from) {
+	if (sheet == chosen_sheet())
+		return;
+	if (ui::right_to_left) // shaders aren't mirrored
+		from.x = ui::size.x - from.x;
+	ui::transition(shaders::blot{ .from = from / ui::size, .hot = sheets[sheet].theme.accent }, 0.9f);
+	choose(sheet, true);
 }
 
 int demo::chosen_sheet() {
@@ -174,7 +185,7 @@ void demo::draw_wave() {
 	core::t_surface* const surface = core::begin_surface(hash("##wave"), core::t_surface::popup, window.min, window.size(), t_vec2(0.f, 0.f));
 	surface->shown = true;
 	const float slower = 1.f - (1.f - press.wave_age) * (1.f - press.wave_age); // it's fast at first
-	effects::draw(&surface->drawlist, window.min, window.max, shaders::wave{ .from = press.wave_from / window.size(), .age = saturate(slower), .strength = press.wave_strength,  });
+	effects::draw(&surface->drawlist, window.min, window.max, shaders::wave{ .from = press.wave_from / window.size(), .age = saturate(slower), .strength = press.wave_strength });
 	core::end_surface();
 }
 
@@ -206,13 +217,18 @@ void demo::window() {
 		press.time += press.step;
 	}
 	core::costs::count(true); // for what's under the tabs
+	const t_rect room(t_vec2(rounded(style::sidebar::width), rounded(style::titlebar::height)), ui::size);
+	if (!core::trial && press.page != ui::tab_active) { // the next page is printed over the last one
+		if (!press.page.empty())
+			ui::transition(shaders::roll{}, 0.75f, room);
+		press.page = ui::tab_current = ui::tab_active;
+	}
 	behind_everything();
 	wear();
 
 	variables::title = { "mira", "UI" };
 	mira::window::begin(variables::title.name.c_str(), t_vec2(0.f, 0.f), ui::size);
 	render::background();
-	const t_rect room(t_vec2(rounded(style::sidebar::width), rounded(style::titlebar::height)), ui::size);
 	render::begin_tab_content();
 	page(room);
 	render::end_tab_content();

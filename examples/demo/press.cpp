@@ -1,5 +1,6 @@
 #include "press.h"
 
+#include <shaders/afterglow.h>
 #include <shaders/press.h>
 
 using namespace mira;
@@ -45,10 +46,12 @@ t_rect demo::plate(const t_rect& rect, bool inverted) {
 	return whole;
 }
 
-void demo::print(const t_rect& plate, const t_ink& ink) {
+void demo::print(const t_rect& plate, const t_ink& ink, bool lingers) {
 	core::drawlist()->pop_clip();
 	effects::draw(core::drawlist(), plate.min, plate.max, shaders::press{ .paper = ink.paper.get(), .ink = ink.ink.get(), .hot = ink.hot.get(), .dots = ink.dots, .misprint = ink.misprint, .clouds = ink.clouds,
 		.engraved = ink.engraved, .chrome = ink.chrome, .glow = ink.glow, .fallen = ink.fallen, .reach = 0.f });
+	if (lingers && ink.glow > 0.01f && style::themes::luminance(t_color(ink.paper.get())) < style::themes::luminance(t_color(ink.ink.get()))) // light only stays where it's dark
+		effects::draw(core::drawlist(), plate.min, plate.max, shaders::afterglow{ .tint = ink.ink.get(), .stays = 0.86f + 0.1f * ink.glow, .reach = 0.f });
 }
 
 t_rgba demo::on_plate(float ink, float fresh) { return rgba((int)(saturate(ink) * 255.f), (int)(saturate(fresh) * 255.f), 0, 255); }

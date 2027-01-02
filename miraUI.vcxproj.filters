@@ -76,6 +76,15 @@
     <FxCompile Include="examples\demo\shaders\rain.hlsl">
       <Filter>Shader Files</Filter>
     </FxCompile>
+    <FxCompile Include="examples\demo\shaders\afterglow.hlsl">
+      <Filter>Shader Files</Filter>
+    </FxCompile>
+    <FxCompile Include="examples\demo\shaders\blot.hlsl">
+      <Filter>Shader Files</Filter>
+    </FxCompile>
+    <FxCompile Include="examples\demo\shaders\roll.hlsl">
+      <Filter>Shader Files</Filter>
+    </FxCompile>
     <FxCompile Include="examples\demo\shaders\sheet.hlsl">
       <Filter>Shader Files</Filter>
     </FxCompile>

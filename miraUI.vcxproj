@@ -299,6 +299,9 @@
     <FxCompile Include="examples\demo\shaders\hole.hlsl" />
     <FxCompile Include="examples\demo\shaders\horizon.hlsl" />
     <FxCompile Include="examples\demo\shaders\rain.hlsl" />
+    <FxCompile Include="examples\demo\shaders\afterglow.hlsl" />
+    <FxCompile Include="examples\demo\shaders\blot.hlsl" />
+    <FxCompile Include="examples\demo\shaders\roll.hlsl" />
     <FxCompile Include="examples\demo\shaders\sheet.hlsl" />
     <FxCompile Include="examples\demo\shaders\press.hlsl" />
     <FxCompile Include="examples\demo\shaders\silk.hlsl" />

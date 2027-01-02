@@ -27,6 +27,7 @@ namespace demo {
 		float step = 0.f;
 		t_vec2 wave_from;
 		float wave_age = 1.f, wave_strength = 1.f;
+		std::string page; // the one that's open, to know when another one is
 	};
 	inline t_press press;
 
@@ -45,11 +46,12 @@ namespace demo {
 	};
 	inline t_sheet sheets[] = { { "Paper", "Red and black" }, { "Ink", "The other way round" }, { "Phosphor", "A tube from 1981" }, { "Oxide", "Black on red" }, { "Glass", "No press at all" } };
 	void choose(int sheet, bool instant = false);
+	void spill(int sheet, t_vec2 from); // the same, in a blot that spreads from there
 	int chosen_sheet();
 
 	// a print: plate() begins one, what's drawn after it is ink (see draw_sigil()), and print() puts it on paper
 	t_rect plate(const t_rect& rect, bool inverted = false); // on whole pixels, that's what it returns
-	void print(const t_rect& plate, const t_ink& ink = press.ink);
+	void print(const t_rect& plate, const t_ink& ink = press.ink, bool lingers = false); // lingers: on a tube it fades slowly where it was
 	t_rgba on_plate(float ink, float fresh = 0.f);
 	float words(const t_vec2& pos, const char* text, float size, t_rgba color); // on the plate, how wide they are
 

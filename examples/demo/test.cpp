@@ -87,6 +87,8 @@ int main() {
 	check(app.on({ "Press", accessibility::e_role::tab }) && app.has("No. 2"), "a sigil from the list goes on the press");
 
 	app.press("Ctrl+K");
+	app.press("Down");
+	app.use([] { check(accessibility::announced.find("Abyss") != std::string::npos, "readers hear which one the arrows are at"); });
 	app.type("abyss\n");
 	check(app.on({ "Abyss", accessibility::e_role::tab }), "ctrl+k opens a page");
 	check(app.has("Depth 0"), "the fall begins at the top");
@@ -106,6 +108,10 @@ int main() {
 	open("Look");
 	app.click("Phosphor");
 	app.use([] { check(style::themes::chosen().name == "phosphor" && demo::press.ink.glow > 0.f, "a card has a theme and its ink"); });
+	open("Press");
+	app.click("Another");
+	check(app.settle(), "a tube rests once the light of the last sigil is gone");
+	open("Look");
 	app.click("Glass");
 	app.click("Paper");
 	app.click("From right to left");
@@ -120,8 +126,15 @@ int main() {
 	app.wait(6.0);
 	app.use([] { check(demo::press.rolled < 0.0, "and it gets to the end"); });
 	check(app.settle(), "the window rests when the ink is dry");
+	open("Look");
+	app.wait(0.2);
+	app.click("Phosphor");
+	app.use([] { check(style::themes::chosen().name == "phosphor", "a sheet that's spilled over the last one is there at once"); });
+	check(app.settle(), "and it rests when it's soaked through");
+	app.click("Paper");
 	open("Abyss");
-	app.wait(12.0);
+	for (int i = 0; i < 24 && (app.has("Depth 0") || app.has("Depth 1")); i++)
+		app.wait(0.5);
 	check(!app.has("Depth 0") && !app.has("Depth 1"), "it falls by itself");
 	open("Dust");
 	app.fill("What they form", "");

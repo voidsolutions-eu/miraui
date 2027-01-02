@@ -20,11 +20,11 @@ static constexpr t_action all[] = {
 	{ "Cut another sigil", "One of a million", [] { demo::cut_any(); } },
 	{ "Print it again", "With fresh ink", [] { demo::go_to(demo::pages[0]); demo::press.rolled = demo::press.time; } },
 	{ "Shake the table", "Everything gets inky", [] { demo::shake(middle(), 1.6f); } },
-	{ "Paper", "Look", [] { demo::choose(0); } },
-	{ "Ink", "Look", [] { demo::choose(1); } },
-	{ "Phosphor", "Look", [] { demo::choose(2); } },
-	{ "Oxide", "Look", [] { demo::choose(3); } },
-	{ "Glass", "Look", [] { demo::choose(4); } },
+	{ "Paper", "Look", [] { demo::spill(0, middle()); } },
+	{ "Ink", "Look", [] { demo::spill(1, middle()); } },
+	{ "Phosphor", "Look", [] { demo::spill(2, middle()); } },
+	{ "Oxide", "Look", [] { demo::spill(3, middle()); } },
+	{ "Glass", "Look", [] { demo::spill(4, middle()); } },
 	{ "Take the shaders off", "Whatever wears one", [] { demo::undress(); } },
 	{ "From right to left, or back", "The whole window", [] { ui::right_to_left = !ui::right_to_left; } },
 	{ "Full screen, or back", "Window", [] { platform::window_state() == platform::window_fullscreen ? platform::restore() : platform::fullscreen(); } },
@@ -33,7 +33,7 @@ static constexpr t_action all[] = {
 	{ "Say something nice", "", [] { widgets::toast("You have excellent handwriting", widgets::toast_success); } },
 };
 
-static struct { std::string text; int picked = 0; bool opened = false; t_vec2 mouse; } asked;
+static struct { std::string text; int picked = 0; bool opened = false; t_vec2 mouse; t_id told = 0; } asked;
 static const ui::t_kept kept(asked);
 static t_id popup_id() { return hash("##actions"); }
 
@@ -90,6 +90,8 @@ void demo::actions() {
 	const t_vec2 mouse = input::mouse_pos();
 	core::layout(t_vec2(0.f, 2.f * scale));
 	const style::scoped tight(style::general::spacing, t_vec2(0.f, 0.f));
+	const t_id list = core::id("##list");
+	accessibility::begin(list, accessibility::e_role::list, "What can happen");
 	for (int i = 0; i < many; i++) {
 		const t_action& action = all[shown[i]];
 		const t_rect rect(core::cursor(), core::cursor() + t_vec2(core::room().x, row));
@@ -97,6 +99,8 @@ void demo::actions() {
 		core::layout(rect.size());
 		const bool visible = core::add(rect, id, core::item_no_focus);
 		accessibility::item(accessibility::e_role::option, action.name, { .help = action.about, .state = i == asked.picked ? accessibility::state_picked : 0u, .position = i + 1, .count = many });
+		if (i == asked.picked && asked.told != id && !core::trial) // the keyboard stays in the text box, so readers don't know by themselves
+			accessibility::announce_item(id), asked.told = id;
 		if (!visible)
 			continue;
 		bool hovered = false, held = false;
@@ -110,6 +114,7 @@ void demo::actions() {
 		render::text::draw_aligned(core::drawlist(), rect.min + t_vec2(inset + 4.f * scale * on, 0.f), rect.max, t_vec2(0.f, 0.5f), style::tones::text, action.name);
 		render::text::draw_aligned(core::drawlist(), rect.min, rect.max - t_vec2(inset, 0.f), t_vec2(1.f, 0.5f), style::t_tone(style::tones::text).alpha(0.5f), action.about);
 	}
+	accessibility::end();
 	asked.mouse = mouse;
 	if (many == 0)
 		widgets::text("That one isn't in here yet");
