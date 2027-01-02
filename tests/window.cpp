@@ -1,4 +1,5 @@
 #include "../ui/ui.h"
+#include "../ui/resources/loading.h"
 #include "../ui/system/paths.h"
 
 #include <algorithm>
@@ -876,7 +877,24 @@ static void links(const t_rect& rect) { // in a text, they open in the browser
 
 static std::string photo;
 
-static void pictures_from_files(const t_rect& rect) { // other threads read them, for a large one it takes longer than for the window to rest
+namespace {
+    struct t_busy_threads { // all that read something, until let_go()
+        std::atomic<bool> free = false;
+        std::vector<t_loading<int>> jobs;
+        t_busy_threads() {
+            for (int i = 0; i < 4; i++) // there are never more of them
+                jobs.emplace_back([this] { free.wait(false); return 0; });
+        }
+        ~t_busy_threads() {
+            let_go();
+            for (t_loading<int>& job : jobs)
+                job.get();
+        }
+        void let_go() { free = true; free.notify_all(); }
+    };
+}
+
+static void pictures_from_files(const t_rect& rect) { // other threads read them, here only once the window rests
     const std::filesystem::path folder = std::filesystem::temp_directory_path() / "miraui_window_pictures";
     std::filesystem::create_directories(folder);
     const auto make = [&folder](const char* name, unsigned char red, unsigned char green) {
@@ -901,10 +919,12 @@ static void pictures_from_files(const t_rect& rect) { // other threads read them
     const float interval = std::exchange(ui::idle_interval, 5.f); // for as long it doesn't look by itself
     bool rested = false;
     const auto comes = [&](t_rgba color) {
+        t_busy_threads threads;
         rested = false;
         ui::wake();
         return run([&] {
-            rested |= ui::idle();
+            if (ui::idle() && !std::exchange(rested, true))
+                threads.let_go();
             return on_screen(platform::window_rect().min + first_square.center()) == color;
         }, 10.f);
     };
