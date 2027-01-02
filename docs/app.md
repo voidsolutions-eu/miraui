@@ -28,6 +28,8 @@ int main() {
 ```
 `ui::run()` opens the window in the middle of the screen and shows it until it's closed. When it can't be opened, because there's no driver for the graphics card for example, a message says so.
 
+`cmake -S . -B build -DCMAKE_BUILD_TYPE=Release` and then `cmake --build build --config Release` build it. Without the `Release` nothing is optimized. `Debug` is for working on it: that one says when two widgets share an id, and draws with a shader as soon as it's saved.
+
 CMake can also download MiraUI, in place of `add_subdirectory()`:
 ```cmake
 include(FetchContent)
