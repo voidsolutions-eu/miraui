@@ -7,7 +7,7 @@ F12 in a debug build opens a window that looks into the app's while it runs, `to
 * **Shaders**: the ones in the window with their parameters, and the line of code that gives them those. Other values can be tried out until the app is closed, "Copy as code" is what to write when they're right. Any shader of the app can be put on all buttons, tabs or panels to see how it looks there. That's in the theme then, and in its file once it's saved on the Look page. Holding "Where it is" down shows where it is, and the time can go slower or stand still. What the compiler finds wrong in one that was just saved is on top, with the lines around it. A comment behind a parameter explains it here too, and says how far its slider goes when it has `0 to 2` or `up to 8` in it.
 * **Costs**: what the last frames took on the processor and on the graphics card, and which part of the window was drawn again. When an app doesn't rest it says why, by name: "Working, a progress bar", a shader that moves, something the app draws itself. Pointing at a frame in the graph shows what that one took, a click keeps it there. "Copy as text" is for comparing before and after, or for asking somebody.
 
-![the tools with a toggle of the demo picked, and the outline around it in the demo](../assets/preview_tools.png)
+![the tools with a toggle of an app picked, and the outline around it in the app](../assets/preview_tools.png)
 
 An app that doesn't call `tools::open()` doesn't have any of it in its release build. While they're closed nothing is counted.
 
