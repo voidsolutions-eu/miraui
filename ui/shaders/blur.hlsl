@@ -8,9 +8,9 @@
 #include "effect.hlsli"
 
 float4 smooth_sample(float2 pos, float level) { // cubic b-spline, plain linear sampling would show the big pixels. pos in framebuffer pixels
-    float2 size;
-    float levels;
-    source_texture.GetDimensions((uint)level, size.x, size.y, levels);
+    uint2 whole;
+    source_texture.GetDimensions(whole.x, whole.y);
+    float2 size = float2(max(whole >> (uint)level, 1u)); // of the level. asked for one by its number it'd say how many there are too, webgl can't
     float2 p = pos / exp2(level) - 0.5;
     float2 f = frac(p);
     p -= f;

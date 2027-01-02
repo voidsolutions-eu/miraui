@@ -12,8 +12,8 @@
 #include <vector>
 
 // hlsl to spir-v while an app is built, where the system has no glslangValidator that does it. it's called the same way, with what
-// miraui_add_shader.cmake wants from it: -D -V -S vert|frag -e main [-I<folder>...] --auto-sampled-textures [--vn <array>] -o <output>
-// <file>. see miraui_find_glslang.cmake
+// miraui_add_shader.cmake wants from it: -D -V -S vert|frag -e main [-I<folder>...] [-D<name>] --auto-sampled-textures [--vn <array>]
+// -o <output> <file>. see miraui_find_glslang.cmake
 
 namespace {
     class t_includer final : public glslang::TShader::Includer {
@@ -46,7 +46,7 @@ namespace {
 
 int main(int argc, char** argv) {
     EShLanguage stage = EShLangFragment;
-    std::string input, output, array;
+    std::string input, output, array, defined;
     t_includer includer;
     for (int i = 1; i < argc; i++) {
         const std::string_view given = argv[i];
@@ -61,6 +61,8 @@ int main(int argc, char** argv) {
             array = argv[++i];
         else if (given.starts_with("-I"))
             includer.folders.push_back(given.substr(2));
+        else if (given.starts_with("-D") && given.size() > 2)
+            defined.append("#define ").append(given.substr(2)).append("\n");
         else if (!given.starts_with("-"))
             input = given;
     }
@@ -78,6 +80,7 @@ int main(int argc, char** argv) {
         const int size = (int)code.size();
         glslang::TShader shader(stage);
         shader.setStringsWithLengthsAndNames(&text, &size, &name, 1);
+        shader.setPreamble(defined.c_str());
         shader.setEnvInput(glslang::EShSourceHlsl, stage, glslang::EShClientVulkan, 100);
         shader.setEnvClient(glslang::EShClientVulkan, glslang::EShTargetVulkan_1_0);
         shader.setEnvTarget(glslang::EShTargetSpv, glslang::EShTargetSpv_1_0);

@@ -2,11 +2,15 @@
 #define MIRAUI_EFFECT
 
 // shared by the effect pixel shaders. each one is compiled twice from the same source:
-// by fxc for d3d11, and by glslangValidator for vulkan, which defines VULKAN
+// by fxc for d3d11, and by glslangValidator for vulkan, which defines VULKAN. for a browser it's that as well, with WEB
 
 #ifdef VULKAN
 #define vk_location(n) [[vk::location(n)]]
+#ifdef WEB // webgl has no sets
+#define effect_texture(name, slot, set) [[vk::binding(slot, 0)]] Texture2D name
+#else
 #define effect_texture(name, slot, set) [[vk::binding(0, set)]] Texture2D name
+#endif
 #else
 #define vk_location(n)
 #define effect_texture(name, slot, set) Texture2D name : register(t##slot)

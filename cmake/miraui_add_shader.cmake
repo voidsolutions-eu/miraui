@@ -1,5 +1,5 @@
 # compiles a shader at build time into a header holding it as an array, <array> in shaders/<array>.h:
-# dxbc for d3d11 (fxc) on win32, spir-v for vulkan (glslangValidator) on glfw
+# dxbc for d3d11 (fxc) on win32, spir-v for vulkan (glslangValidator) on glfw, and that written again as glsl (spirv-cross) on web
 #   miraui_compile_shader(<name> <source> vertex|pixel <variable for the header's path> <variable for the array's name>
 #                          [INCLUDES <directories>...] [DEPENDS <files it includes>...] [COMMAND_VARIABLE <variable>])
 # COMMAND_VARIABLE gets the command that compiles <output>.hlsl to a file instead, for reloading: the output is @output@ in it
@@ -35,6 +35,17 @@ function(miraui_compile_shader name source stage header_variable array_variable)
         set(compile ${MIRAUI_GLSLANG} -D -V -S ${glslang_stage} -e main ${includes} --auto-sampled-textures)
         set(command ${compile} --vn ${array} -o ${output} ${source})
         set(reload ${compile} -o @output@ @output@.hlsl)
+        if(MIRAUI_PLATFORM STREQUAL "web")
+            set(array ${name}_glsl)
+            set(output ${output_dir}/${array}.h)
+            set(script ${CMAKE_CURRENT_FUNCTION_LIST_DIR}/shader_for_web.cmake)
+            list(APPEND arg_DEPENDS ${script})
+            set(command ${compile} -DWEB -o ${output}.spv ${source}
+                COMMAND ${MIRAUI_SPIRV_CROSS} ${output}.spv --es --version 300 --output ${output}.glsl
+                COMMAND ${MIRAUI_SPIRV_CROSS} ${output}.spv --reflect --output ${output}.json
+                COMMAND ${CMAKE_COMMAND} -DFILE=${output} -DARRAY=${array} -DSTAGE=${stage} -P ${script})
+            set(reload "")
+        endif()
     endif()
     add_custom_command(OUTPUT ${output}
         COMMAND ${CMAKE_COMMAND} -E make_directory ${output_dir}

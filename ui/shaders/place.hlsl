@@ -3,7 +3,9 @@
 #define EFFECT_NONE
 #include "effect.hlsli"
 
-#ifdef VULKAN
+#ifdef WEB
+cbuffer placing
+#elif defined(VULKAN)
 [[vk::push_constant]] cbuffer placing // matches the renderer's push constants
 #else
 cbuffer placing : register(b0)
