@@ -22,6 +22,7 @@ namespace mira {
 	constexpr t_vec2 lerp(const t_vec2& a, const t_vec2& b, float t) { return { lerp(a.x, b.x, t), lerp(a.y, b.y, t) }; }
 	constexpr t_vec2 lerp(const t_vec2& a, const t_vec2& b, const t_vec2& t) { return { lerp(a.x, b.x, t.x), lerp(a.y, b.y, t.y) }; }
 	constexpr t_vec4 lerp(const t_vec4& a, const t_vec4& b, float t) { return { lerp(a.x, b.x, t), lerp(a.y, b.y, t), lerp(a.z, b.z, t), lerp(a.w, b.w, t) }; }
+	template<> constexpr t_color lerp(t_color a, t_color b, float t) { return lerp(a.value, b.value, t); }
 	constexpr float saturate(float value) { return value < 0.f ? 0.f : value > 1.f ? 1.f : value; }
 
 	// to whole pixels
