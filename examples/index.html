@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, interactive-widget=resizes-content">
+<title>miraUI</title>
+<meta name="description" content="A C++20 UI framework for Windows, Linux and the browser. Its demo and its examples, to try right here.">
+<link rel="icon" href="data:,">
+<style>
+    @font-face { font-family: Mono; src: url(JetBrainsMono-Regular.ttf); font-display: swap; }
+    body { --paper: #e8e3d7; --ink: #0e0d0c; --quiet: #6a655b; height: 100dvh; margin: 0; display: grid; grid-template-rows: auto 1fr auto; grid-template-columns: 100%; overflow: hidden;
+        background: var(--paper); color: var(--ink); font: 13px Mono, ui-monospace, Menlo, Consolas, monospace; }
+    body.dark { --paper: #131017; --ink: #e8e3d7; --quiet: #9a93a3; }
+    nav { display: flex; overflow-x: auto; scrollbar-width: none; }
+    nav a { padding: 0 14px; line-height: 40px; text-decoration: none; white-space: nowrap; }
+    a { color: inherit; outline-offset: -2px; }
+    nav a:hover { text-decoration: underline; }
+    nav a[aria-current] { background: var(--ink); color: var(--paper); }
+    main { overflow: hidden; }
+    iframe { display: block; width: 100%; height: 100%; border: 0; }
+    footer { display: flex; gap: 14px; padding: 0 14px; line-height: 30px; white-space: nowrap; color: var(--quiet); }
+    footer span { flex: 1; overflow: hidden; text-overflow: ellipsis; }
+</style>
+<body>
+<nav aria-label="Examples">
+    <a href="#demo" data-app="mira_ui" data-about="A press for sigils, one for every word. Everything at once">Demo</a>
+    <a href="#plots" data-app="mira_plots" data-about="A night of someone's heart, in ten million values">Plots</a>
+    <a href="#table" data-app="mira_table" data-about="A million files to sort, search and pick from">Table</a>
+    <a href="#files" data-app="mira_files" data-about="The code of all of these in a tree, or a folder of yours">Files</a>
+    <a href="#chat" data-app="mira_chat" data-about="A whole chat, whose other side is made up">Chat</a>
+    <a href="#shaders" data-app="mira_shaders" data-about="Shaders on widgets, text and pictures, and some with a memory">Shaders</a>
+    <a href="#board" data-app="mira_board" data-about="Cards that are dragged from one column to another">Board</a>
+    <a href="#cards" data-app="mira_cards" data-about="Cards that are searched and sorted, and go to their new place">Cards</a>
+    <a href="#pictures" data-app="mira_pictures" data-about="A folder full of pictures, and one of them large. Yours stay on your computer">Pictures</a>
+    <a href="#windows" data-app="mira_windows" data-about="Notes in a window each">Windows</a>
+    <a href="#widgets" data-app="mira_widgets" data-about="Menus, dialogs, tooltips, toasts, tabs and progress bars">Widgets</a>
+    <a href="#own_widgets" data-app="mira_own" data-about="A lamp, a knob, stars and a line of values, made by the app">Own widgets</a>
+    <a href="#custom" data-app="mira_custom" data-about="A look of its own: a theme in a file, a toggle the app draws, a red button">Custom</a>
+    <a href="#markdown" data-app="mira_markdown" data-about="A Markdown file">Markdown</a>
+    <a href="#testing" data-app="mira_signup" data-about="A form, and its test. The smallest one">Form</a>
+</nav>
+<main></main>
+<footer><span></span><a id="code">Its code</a><a href="https://github.com/voidsolutions-eu/miraui">miraUI</a></footer>
+<script>
+    const links = [...document.querySelectorAll('nav a')];
+    function show(picked) {
+        const link = links.find((one) => one.hash === location.hash) || links[0], { app, about } = link.dataset, folder = link.hash.slice(1);
+        for (const one of links)
+            one === link ? one.setAttribute('aria-current', 'page') : one.removeAttribute('aria-current');
+        link.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+        document.body.classList.toggle('dark', link !== links[0]);
+        document.title = link === links[0] ? 'miraUI' : `miraUI ${link.textContent.toLowerCase()}`;
+        document.querySelector('footer span').textContent = about;
+        document.getElementById('code').href = `https://github.com/voidsolutions-eu/miraui/tree/master/examples/${folder}`;
+        const frame = Object.assign(document.createElement('iframe'), { src: `${app}.html`, title: link.textContent, allow: 'clipboard-read; clipboard-write; fullscreen' });
+        if (picked)
+            frame.onload = () => frame.contentWindow.focus(); // the app gets the keyboard when it starts
+        document.querySelector('main').replaceChildren(frame); // the last app ends with its page
+    }
+    addEventListener('hashchange', () => show(true));
+    show(false);
+</script>
+</html>

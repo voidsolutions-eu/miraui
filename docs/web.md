@@ -17,7 +17,7 @@ To put an app online, CMake makes the folder that goes there, with an `index.htm
 ```
 cmake --install build/web --component hello --prefix site
 ```
-That's about 1.5 MB to load, once the server has compressed it, and half of it are the fonts. With `target_link_options(hello PRIVATE -sSINGLE_FILE)` all of it is in the page's script. It's larger, but opens from a folder on the computer or out of a mail as well.
+That's about 1.5 MB to load, once the server has compressed it, and half of it are the fonts. With `target_link_options(hello PRIVATE -sSINGLE_FILE)` all of it is in the page's script. It's larger, but opens from a folder on the computer or out of a mail as well. `--component examples` is a folder with the demo, all of the [examples](../examples/README.md) and a page to pick one from.
 
 `miraui_app()`'s `NAME` and `ABOUT` are the title of the page and what search engines show of it. With an `ICON` browsers offer to install it, in a window and with an icon of its own.
 

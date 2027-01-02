@@ -5,3 +5,12 @@ set(miraui_app_rules EXCLUDE_FROM_ALL) # only installed by their names: cmake --
 foreach(example demo board cards chat custom files markdown own_widgets pictures plots shaders table testing widgets windows)
     add_subdirectory(${example})
 endforeach()
+
+if(EMSCRIPTEN) # all of them in a folder to put online, with a page to pick from: cmake --install build/web --component examples --prefix site
+    install(FILES index.html ${PROJECT_SOURCE_DIR}/assets/JetBrainsMono-Regular.ttf DESTINATION . COMPONENT examples EXCLUDE_FROM_ALL)
+    foreach(app ui board cards chat custom files markdown own pictures plots shaders table signup widgets windows)
+        foreach(ending html js wasm)
+            install(FILES ${PROJECT_BINARY_DIR}/mira_${app}.${ending} DESTINATION . COMPONENT examples OPTIONAL EXCLUDE_FROM_ALL)
+        endforeach()
+    endforeach()
+endif()
