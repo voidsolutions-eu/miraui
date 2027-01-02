@@ -8,6 +8,7 @@ Small apps to start from, they're built along with MiraUI: `build/mira_table` is
 | [own_widgets](own_widgets/) | `mira_own` | a lamp, a knob, stars and a line of values: [widgets made by the app](../docs/widgets.md#a-widget-of-your-own) |
 | [custom](custom/) | `mira_custom` | [a look of its own](../docs/look.md): a theme in a file, a toggle the app draws, a red button |
 | [shaders](shaders/) | `mira_shaders` | a gallery of [shaders](../docs/shaders.md), on widgets, text, pictures and from one theme to the next, and the ones with a memory |
+| [playground](playground/) | `mira_playground` | a place to write shaders: the code, and next to it widgets that are [drawn with it](../docs/shaders.md#written-in-the-app) a moment later |
 | [windows](windows/) | `mira_windows` | notes in a [window](../docs/window.md#more-windows) each, an icon next to the clock, and a key for a new one from anywhere |
 | [table](table/) | `mira_table` | [a million files](../docs/widgets.md#tables) to sort, search and pick from |
 | [files](files/) | `mira_files ~/project` | what's in a folder as a [tree](../docs/widgets.md#trees), and the picked file next to it: a page, a picture or code |

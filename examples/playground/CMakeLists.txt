@@ -1,0 +1,17 @@
+miraui_app(mira_playground main.cpp playground.cpp NAME "MiraUI playground" ID miraui.playground TEST test.cpp)
+miraui_add_shader(mira_playground yours.hlsl)
+miraui_add_shader_compiler(mira_playground)
+
+# the gallery's shaders to begin with, as text
+set(samples "")
+foreach(name yours aurora dots lens life neon relief ripple shine smoke spotlight stripes trail water)
+    set(file ../shaders/shaders/${name}.hlsl)
+    if(name STREQUAL yours)
+        set(file yours.hlsl)
+    endif()
+    set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS ${file})
+    file(READ ${file} code)
+    string(APPEND samples "{ \"${name}.hlsl\", R\"hlsl(${code})hlsl\" },\n")
+endforeach()
+file(CONFIGURE OUTPUT ${CMAKE_CURRENT_BINARY_DIR}/samples/samples.inc CONTENT "${samples}" @ONLY)
+target_include_directories(mira_playground PRIVATE ${CMAKE_CURRENT_BINARY_DIR}/samples)

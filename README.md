@@ -69,6 +69,8 @@ render::text::draw(core::drawlist(), core::cursor(), shaders::plasma{}, "Hi"); /
 ```
 Save the file while a debug build runs, and its window shows the change. A shader also knows the mouse, bends what's [under it](docs/shaders.md#a-shader-of-your-own), [remembers](docs/shaders.md#a-shader-with-a-memory) what it drew a moment ago for trails, water and smoke, and leads [from one look to the next](docs/shaders.md#from-one-look-to-the-next).
 
+[The playground](examples/playground/) is a place to try that: the code on one side, widgets on the other, and a moment after a key they're drawn with what it says.
+
 ## A look of your own
 Every color, size, font, icon and speed has a name, in C++ and in a text file:
 ```
@@ -112,7 +114,7 @@ Without drawing them in between, a frame of sixty widgets is built in 0.014 ms, 
 * **[Markdown, code and a chat](docs/chat.md)**: also while a text is still being written, 69 languages, what changed between two files, and a message box with commands
 * **[Accessibility](docs/accessibility.md)**: everything can be used with the keyboard alone, screen readers read and use it on Windows, on Linux and in a browser, and it follows the system's reduced motion and high contrast
 * **[Tools and tests](docs/tools.md)**: what a frame costs and what keeps the window awake, and tests that use an app like a person would, in milliseconds
-* **[Examples](examples/)**: fifteen small apps to start from
+* **[Examples](examples/)**: sixteen small apps to start from
 
 ## Building
 **Windows:** open `miraUI.sln` in Visual Studio and build, or use CMake.

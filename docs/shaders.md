@@ -175,8 +175,11 @@ if (widgets::code_area("##mine.hlsl", &code, 20, { .numbers = true, .marked = mi
 ```
 Everything that's drawn with `shaders::mine` shows it from the next frame on. It's written like one in a file, and compiling one takes one to three milliseconds.
 
+![code on the left, widgets and a text in the silk it makes on the right, and a slider for each of its parameters](../assets/preview_playground.png)
+
+That's `examples/playground/` (`build/mira_playground`), which draws widgets with what's written in it. Fourteen of them are there to begin with.
 * It may have other parameters than the struct in C++. `shaders::mine::shader.parameters` are those it has, with their names, types and comments, and `effects::set_value(fill, "speed", "2")` is for any of them. A fill keeps what it was given when the code changes.
-* One that never ends stops the graphics card, until the system takes it away from the app. The code from before comes back then, and `effects::mistakes` says why. Not every browser gives the card back before the page is loaded again. An app that keeps the code for the next time should see to it that it isn't drawn again right away.
+* One that never ends stops the graphics card, until the system takes it away from the app. The code from before comes back then, and `effects::mistakes` says why. Not every browser gives the card back before the page is loaded again. An app that keeps the code for the next time should see to it that it isn't drawn again right away, the playground does.
 * On Windows the compiler is Direct3D's own. On Linux it's 4 MB in the app, and in a browser two files next to it, 0.7 MB to load. Without `miraui_add_shader_compiler()` there's nothing of this in an app.
 
 ## The ones that are there
