@@ -80,7 +80,9 @@ jobs:
           source ~/emsdk/emsdk_env.sh
           emcmake cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release
           cmake --build build
-      - run: ctest --test-dir build -C Release --output-on-failure --timeout 1800 -j 4 # the demo's shaders take long there
+      - run: | # the demo's shaders need the whole computer, and the page is used like a person does it
+          ctest --test-dir build -C Release --output-on-failure --timeout 1800 -j 4 -E "^(mira_ui|page)$"
+          ctest --test-dir build -C Release --output-on-failure --timeout 1800 -R "^(mira_ui|page)$"
         env:
           MIRAUI_BROWSER: /usr/bin/google-chrome # ubuntu doesn't let the chromium that's there make its sandbox
 

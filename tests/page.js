@@ -304,7 +304,7 @@ async function with_a_screen_reader(browser, server) { // it gets what the brows
     async function finds(role, name, about = {}) { // what's told about it, null when it never says that
         let found = null;
         const fits = (one) => one.role === role && one.name === name && Object.entries(about).every(([what, value]) => one[what] === value);
-        const ok = await until(async () => found = (await all()).find(fits), 3);
+        const ok = await until(async () => found = (await all()).find(fits));
         if (!ok)
             console.log(`         no ${role} ${name} ${JSON.stringify(about)}, but ${JSON.stringify((await all()).filter((one) => one.name === name))}`);
         return ok ? found : null;
