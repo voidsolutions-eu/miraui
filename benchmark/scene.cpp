@@ -1,21 +1,32 @@
 #include "scene.h"
 
+#include <algorithm>
+#include <charconv>
+#include <cstring>
+
 // the window most scenes are of: a tab with a lot of widgets, and one with settings. it stays as it is, so what's measured can be
 // compared with what it was before
 
 static float color[4] = { mira::style::general::main_color.value.x, mira::style::general::main_color.value.y, mira::style::general::main_color.value.z, mira::style::general::main_color.value.w };
 
+// "Button 12". not a std::string, in a browser that has room for ten letters only and allocates for more
+static const char* numbered(const char* what, int i) {
+    static char name[24];
+    *std::to_chars(std::copy_n(what, strlen(what), name), name + sizeof(name) - 1, i).ptr = 0;
+    return name;
+}
+
 static void widgets_tab() {
     using namespace mira;
     render::groupbox::begin("Buttons", "", render::groupbox::e_group_layout::four);
     for (int i = 0; i < 20; i++)
-        if (widgets::button(("Button " + std::to_string(i)).c_str()))
+        if (widgets::button(numbered("Button ", i)))
             debug::log("Button " + std::to_string(i) + " has been hit");
     render::groupbox::end();
 
     render::groupbox::begin("Checkboxes", "", render::groupbox::e_group_layout::four);
     for (int i = 0; i < 20; i++)
-        widgets::checkbox_map(("Checkbox " + std::to_string(i)).c_str());
+        widgets::checkbox_map(numbered("Checkbox ", i));
     render::groupbox::end();
 
     render::groupbox::begin("Inputs", "", render::groupbox::e_group_layout::four);
