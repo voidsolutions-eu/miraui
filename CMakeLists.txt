@@ -235,6 +235,7 @@ set(miraui_sources
     ui/widgets/swatches.cpp
     ui/widgets/custom.cpp
     ui/widgets/dialog.cpp
+    ui/widgets/code_area.cpp
     ui/widgets/diff.cpp
     ui/widgets/fold.cpp
     ui/widgets/icon_button.cpp

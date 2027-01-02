@@ -86,6 +86,19 @@ static void typing() { // near the start of a megabyte
 	window::end();
 }
 
+static void code() { // the same with a megabyte of code
+	static std::string text;
+	while (text.size() < 1 << 20)
+		text += "/* what it does,\n   and why */\nstatic float add(float a, int b) { // both of them\n\tif (b == 0)\n\t\treturn a * 1.5f;\n\tprintf(\"%d\\n\", b);\n\treturn a + (float)b;\n}\n\n";
+	window::begin("code", t_vec2(0.f, 0.f), ui::size);
+	render::titlebar();
+	render::groupbox::area(t_rect(t_vec2(0.f, style::titlebar::height), ui::size));
+	render::groupbox::begin("A megabyte of code", "", render::groupbox::fullscreen);
+	widgets::code_area("##main.cpp", &text, 0, { .numbers = true });
+	render::groupbox::end();
+	window::end();
+}
+
 static const std::string_view answer = R"(## What a frame waits for
 
 Your loop calls `vkAcquireNextImageKHR()` **before** it reads the input, so what's typed is always *one frame old*. See [the specification](https://registry.khronos.org/vulkan/specs/latest/man/html/VK_KHR_present_wait.html):
@@ -306,6 +319,7 @@ static const std::vector<t_scene> scenes = {
 	{ "shaders", gallery::window, "", [](int) { input::add_mouse_pos(t_vec2(120.f, 420.f)); } },
 	{ "list", list, "", scroll },
 	{ "typing", typing, "", type },
+	{ "code", code, "", type },
 	{ "flat", scene::window, "Widgets", [](int) {}, &style::themes::graphite }, // the first one without any of the effects
 	{ "in parts, flat", scene::window, "Widgets", hover, &style::themes::graphite, true },
 	{ "in parts, glass", scene::window, "Widgets", hover, &still, true },

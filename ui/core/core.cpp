@@ -454,7 +454,7 @@ static void navigate() {
 		if (typed.key == keys::tab)
 			backwards = typed.shift;
 	const bool modifier = input::key_down(keys::control) || input::key_down(keys::alt);
-	if (next < 0 && input::key_pressed(keys::tab) && !modifier) // the first press only shows where it is
+	if (next < 0 && input::key_pressed(keys::tab) && !keys_taken[keys::tab] && !modifier) // the first press only shows where it is
 		next = here && !focus_visible && !typing ? current : step(here ? current : -1, level, backwards ? -1 : 1);
 	for (int arrow = keys::left; next < 0 && !typing && arrow <= keys::down; arrow++)
 		if (input::key_pressed(arrow) && !keys_taken[arrow]) {

@@ -494,6 +494,9 @@
     <ClCompile Include="ui\widgets\card.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
+    <ClCompile Include="ui\widgets\code_area.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
     <ClCompile Include="ui\widgets\diff.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
@@ -830,6 +833,9 @@
       <Filter>Header Files</Filter>
     </ClInclude>
     <ClInclude Include="ui\tools\tools.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="ui\widgets\code_area.h">
       <Filter>Header Files</Filter>
     </ClInclude>
     <ClInclude Include="ui\widgets\drag.h">

@@ -4414,7 +4414,7 @@ static void states() { // one ui doesn't notice another being built between its 
     struct t_values { // what the widgets change
         bool on = false;
         float amount = 0.3f;
-        std::string name = "a name", notes = "some\nlines\nof\ntext\nto\nscroll", keys = "Ctrl+S";
+        std::string name = "a name", notes = "some\nlines\nof\ntext\nto\nscroll", code = "/* some\ncode */\nint of(float b) {\n    return 1;\n}", keys = "Ctrl+S";
         int picked = 0, side = 0;
         std::vector<widgets::t_file> files = { a_picture(), { .name = "notes.txt" } };
         std::vector<std::string> rows = { "one", "two", "three", "four", "five", "six" };
@@ -4462,6 +4462,7 @@ static void states() { // one ui doesn't notice another being built between its 
         const std::vector<const char*> names = { "a name", "another", "and one more" };
         widgets::suggestions("Names", names.data(), (int)names.size());
         widgets::text_area("Notes", &app.notes, 3);
+        widgets::code_area("main.cpp", &app.code, 3, { .numbers = true, .marked = 4 });
         widgets::shortcut("Keys", &app.keys, { .plain = true });
         widgets::plot("Load", { { "one", app.load }, { "two", std::span(app.load).first(4) } }, { .step = 1.0, .view = &app.view, .height = 100.f });
         for (const widgets::t_file& file : widgets::takes_files())

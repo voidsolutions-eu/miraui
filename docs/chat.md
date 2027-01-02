@@ -32,6 +32,7 @@ They can be selected and copied like Markdown, without the numbers and signs, an
 * **Long ones** are cut after `.max_lines`, with a row under them that shows the rest.
 * **A line with a mistake in it** stands out in red, `.marked` is its number.
 * **While it's written:** with `.growing` what isn't in the second text yet doesn't count as gone.
+* **Code that can be changed** is [a text area](widgets.md#text-boxes), `widgets::code_area()`, and looks the same.
 * **Its look** is in the theme, `mine.code` has the colors of the words and `mine.diff` the ones of the lines.
 
 It's all worked out once. Two files with 1,300 lines take 0.2 ms to compare, a frame with a diff of 1,000 lines 0.04 ms, and one with a patch of 144 files and 25,000 lines 0.25 ms. `code::read()`, `code::compare()` and `code::read_patch()` do it without showing it.

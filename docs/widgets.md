@@ -43,6 +43,12 @@ if (menu::context()) {        // after the text box
 
 What's selected can be dragged to somewhere else in the text or into another box, with ctrl it's copied. It's a `std::string` then, so `widgets::takes<std::string>()` after any other widget gets it as well, and a text box takes what `widgets::drags()` has of that type.
 
+Code has a text area of its own, with the colors and the options of [the code view](chat.md#code-and-what-changed):
+```cpp
+if (widgets::code_area("##rules.lua", &rules, 0, { .numbers = true, .marked = mistake.line })) mistake = check(rules); // the name says what it's written in
+```
+Tab and shift+tab move the lines that are selected, a new line begins under the one before it, or further in after a bracket, and a bracket that closes goes under the line with the one it closes. After escape tab goes on to the next widget, like everywhere else. A megabyte of it doesn't take longer than a page either.
+
 The message box of a chat gets taller with its text, and commands or names can be picked while they're typed:
 ```cpp
 const widgets::t_text_result typed = widgets::text_area("##message", &message, 1, { .hint = "Type / for commands", .enter_submits = true, .max_lines = 8 });

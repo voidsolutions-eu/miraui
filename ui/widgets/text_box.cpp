@@ -1,4 +1,4 @@
-#include "../ui.h"
+#include "code_area.h"
 #include "../resources/breaks.h"
 #include "../resources/shaping.h"
 #include <algorithm>
@@ -164,9 +164,10 @@ namespace {
     };
 
     struct t_line {
-        int begin, end;      // without its newline, or the spaces the line broke after
-        bool shaped = false; // see shaping.h, where it's drawn isn't the sum of its characters
-        bool back = false;   // it starts at the right side: from right to left, or without any letters in a ui from the right
+        int begin, end;              // without its newline, or the spaces the line broke after
+        unsigned int shaped : 1 = 0; // see shaping.h, where it's drawn isn't the sum of its characters
+        unsigned int back : 1 = 0;   // it starts at the right side: from right to left, or without any letters in a ui from the right
+        unsigned int number : 30 = 0; // of the line of the text it's in, one that wraps is several of these. a long text has many, so they're small
     };
 
     struct t_state {
@@ -200,6 +201,7 @@ namespace {
         int composed_at = -1;        // where the composition is in them, -1 without one
         bool lines_old = true;
         int front = 0, back = 0;     // how much of the start and the end of the text didn't change since then
+        int words_same = 0;          // and of the start since the words of a code_area() were read, without what's put together there
 
         // one that grows, its text comes before its place
         bool scrolls = false;        // there are more lines than it grows to
@@ -278,7 +280,7 @@ namespace {
     // where the lines of a text area break. a line goes by what comes after its start, up to the word that doesn't fit into it
     // anymore. so after a change they're only worked out again from a few lines before it on, until one starts where one did before.
     // front and back: how much of the start and of the end of the text is the same as the last time. most: it stops when there are more
-    void wrap(const std::string& text, std::vector<t_line>& lines, const t_font& font, float width, bool from_right, int front, int back, int most = INT_MAX) {
+    void wrap(const std::string& text, std::vector<t_line>& lines, const t_font& font, float width, bool from_right, bool code, int front, int back, int most = INT_MAX) {
         namespace shaping = resources::shaping;
         static std::vector<t_line> made;
         static std::vector<float> widths; // of the characters of a paragraph that's shaped
@@ -305,7 +307,7 @@ namespace {
             for (int n = 0; (n < 3 || lines[first].shaped) && !starts_paragraph(first); n++)
                 first--;
         }
-        const auto starts_right = [&](int from, int to) { return shaping::goes_left(std::string_view(text).substr(from, to - from), from_right); }; // a paragraph
+        const auto starts_right = [&](int from, int to) { return !code && shaping::goes_left(std::string_view(text).substr(from, to - from), from_right); }; // a paragraph
         const auto as_before = [&](int at) { // the rest of the text, when a line starts there
             if (at < size - back)
                 return false;
@@ -337,8 +339,10 @@ namespace {
                 widths[part.begin] = part.right - part.left;
             resources::breaks::find(std::string_view(text).substr(at, end - at), starts);
         };
+        unsigned int number = lines.empty() ? 0 : lines[first].number;
         const auto next_line = [&](int ends, int next) { // false when the rest is known
-            made.push_back({ line, ends, shaped, to_left });
+            made.push_back({ line, ends, shaped, to_left, number });
+            number += start[next - 1] == '\n';
             line = next;
             x = 0.f;
             return (int)made.size() <= most && !as_before(next);
@@ -356,7 +360,7 @@ namespace {
             if (!shaped)
                 i = (int)(font.plain_end(start + i, x, width) - start);
             if (i == size) {
-                made.push_back({ line, size, shaped, to_left });
+                made.push_back({ line, size, shaped, to_left, number });
                 break;
             }
             unsigned int c = (unsigned char)start[i];
@@ -397,6 +401,9 @@ namespace {
                 lines[n].begin += moved;
                 lines[n].end += moved;
             }
+        if (const unsigned int more = last < (int)lines.size() ? number - lines[last].number : 0; more != 0)
+            for (int n = last; n < (int)lines.size(); n++)
+                lines[n].number += more;
         const int added = (int)made.size() - (last - first);
         if (added > 0)
             lines.insert(lines.begin() + last, added, t_line());
@@ -468,6 +475,7 @@ namespace {
         const t_font font;
         const float width, line_height; // the room there is for a line, and how tall one is
         const bool from_right;          // the ui is
+        const bool code;                // code_area()
         widgets::t_text_result result = {};
 
         int from() const { return smaller(state.cursor, state.anchor); }
@@ -596,6 +604,72 @@ namespace {
                 insert(platform::clipboard());
         }
 
+        // what's different in code
+        int blanks_from(int i) const { return (int)smaller(text.find_first_not_of(" \t", (size_t)i), text.size()); } // where they end
+        int start_of(int i) const { // the line of the text that's in
+            const size_t newline = i > 0 ? text.rfind('\n', (size_t)i - 1) : std::string::npos;
+            return newline == std::string::npos ? 0 : (int)newline + 1;
+        }
+        bool has_tabs() const { return !text.empty() && (text[0] == '\t' || text.substr(0, 1 << 14).find("\n\t") != std::string::npos); } // what it's indented with so far
+
+        void indent(bool back) { // tab: the lines that are selected, or spaces up to the next step
+            const int begin = start_of(from()), blanks = blanks_from(begin);
+            const bool several = text.find('\n', (size_t)from()) < (size_t)to();
+            const std::string step(has_tabs() ? "\t" : "    ");
+            if (!back && !several)
+                return insert(step == "\t" ? step : std::string(4 - count(std::string_view(text).substr(begin, from() - begin)) % 4, ' '));
+            const size_t newline = text.find('\n', (size_t)(several && text[to() - 1] == '\n' ? to() - 1 : to()));
+            const int end = newline == std::string::npos ? (int)text.size() : (int)newline;
+            std::string with;
+            int of_first = 0; // how much longer that gets
+            for (int at = begin; at <= end; ) {
+                const int line_end = (int)smaller(text.find('\n', (size_t)at), (size_t)end), was = (int)with.size();
+                int gone = 0;
+                if (!back && line_end > at)
+                    with += step;
+                while (back && gone < 4 && at + gone < line_end && (text[at + gone] == ' ' || (gone == 0 && text[at] == '\t')))
+                    if (text[at + gone++] == '\t')
+                        break;
+                with.append(text, at + gone, line_end - at - gone);
+                if (at == begin)
+                    of_first = (int)with.size() - was - (line_end - at);
+                if (line_end < end)
+                    with += '\n';
+                at = line_end + 1;
+            }
+            const int more = (int)with.size() - (end - begin), first = from(), last = to();
+            if (more == 0)
+                return;
+            const bool forward = state.cursor >= state.anchor;
+            replace(begin, end, std::move(with));
+            const int a = several && first <= blanks ? begin : larger(first + of_first, begin), b = larger(last + more, a);
+            place(forward ? b : a, forward ? a : b);
+        }
+
+        void start_line() { // enter: it begins where the last one does, or further in after a bracket that's open
+            const int begin = start_of(from()), blanks = smaller(blanks_from(begin), from());
+            std::string with = "\n" + text.substr(begin, blanks - begin);
+            const size_t before = from() > 0 ? text.find_last_not_of(" \t", (size_t)from() - 1) : std::string::npos;
+            if (before != std::string::npos && (int)before >= begin && strchr("{([", text[before]))
+                with += has_tabs() ? "\t" : "    ";
+            replace(blanks == from() ? begin : from(), to(), std::move(with)); // nothing stays behind in an empty line
+        }
+
+        bool close(char bracket) { // the first thing in its line goes under the line with the one it closes
+            const int begin = start_of(state.cursor);
+            if (state.cursor != state.anchor || begin == state.cursor || blanks_from(begin) < state.cursor)
+                return false;
+            const char opens = bracket == '}' ? '{' : bracket == ')' ? '(' : '[';
+            int open = 0, at = begin;
+            for (const int until = larger(begin - 20000, 0); at > until && open >= 0; )
+                open += text[--at] == bracket ? 1 : text[at] == opens ? -1 : 0;
+            if (open >= 0)
+                return false;
+            const int line = start_of(at);
+            replace(begin, state.cursor, text.substr(line, blanks_from(line) - line) + bracket);
+            return true;
+        }
+
         void act(e_does what) { // of the keys and the menu
             const bool selected = state.cursor != state.anchor;
             if (what == copies || what == cuts)
@@ -675,13 +749,14 @@ namespace {
             }
             if (lines_known(of))
                 return;
-            if (other_size())
-                state.changed(0, 0);
             const int composed_at = composed_in(of);
             // what's put together there comes and goes without the text changing
             const int front = composed_at < 0 ? INT_MAX : composed_at, back = composed_at < 0 ? INT_MAX : (int)text.size() - composed_at;
             state.changed(front, back);
-            wrap(of, state.lines, font, room_in(width), from_right, state.front, state.back);
+            state.words_same = smaller(state.words_same, state.front);
+            if (other_size()) // the words stay the same then
+                state.changed(0, 0);
+            wrap(of, state.lines, font, room_in(width), from_right, code, state.front, state.back);
             state.front = front;
             state.back = back;
             state.lines_old = false;
@@ -771,6 +846,8 @@ namespace {
             if (typed.character) {
                 if (options.read_only || command)
                     return;
+                if (code && typed.character < 128 && strchr("})]", (int)typed.character) && close((char)typed.character))
+                    return;
                 std::string character;
                 write_character(character, typed.character);
                 insert(character, true);
@@ -820,11 +897,22 @@ namespace {
                 }
                 lines_of(text);
                 const int line = line_of(state.cursor);
-                const int to = end ? state.lines[line].end : state.lines[line].begin;
+                int to = end ? state.lines[line].end : state.lines[line].begin;
+                if (const int words = code && !end && to == start_of(to) ? smaller(blanks_from(to), state.lines[line].end) : to; state.cursor != words)
+                    to = words; // the line's begin is where they do, and with another press all of it
                 move(to, typed.shift, end && line + 1 < (int)state.lines.size() && state.lines[line + 1].begin == to);
                 break;
             }
-            case keys::backspace: remove(command ? left() : erased_from(text, state.cursor)); break;
+            case keys::backspace:
+                if (const int begin = code ? start_of(state.cursor) : 0, spaces = state.cursor - begin; code && !command && !selected && spaces > 0 && text.find_first_not_of(' ', (size_t)begin) >= (size_t)state.cursor)
+                    remove(state.cursor - ((spaces - 1) % 4 + 1)); // what tab put in
+                else
+                    remove(command ? left() : erased_from(text, state.cursor));
+                break;
+            case keys::tab:
+                if (code && !command && !typed.alt && !options.read_only)
+                    indent(typed.shift);
+                break;
             case keys::del:
                 if (typed.shift && !command)
                     copy();
@@ -840,7 +928,7 @@ namespace {
             case keys::enter:
                 if (area && !(options.enter_submits ? !typed.shift : command)) {
                     if (!options.read_only)
-                        insert("\n");
+                        code ? start_line() : insert("\n");
                 }
                 else
                     result.submitted = true;
@@ -957,19 +1045,19 @@ static const std::string& dots_of(const std::string& password) { // what's said 
 
 static float full(float width) { return whole(width + 0.001f); } // of the lines. what's left of a size that was scaled can be 45.9999
 
-static bool more_lines_than(int most, const std::string& text, const t_font& font, float width) {
+static bool more_lines_than(int most, const std::string& text, const t_font& font, float width, bool code) {
     static std::vector<t_line> lines;
     lines.clear();
-    wrap(text, lines, font, t_editor::room_in(width), core::mirrored(), 0, 0, most);
+    wrap(text, lines, font, t_editor::room_in(width), core::mirrored() && !code, code, 0, 0, most);
     return (int)lines.size() > most;
 }
 
 // how many lines one that grows shows this frame. what's typed is in them already, so it never is a frame behind
-static int lines_shown(t_id id, t_id surface, std::string* text, int rows, const widgets::t_text_options& options, const t_font& font, float width, float line_height) {
+static int lines_shown(t_id id, t_id surface, std::string* text, int rows, const widgets::t_text_options& options, const t_font& font, float width, float line_height, bool code) {
     t_state& state = states[id];
     state.last_used = ui::time;
     const auto shown = [&] { return clamp((int)state.lines.size(), rows, options.max_lines); };
-    const auto editor = [&] { return t_editor{ id, state, *text, options, true, font, full(width - (state.scrolls ? style::scrollbar::width : 0.f)), line_height, core::mirrored() }; };
+    const auto editor = [&] { return t_editor{ id, state, *text, options, true, font, full(width - (state.scrolls ? style::scrollbar::width : 0.f)), line_height, core::mirrored() && !code, code }; };
     if (state.taken != core::frame() && !core::trial) {
         state.taken = core::frame();
         t_editor now = editor();
@@ -983,7 +1071,7 @@ static int lines_shown(t_id id, t_id surface, std::string* text, int rows, const
     }
     // the scrollbar takes room from the lines, so it can be that all of them only show without it
     if (const t_editor now = editor(); !now.lines_known(now.shown()) || state.scrolls != ((int)state.lines.size() > options.max_lines))
-        state.scrolls = more_lines_than(options.max_lines, now.shown(), font, full(width));
+        state.scrolls = more_lines_than(options.max_lines, now.shown(), font, full(width), code);
     t_editor now = editor();
     now.lines_of(now.shown());
     return shown();
@@ -995,21 +1083,109 @@ static void put_in(t_id box, e_does does, std::string_view text = {}, bool space
     ui::animate(); // the next frame has it
 }
 
+// what there is of code_area() besides its text
+
+static float room_for_numbers(t_id id, const std::string& text, const widgets::t_code_area& code) { // as many digits as there were lines in the last frame
+    const auto state = states.find(id);
+    const int count = state != states.end() && !state->second.lines.empty() ? (int)state->second.lines.back().number + 1 : 1 + (int)std::count(text.begin(), text.end(), '\n');
+    int digits = 1;
+    for (int last = code.first + count - 1; last >= 10; last /= 10)
+        digits++;
+    const float digit = code.font->advance('0');
+    return whole(digit * ((float)larger(digits, 2) + 1.5f));
+}
+
+static void draw_mark(const widgets::t_code_area& code, const std::vector<t_line>& lines, const t_rect& frame, float rounding, float top, float line_height) { // behind the line with the mistake. top: of the first one
+    const int number = code.marked - code.first;
+    const auto at = [&](int number) { return top + (std::lower_bound(lines.begin(), lines.end(), number, [](const t_line& line, int number) { return (int)line.number < number; }) - lines.begin()) * line_height; };
+    const float begin = larger(at(number), frame.min.y), end = smaller(at(number + 1), frame.max.y);
+    if (begin < end)
+        core::drawlist()->fill_rect(t_vec2(frame.min.x, begin), t_vec2(frame.max.x, end), style::themes::active.diff.removed, rounding,
+            (begin < frame.min.y + rounding ? corners::top : 0) | (end > frame.max.y - rounding ? corners::bottom : 0));
+}
+
+namespace {
+    struct t_code_lines { // the ones that show
+        const widgets::t_code_area* const code;
+        const t_state& state;
+        const std::string& text;
+        const int first, last;
+        const std::vector<code::t_part>* words = nullptr;
+        t_rgba colors[(int)code::e_kind::count];
+
+        t_code_lines(const widgets::t_code_area* code, t_id id, t_state& state, const std::string& text, int first, int last) : code(code), state(state), text(text), first(first), last(last) {
+            if (!code || first == last)
+                return;
+            int begins = first; // the first one may go on from one that doesn't show
+            while (begins > 0 && state.lines[begins - 1].number == state.lines[first].number)
+                begins--;
+            words = &code->words(id, text, std::exchange(state.words_same, INT_MAX), state.lines[begins].begin, state.lines[last - 1].end);
+            const style::t_look::t_code& look = style::themes::active.code;
+            const t_rgba all[] = { style::themes::active.text_box.text, look.keyword, look.type, look.function, look.text, look.value, look.comment, look.special }; // in the order of code::e_kind
+            std::copy(std::begin(all), std::end(all), colors);
+        }
+
+        void draw_numbers(t_vec2 text_min, float line_height) const {
+            const style::t_look::t_diff& look = style::themes::active.diff;
+            const float digit = code->font->advance('0');
+            for (int n = first; n < last; n++) {
+                if (n > 0 && state.lines[n - 1].number == state.lines[n].number)
+                    continue;
+                const int number = code->first + (int)state.lines[n].number;
+                char digits[16];
+                const int length = snprintf(digits, sizeof(digits), "%d", number);
+                core::drawlist()->text(t_vec2(text_min.x - digit * ((float)length + 1.5f), text_min.y + n * line_height + whole(code->gap * 0.5f)), number == code->marked ? look.minus : look.number, digits, digits + length, { code->font, code->font->size });
+            }
+        }
+
+        void draw(const t_line& line, t_vec2 at, t_rgba color, const t_rect& view) const {
+            at.y += whole(code->gap * 0.5f);
+            auto word = std::partition_point(words->begin(), words->end(), [&](const code::t_part& one) { return one.end <= line.begin; });
+            const auto color_at = [&](int place, int* until) { // and how far it goes
+                while (word != words->end() && word->end <= place)
+                    word++;
+                const bool in = word != words->end() && word->begin <= place;
+                *until = word == words->end() ? line.end : smaller(in ? word->end : word->begin, line.end);
+                return in ? colors[(int)word->kind] : color;
+            };
+            int until;
+            if (line.shaped) { // not from left to right, so each part looks for its own
+                const resources::shaping::t_layout& all = layout_of(code->font, text, line);
+                const resources::shaping::t_line& whole = all.lines[0];
+                for (int part = whole.parts; part < whole.parts_end; part++) {
+                    const int place = line.begin + all.parts[part].begin;
+                    word = std::partition_point(words->begin(), words->end(), [&](const code::t_part& one) { return one.end <= place; });
+                    resources::shaping::draw_parts(core::drawlist(), code->font, at, color_at(place, &until), view, all, whole, part, part + 1);
+                }
+                return;
+            }
+            const t_font font{ code->font, 1.f, 0.f };
+            for (int begin = line.begin; begin < line.end; begin = until) {
+                const t_rgba in = color_at(begin, &until);
+                if (const int letters = (int)text.find_first_not_of(" \t", (size_t)begin); letters < until)
+                    core::drawlist()->text(at, in, text.data() + begin, text.data() + until, { code->font, code->font->size });
+                at.x += font.width(text, begin, until);
+            }
+        }
+    };
+}
+
 enum e_holds { holds_text, holds_number, holds_new_number }; // new: it was stepped to
-static widgets::t_text_result edit_text(const char* label, std::string* text, int rows, const widgets::t_text_options& options, e_holds holds) {
+static widgets::t_text_result edit_text(const char* label, std::string* text, int rows, const widgets::t_text_options& options, e_holds holds, const widgets::t_code_area* code = nullptr) {
     const bool area = rows > 0, grows = area && options.max_lines > rows;
     const t_vec2 padding = style::frame::size_padding, inner = style::general::inner_spacing;
     const float rounding = (float)style::general::rounding, scale = style::scale;
-    const float line_height = core::font_size();
+    const float line_height = code ? code->font->size + code->gap : core::font_size();
     const core::t_label name = core::label(label);
     const t_id id = name.id;
-    const bool from_right = core::mirrored(); // the text isn't, it's all in a from_left
+    const bool from_right = core::mirrored() && !code; // the text isn't, it's all in a from_left
     const float width = core::item_size(t_vec2(options.width, 0.f), core::item_width(name.size.x), 0.f).x;
-    const t_font font{ core::font(), core::font_size() / core::font()->size, options.password ? whole(line_height * 0.5f) : 0.f };
+    const t_font font{ code ? code->font : core::font(), code ? 1.f : core::font_size() / core::font()->size, options.password ? whole(line_height * 0.5f) : 0.f };
     const t_id surface_id = area ? hash("##text", id) : 0;
-    const float room = whole(width) - padding.x * 2.f; // for the lines of one that grows
+    const float numbers = code && code->numbers ? room_for_numbers(id, *text, *code) : 0.f;  // before the lines
+    const float room = whole(width) - padding.x * 2.f - numbers; // for the lines of one that grows
     if (grows)
-        rows = lines_shown(id, surface_id, text, rows, options, font, room, line_height);
+        rows = lines_shown(id, surface_id, text, rows, options, font, room, line_height, code);
     const t_rect frame(core::cursor(), core::cursor() + t_vec2(width, line_height * larger(rows, 1) + padding.y * 2.f));
     const t_rect total(frame.min, frame.max + t_vec2(name.size.x > 0.f ? inner.x + name.size.x : 0.f, 0.f));
     core::layout(total, padding.y);
@@ -1066,9 +1242,10 @@ static widgets::t_text_result edit_text(const char* label, std::string* text, in
     state.password = options.password;
     state.drawn = core::frame();
     core::once_a_second(forget);
-    const t_vec2 text_min = area ? surface->cursor_start : frame.min + padding;
-    const float text_width = grows ? room - (state.scrolls ? style::scrollbar::width : 0.f) : area ? surface->work.width() : frame.width() - padding.x * 2.f;
-    t_editor editor{ id, state, *text, options, area, font, full(text_width), line_height, from_right };
+    const t_vec2 text_min = (area ? surface->cursor_start : frame.min + padding) + t_vec2(numbers, 0.f);
+    const float text_width = grows ? room - (state.scrolls ? style::scrollbar::width : 0.f) : area ? surface->work.width() - numbers : frame.width() - padding.x * 2.f;
+    const t_vec2 sides(text_min.x - numbers, text_min.x + text_width); // of a from_left
+    t_editor editor{ id, state, *text, options, area, font, full(text_width), line_height, from_right, code != nullptr };
     const auto line_at = [&](float y) { return clamp((int)floorf((y - text_min.y) / line_height), 0, (int)state.lines.size() - 1); };
 
     if (grows)
@@ -1129,14 +1306,14 @@ static widgets::t_text_result edit_text(const char* label, std::string* text, in
 
     bool over_selected = false; // the mouse is, that goes along with it
     if (editing && state.editing && hovered && !options.password && editor.from() != editor.to()) {
-        const core::from_left as_it_reads(text_min.x, text_min.x + text_width);
+        const core::from_left as_it_reads(sides.x, sides.y);
         editor.lines_of(*text);
         over_selected = editor.selected_at(*text, input::mouse_pos() - text_min + t_vec2(state.scroll, 0.f));
         if (over_selected && (!held || state.on_selection))
             ui::cursor = ui::cursor_arrow;
     }
     if (editing && (clicked || held || menu_clicked || pastes_there || state.on_selection)) {
-        const core::from_left as_it_reads(text_min.x, text_min.x + text_width);
+        const core::from_left as_it_reads(sides.x, sides.y);
         editor.lines_of(*text);
         bool line_end;
         int under;
@@ -1206,7 +1383,7 @@ static widgets::t_text_result edit_text(const char* label, std::string* text, in
     int dragged_to = -1; // where it would go
     bool dragged_to_end = false;
     if (dragged.here) {
-        const core::from_left as_it_reads(text_min.x, text_min.x + text_width);
+        const core::from_left as_it_reads(sides.x, sides.y);
         editor.lines_of(*text);
         int under;
         dragged_to = place_at(input::mouse_pos(), &dragged_to_end, &under);
@@ -1214,6 +1391,8 @@ static widgets::t_text_result edit_text(const char* label, std::string* text, in
             put_in(id, drops, *widgets::dragged<std::string>(), false, dragged_to, dragged.copy ? 0 : dragged.box);
     }
 
+    if (editing && code)
+        core::focus_key(id, keys::tab, false); // it's for the code, after escape it goes on to the next widget again
     if (editing && !grows)
         editor.take_typed(larger(rows - 1, 1));
     if (editing) {
@@ -1265,7 +1444,7 @@ static widgets::t_text_result edit_text(const char* label, std::string* text, in
         }
         const t_vec2 pos(whole(text_min.x + x - state.scroll), text_min.y + line * line_height);
         cursor_rect = t_rect(pos, pos + t_vec2(cursor_width, line_height));
-        const core::from_left as_it_reads(text_min.x, text_min.x + text_width);
+        const core::from_left as_it_reads(sides.x, sides.y);
         menu_at = core::in_window(t_vec2(pos.x, clamp(pos.y + line_height, frame.min.y, frame.max.y)));
         if (!options.password && !options.read_only) // input methods show what's typed, and learn from it
             core::text_cursor(cursor_rect);
@@ -1282,9 +1461,11 @@ static widgets::t_text_result edit_text(const char* label, std::string* text, in
         if (name.size.x > 0.f)
             render::text::draw(under, t_vec2(frame.max.x + inner.x, frame.min.y + padding.y), look.text, label, name.end);
 
-        const core::from_left as_it_reads(text_min.x, text_min.x + text_width);
         const float edge = style::frame::border_size;
-        const t_rect clip(t_vec2(text_min.x - cursor_width, frame.min.y + edge), t_vec2(text_min.x + text_width + cursor_width, frame.max.y - edge));
+        if (code && code->marked > 0)
+            draw_mark(*code, state.lines, t_rect(frame.min + t_vec2(edge, edge), frame.max - t_vec2(edge, edge)), rounding - edge, text_min.y, line_height);
+        const core::from_left as_it_reads(sides.x, sides.y);
+        const t_rect clip(t_vec2(sides.x - cursor_width, frame.min.y + edge), t_vec2(sides.y + cursor_width, frame.max.y - edge));
         const bool overflows = area || state.scroll > 0.f || (state.lines[0].shaped ? editor.line_width(*shown, state.lines[0]) : font.width(*shown, 0, smaller((int)shown->size(), 4096))) > text_width;
         if (overflows)
             drawlist->push_clip(clip.min, clip.max, true);
@@ -1294,6 +1475,9 @@ static widgets::t_text_result edit_text(const char* label, std::string* text, in
         const t_rgba color = look.text, dimmed = look.selection;
         const int selection_from = editor.from(), selection_to = editor.to();
         const bool shows_selection = (editing || in_menu) && state.composition.empty() && selection_from != selection_to;
+        const t_code_lines lines_of_code(code, id, state, *shown, first, last);
+        if (code && code->numbers)
+            lines_of_code.draw_numbers(text_min, line_height);
         for (int n = first; n < last; n++) {
             const t_line& line = state.lines[n];
             const float y = text_min.y + n * line_height;
@@ -1333,6 +1517,8 @@ static widgets::t_text_result edit_text(const char* label, std::string* text, in
                 for (int i = begin; i < end; i = next_character(*shown, i), x += font.dot)
                     drawlist->fill_circle(t_vec2(x + font.dot * 0.5f, y + line_height * 0.5f), line_height * 0.15f, color);
             }
+            else if (code)
+                lines_of_code.draw(line, t_vec2(x, y), color, view);
             else if (line.shaped)
                 resources::shaping::draw(drawlist, font.font, font.scale, t_vec2(x, y), color, t_vec4(view.min.x, view.min.y, view.max.x, view.max.y), layout_of(font.font, *shown, line), false);
             else if (end > begin)
@@ -1428,6 +1614,14 @@ void mira::widgets::text_items() {
     item(text_words.select_all, "Ctrl+A", state && !state->text.empty(), selects_all);
 }
 
+static int lines_in_room(float line_height) { return (int)clamp((core::available().y - style::frame::size_padding.y * 2.f) / line_height, 1.f, 10000.f); } // as many as fit
+
+widgets::t_text_result mira::widgets::edit_code(const char* label, std::string* text, int lines, int max_lines, const t_code_area& code) {
+    t_text_options options;
+    options.max_lines = max_lines;
+    return edit_text(label, text, lines > 0 ? lines : lines_in_room(code.font->size + code.gap), options, holds_text, &code);
+}
+
 widgets::t_text_result mira::widgets::text_box(const char* label, std::string* text, const t_text_options& options) {
     return edit_text(label, text, 0, options, holds_text);
 }
@@ -1435,9 +1629,7 @@ widgets::t_text_result mira::widgets::text_box(const char* label, std::string* t
 widgets::t_text_result mira::widgets::text_area(const char* label, std::string* text, int lines, const t_text_options& options) {
     t_text_options in_lines = options;
     in_lines.password = false;
-    if (lines <= 0)
-        lines = (int)larger(smaller((core::available().y - style::frame::size_padding.y * 2.f) / core::font_size(), 10000.f), 0.f);
-    return edit_text(label, text, larger(lines, 1), in_lines, holds_text);
+    return edit_text(label, text, lines > 0 ? lines : lines_in_room(core::font_size()), in_lines, holds_text);
 }
 
 static std::string formatted_given;

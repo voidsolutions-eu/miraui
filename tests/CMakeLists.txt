@@ -30,7 +30,7 @@ set_tests_properties(checks checks_from_the_right PROPERTIES FAIL_REGULAR_EXPRES
 add_test(NAME shader_mistakes COMMAND ${CMAKE_COMMAND} -DSCRIPT=${PROJECT_SOURCE_DIR}/cmake/shader_parameters.cmake -DFOLDER=${CMAKE_CURRENT_BINARY_DIR}/mistakes
     -P ${CMAKE_CURRENT_SOURCE_DIR}/shader_mistakes.cmake)
 
-foreach(name markdown code chat table tree plot text panels scrolling dragging motion gliding memory tools system pictures)
+foreach(name markdown code code_area chat table tree plot text panels scrolling dragging motion gliding memory tools system pictures)
     add_executable(miraui_${name}_checks ${name}.cpp)
     target_link_libraries(miraui_${name}_checks PRIVATE miraui::miraui)
     if(WIN32)

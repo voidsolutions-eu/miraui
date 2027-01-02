@@ -435,6 +435,7 @@
     <ClCompile Include="ui\style\tokens.cpp" />
     <ClCompile Include="ui\ui.cpp" />
     <ClCompile Include="ui\widgets\button.cpp" />
+    <ClCompile Include="ui\widgets\code_area.cpp" />
     <ClCompile Include="ui\widgets\drag.cpp" />
     <ClCompile Include="ui\widgets\ordered.cpp" />
     <ClCompile Include="ui\widgets\picture.cpp" />
@@ -515,6 +516,7 @@
     <ClInclude Include="ui\markdown\document_layout.h" />
     <ClInclude Include="ui\markdown\markdown.h" />
     <ClInclude Include="ui\markdown\view.h" />
+    <ClInclude Include="ui\widgets\code_area.h" />
     <ClInclude Include="ui\widgets\drag.h" />
     <ClInclude Include="ui\widgets\list.h" />
     <ClInclude Include="ui\widgets\plot.h" />
