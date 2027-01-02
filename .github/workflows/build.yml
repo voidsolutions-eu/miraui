@@ -81,6 +81,8 @@ jobs:
           emcmake cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release
           cmake --build build
       - run: ctest --test-dir build -C Release --output-on-failure --timeout 600 -j 4
+        env:
+          MIRAUI_BROWSER: /usr/bin/google-chrome # ubuntu doesn't let the chromium that's there make its sandbox
 
   visual-studio:
     runs-on: windows-2022
