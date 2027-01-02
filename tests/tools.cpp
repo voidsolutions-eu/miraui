@@ -100,12 +100,18 @@ static void costs() {
     check(app.tools.has("60 frames a second") && app.tools.has(spinner) && !app.tools.has("At rest"), "something that spins is why it doesn't rest");
     std::vector<core::costs::t_frame> frames;
     app.use([&] { frames = core::costs::frames(); });
-    bool small = frames.size() > 100, measured = small;
+    bool small = frames.size() > 100;
+    float build = 0.f, compare = 0.f, draw = 0.f; // all together, a browser's clock is too coarse for a single one
     for (size_t i = frames.size() - 50; small && i < frames.size(); i++) {
-        small = frames[i].drawn && !frames[i].parts.whole && frames[i].pixels > 0 && frames[i].pixels < 3000;
-        measured &= frames[i].build > 0.f && frames[i].compare > 0.f && frames[i].draw > 0.f && frames[i].draws > 0;
+        small = frames[i].drawn && !frames[i].parts.whole && frames[i].pixels > 0 && frames[i].pixels < 3000 && frames[i].draws > 0;
+        build += frames[i].build, compare += frames[i].compare, draw += frames[i].draw;
     }
-    check(small && measured, "only that is drawn again, which takes a while");
+#ifdef __EMSCRIPTEN__ // steps of 0.1 ms: a part that takes a hundredth of that may never see one
+    const bool timed = build + compare + draw > 0.f;
+#else
+    const bool timed = build > 0.f && compare > 0.f && draw > 0.f;
+#endif
+    check(small && timed, "only that is drawn again, which takes a while");
 
     const accessibility::t_node* graph = nullptr;
     app.tools.use([&] {
@@ -774,7 +780,7 @@ static void pointed() {
     tools.use([&] { tools_rest = ui::idle(); });
     check(tools.has("groupbox.fill") && tried > 20 && tried < 300 && tried == before_rest && state_of_app() == before && app.picture() == picture, "finding it out leaves nothing behind");
     check(rests && tools_rest, "and then both windows rest");
-#ifdef MIRAUI_DEBUG
+#if defined(MIRAUI_DEBUG) && !defined(__EMSCRIPTEN__) // a page doesn't know where its code is from
     tools.click(row("Wifi"));
     const std::string place = "tools.cpp:" + std::to_string(line_of_wifi);
     if (check(tools.has({ place, accessibility::e_role::link }), "in a debug build it says where in the code it's made")) {
