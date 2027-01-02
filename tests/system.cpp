@@ -1,3 +1,4 @@
+#include "elsewhere.h"
 #include <ui/system/given.h>
 #include <ui/system/starts.h>
 #include <ui/testing/testing.h>
@@ -310,7 +311,7 @@ static void own_window() {
     dialog::own_file_window = false;
 }
 
-#ifndef _WIN32
+#if !defined(_WIN32) && !defined(__EMSCRIPTEN__)
 static void places() { // the folders the user has, those of windows are in the tests on windows itself
     t_folder home;
     for (const char* const name : { ".config/gtk-3.0", "Bilder", "Dokumente", "a project" })
@@ -543,15 +544,15 @@ static void notices() {
     app.use([] { platform::take_back("build"); });
     check(!app.notice("build"), "until it's taken back");
 
-    std::thread([] { platform::notify("mail", { .title = "Ada" }); }).join();
+    elsewhere([] { platform::notify("mail", { .title = "Ada" }); });
     app.settle();
     check(app.notice("mail") && app.notice("mail")->title == "Ada", "other threads can send one");
     app.click_notice("mail");
     check(took() == "mail", "and the app hears of it as always");
-    std::thread([] {
+    elsewhere([] {
         platform::notify("mail", { .title = "Ada again" });
         platform::take_back("mail");
-    }).join();
+    });
     app.settle();
     check(!app.notice("mail"), "or take it back");
 }
@@ -561,13 +562,13 @@ static void calls() { // from other threads
     static bool here;
     called = 0;
     t_page app([] { in_window([] { widgets::text(("Called " + std::to_string(called)).c_str()); }); });
-    std::thread([] {
+    elsewhere([] {
         ui::call([] {
             called++;
             here = ui::its_thread;
             ui::call([] { called += 10; });
         });
-    }).join();
+    });
     check(called == 0, "nothing's called in between");
     app.frames(1);
     check(called == 1 && here && app.has("Called 1"), "it's called on the ui's thread, right before a frame");
@@ -1023,6 +1024,7 @@ static void started() { // again, while the app runs
     app.start_again();
     check(files.size() == 2 && times == 2, "it knows about that also when it's nothing");
 
+#ifndef __EMSCRIPTEN__ // every page is an app of its own
     // through the system, this program is both of them
     const std::string name = "miraui-checks-" + std::to_string(std::chrono::steady_clock::now().time_since_epoch().count());
     const auto says = [](std::string what) { return [what = std::move(what)] { return what; }; };
@@ -1041,6 +1043,7 @@ static void started() { // again, while the app runs
     platform::end_parts();
     check(!starts::tell(name, says("nor this")), "once it ends the name is free again");
     platform::end_parts();
+#endif
 }
 
 int main(int argc, char** argv) {
@@ -1050,7 +1053,7 @@ int main(int argc, char** argv) {
     check((int)starts::arguments().size() == argc - 1 && (argc == 1 || starts::arguments()[0] == argv[1]), "it knows what it was started with");
     picking();
     own_window();
-#ifndef _WIN32
+#if !defined(_WIN32) && !defined(__EMSCRIPTEN__)
     places();
 #endif
     given_files();

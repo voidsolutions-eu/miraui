@@ -271,6 +271,10 @@ struct t_not_waiting {
     ~t_not_waiting() { pictures::wait_offscreen = true; }
 };
 
+#ifdef __EMSCRIPTEN__ // a page has one thread, which makes them between the frames. here that's only when somebody waits for one
+struct t_busy { t_busy() {} };
+static void wait() { loading::next(); }
+#else
 struct t_busy { // all threads are, until it's gone
     std::atomic<int> begun = 0;
     std::atomic<bool> done = false;
@@ -292,13 +296,15 @@ struct t_busy { // all threads are, until it's gone
             one.get();
     }
 };
+static void wait() { std::this_thread::sleep_for(std::chrono::milliseconds(2)); }
+#endif
 
 template<class F> static bool until(testing::t_app& app, const F& there) { // frames go on, for 5 seconds at most
     for (int i = 0; i < 2500; i++) {
         app.frames();
         if (there())
             return true;
-        std::this_thread::sleep_for(std::chrono::milliseconds(2));
+        wait();
     }
     return false;
 }
@@ -330,7 +336,12 @@ static void meanwhile() {
         const t_shot soon(app);
         app.settle();
         const t_shot later(app);
-        check(first == 150.f && known && there, "the window goes on while a picture is read");
+#ifdef __EMSCRIPTEN__
+        const float expected = 100.f; // how large it is doesn't take long to find out
+#else
+        const float expected = 150.f;
+#endif
+        check(first == expected && known && there, "the window goes on while a picture is read");
         check(accessibility::reduced_motion == accessibility::on || (!soon.is(middle, 0x2030e0) && later.is(middle, 0x2030e0)), "it fades in");
         const int count = reading::count - before;
         app.frames(50);
@@ -338,7 +349,7 @@ static void meanwhile() {
 
         for (across = 200.f; across < 780.f; across += 4.f) { // the window is being resized
             app.frames();
-            std::this_thread::sleep_for(std::chrono::milliseconds(2));
+            wait();
         }
         const int resizing = reading::count - before - count;
         t_bytes wanted;
@@ -420,7 +431,7 @@ static void two_sizes() {
     until(app, [&] { look(); return small_one && large && small_one != large; });
     for (int i = 0; i < 100; i++) {
         app.frames();
-        std::this_thread::sleep_for(std::chrono::milliseconds(1));
+        wait();
     }
     look();
     check(reading::count == before + 2 && small_one && large && small_one != large, "the same one can be there in two sizes");

@@ -236,6 +236,9 @@ static void files() { // real ones
     platform::app_name = "Checks";
     saved::in_memory(false);
     const auto settles = [&file](const std::string& text) { // it's written in the background
+#ifdef __EMSCRIPTEN__ // when the browser has a turn, and here it has none
+        saved::write_now();
+#endif
         for (int i = 0; i < 1000 && read(file).find(text) == std::string::npos; i++)
             std::this_thread::sleep_for(std::chrono::milliseconds(10));
         return read(file).find(text) != std::string::npos;

@@ -66,6 +66,22 @@ jobs:
       - run: cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DMIRAUI_PLATFORM=glfw -DCMAKE_SYSTEM_NAME=Windows -DCMAKE_C_COMPILER=x86_64-w64-mingw32-gcc-posix -DCMAKE_CXX_COMPILER=x86_64-w64-mingw32-g++-posix
       - run: cmake --build build
 
+  web: # the tests run in chrome, without a graphics card
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          sudo apt-get update
+          sudo apt-get install -y ninja-build glslang-tools spirv-cross
+          git clone --depth 1 https://github.com/emscripten-core/emsdk ~/emsdk
+          ~/emsdk/emsdk install 7.0.5
+          ~/emsdk/emsdk activate 7.0.5
+      - run: |
+          source ~/emsdk/emsdk_env.sh
+          emcmake cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release
+          cmake --build build
+      - run: ctest --test-dir build -C Release --output-on-failure --timeout 600 -j 4
+
   visual-studio:
     runs-on: windows-2022
     strategy:

@@ -248,7 +248,7 @@ static void writes_times() {
     check(app.value("Load") == "#7200: 1", ("or whatever the app says: " + app.value("Load")).c_str());
 }
 
-#ifndef _WIN32 // the time zone is set in another way there
+#if !defined(_WIN32) && !defined(__EMSCRIPTEN__) // the time zone is set in another way there
 static void writes_times_of_the_day() {
     const char* const zone = getenv("TZ");
     const std::string before = zone ? zone : "";
@@ -592,7 +592,7 @@ int main(int argc, char** argv) {
     any_way();
     several_lines();
     writes_times();
-#ifndef _WIN32
+#if !defined(_WIN32) && !defined(__EMSCRIPTEN__)
     writes_times_of_the_day();
 #endif
     goes_closer();

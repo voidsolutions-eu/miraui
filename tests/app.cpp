@@ -9,7 +9,7 @@ using namespace mira;
 using testing::check;
 
 // an app that's made with miraui_app(), see CMakeLists.txt: what the library knows of it before main() begins, and what's in the .exe.
-// where it goes on linux is in installed.cmake
+// where it goes on linux is in installed.cmake, and the page it's in on the web in installed_page.cmake
 
 static std::string look() { // everything that a theme changes
     using namespace style;
@@ -98,6 +98,8 @@ int main() {
 #ifdef _WIN32
     program();
     check(platform::icon_png.empty(), "the icon is only in the .exe");
+#elif defined(__EMSCRIPTEN__)
+    check(platform::icon_png.empty(), "only the page has the icon");
 #else
     const platform::t_icon icon(platform::icon_png.data(), (int)platform::icon_png.size());
     check(icon.width == 256 && icon.height == 256 && icon.rgba[(128 * 256 + 128) * 4 + 2] > 150 && icon.rgba[3] == 0, "its icon is there");

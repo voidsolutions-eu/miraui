@@ -1,3 +1,4 @@
+#include "elsewhere.h"
 #include "../ui/testing/testing.h"
 #include "../ui/core/forget.h"
 #include "../ui/effects/source.h"
@@ -21,7 +22,7 @@
 #include <shaders/slow.h>
 #include <shaders/swapped.h>
 
-#ifndef _WIN32
+#if !defined(_WIN32) && !defined(__EMSCRIPTEN__)
 #include "../ui/glfw/dbus.h"
 #endif
 #include <atomic>
@@ -2026,6 +2027,7 @@ static void add_early() { // before there's a device
     resources::images::add("early", png.data(), (int)png.size());
 }
 
+#ifndef __EMSCRIPTEN__ // there the only one makes them between the frames, see tests/pictures.cpp
 static void loading_images() { // other threads make their pixels, a frame waits for the ones it shows
     static const t_rgba red = rgba(255, 0, 0, 255), blue = rgba(0, 0, 255, 255), nothing = rgba(20, 20, 20, 255);
     static t_texture first, second;
@@ -2091,6 +2093,7 @@ static void loading_images() { // other threads make their pixels, a frame waits
     report("", ok, "half a png isn't taken, one that's broken inside shows nothing");
     platform::destroy_texture(second);
 }
+#endif
 
 static void drawing(const char* save_to) { // through the renderer and back
     const auto picture = [] {
@@ -2462,7 +2465,7 @@ static void add_keys(std::initializer_list<int> keys, int times = 1) { // held t
 
 static int below(unsigned int& random, int end) { return (int)(((random = random * 1664525 + 1013904223) >> 16) % end); }
 
-#ifndef _WIN32
+#if !defined(_WIN32) && !defined(__EMSCRIPTEN__)
 static void messages() { // what programs on linux say to each other
     using namespace mira_glfw::dbus;
     t_writer values;
@@ -3698,7 +3701,7 @@ static void tips_and_toasts() {
         core::set_cursor(t_vec2(0, 0));
         clicks += widgets::button("##everything", ui::size);
     };
-    std::thread([] { widgets::toast("From a thread", widgets::toast_success, 60.f); }).join();
+    elsewhere([] { widgets::toast("From a thread", widgets::toast_success, 60.f); });
     widgets::toast("Short", widgets::toast_info, 1.f);
     for (int i = 0; i < 30; i++) frame(under);
     const int both = count();
@@ -3709,7 +3712,7 @@ static void tips_and_toasts() {
     report("", both == 2 && one == 1 && count() == 0 && clicks == 0, "toasts come from any thread, go by themselves or by a click, which what's under them doesn't get");
 
     mouse_to(t_vec2(20.f, 20.f)); // they wait for it
-    std::thread([] { widgets::toast("Saving", widgets::toast_info, FLT_MAX, "file"); }).join();
+    elsewhere([] { widgets::toast("Saving", widgets::toast_info, FLT_MAX, "file"); });
     widgets::toast("Something else", widgets::toast_info, FLT_MAX, "else");
     widgets::toast("Nothing", widgets::toast_info, FLT_MAX);
     for (int i = 0; i < 90; i++) frame(under);
@@ -5140,7 +5143,7 @@ static void several_windows() { // off-screen, tests/window.cpp has real ones
             dialog::open("Sure?");
         if (widgets::button("Say it")) {
             widgets::toast("Said here", widgets::toast_info, 30.f);
-            std::thread([] { widgets::toast("Said elsewhere", widgets::toast_info, 30.f); }).join();
+            elsewhere([] { widgets::toast("Said elsewhere", widgets::toast_info, 30.f); });
         }
         if (widgets::button("About"))
             windows::open("About", { 200.f, 120.f }, draw_about, { .resizable = true });
@@ -5611,7 +5614,7 @@ int main(int argc, char** argv) {
     accessible();
     long_text();
     growing();
-#ifndef _WIN32
+#if !defined(_WIN32) && !defined(__EMSCRIPTEN__)
     messages();
 #endif
     line_breaks();
@@ -5640,10 +5643,12 @@ int main(int argc, char** argv) {
     lost_device();
     masks();
     on_their_way();
-    if (!from_the_right) {
+    if (!from_the_right)
         changed_images();
+#ifndef __EMSCRIPTEN__
+    if (!from_the_right)
         loading_images();
-    }
+#endif
     drawing(argc > 1 && !from_the_right ? argv[1] : nullptr);
     many_effects();
 #ifdef WITH_SCRIPTS

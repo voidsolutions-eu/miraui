@@ -7,6 +7,9 @@ set_target_properties(miraui_benchmark PROPERTIES RUNTIME_OUTPUT_DIRECTORY ${PRO
 if(WIN32)
     target_compile_definitions(miraui_benchmark PRIVATE UNICODE _UNICODE)
 endif()
+if(EMSCRIPTEN)
+    target_link_options(miraui_benchmark PRIVATE --embed-file=${CMAKE_CURRENT_SOURCE_DIR}/limits.txt@${CMAKE_CURRENT_SOURCE_DIR}/limits.txt)
+endif()
 
 add_test(NAME benchmark_limits COMMAND miraui_benchmark --frames 10 --check ${CMAKE_CURRENT_SOURCE_DIR}/limits.txt CONFIGURATIONS Release) # debug builds allocate for their own checks
 
