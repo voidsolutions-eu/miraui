@@ -9,6 +9,8 @@
 #include <thread>
 #pragma comment(lib, "ole32.lib")
 #pragma comment(lib, "shell32.lib")
+#elif defined(__EMSCRIPTEN__)
+#include "web/page.h"
 #else
 #include "glfw/desktop.h"
 #include <algorithm>
@@ -48,6 +50,12 @@ static bool manager_shows(const std::filesystem::path& path) {
     });
     return true;
 }
+#elif defined(__EMSCRIPTEN__)
+static bool start(const std::string& what) { // the files are the app's own, in its memory. the browser saves one where the user finds it
+    what.starts_with('/') ? miraui_save_file(what.c_str()) : miraui_open_link(what.c_str());
+    return true;
+}
+static bool manager_shows(const std::filesystem::path& path) { return start(path.native()); }
 #else
 using namespace mira_glfw::dbus;
 

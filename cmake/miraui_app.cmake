@@ -10,10 +10,18 @@
 #       [OPENS text/plain ...]     what linux offers to open with it, platform::started_with() has the files
 #       [SCHEMES notes ...]        and addresses, notes://all
 #       [OWN_DLLS]                 it comes with dlls of its own. without this windows only loads its own ones, nobody can put one next to the program
+#       [PAGE page.html]           what it's in on the web, when it isn't just the app in the whole page. see docs/web.md
 #       [TEST test.cpp ...])       also makes <target>_test, the same program with these in place of main.cpp. ctest runs it, after enable_testing()
 #
 # on windows all of that is in the .exe, along with a manifest: text is utf-8 there too, also what main() gets, and paths can be long.
-# only debug builds open a console. on linux `cmake --install <build>` puts the app into the menus, with --prefix ~/.local just the user's
+# only debug builds open a console. on linux `cmake --install <build>` puts the app into the menus, with --prefix ~/.local just the user's.
+# on the web that makes a folder to put online, the page is <target>.html in the build and index.html there
+
+if(EMSCRIPTEN) # what ctest runs a program with. it's in a browser then, see app/run_in_browser.js
+    list(GET CMAKE_CROSSCOMPILING_EMULATOR 0 miraui_run_in_browser) # emscripten's node
+    list(APPEND miraui_run_in_browser ${CMAKE_CURRENT_LIST_DIR}/app/run_in_browser.js)
+    set(miraui_run_in_browser ${miraui_run_in_browser} CACHE INTERNAL "")
+endif()
 
 function(miraui_quoted out text) # for a string in c++, where letters outside of ascii depend on what the compiler takes the file for
     if(NOT text MATCHES "^[A-Za-z0-9 ,.:/_+-]*$")
@@ -23,16 +31,22 @@ function(miraui_quoted out text) # for a string in c++, where letters outside of
     set(${out} "${text}" PARENT_SCOPE)
 endfunction()
 
-# the icon in the sizes that windows or the desktops of linux want, as <made>/app.ico or <made>/<size>.png. sizes has those there are
-function(miraui_make_icons target icon made sizes)
-    get_filename_component(icon ${icon} ABSOLUTE)
+# how large the icon is, in width and height
+macro(miraui_look_at_icon target icon)
     set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS ${icon})
     file(READ ${icon} start LIMIT 24 HEX)
     if(NOT start MATCHES "^89504e470d0a1a0a0000000d49484452(........)(........)$")
         message(FATAL_ERROR "miraui_app(${target}): ${icon} isn't a png")
     endif()
-    math(EXPR largest "0x${CMAKE_MATCH_1}")
+    math(EXPR width "0x${CMAKE_MATCH_1}")
     math(EXPR height "0x${CMAKE_MATCH_2}")
+endmacro()
+
+# the icon in the sizes that windows or the desktops of linux want, as <made>/app.ico or <made>/<size>.png. sizes has those there are
+function(miraui_make_icons target icon made sizes)
+    get_filename_component(icon ${icon} ABSOLUTE)
+    miraui_look_at_icon(${target} ${icon})
+    set(largest ${width})
     if(height GREATER largest)
         set(largest ${height})
     endif()
@@ -69,7 +83,7 @@ function(miraui_make_icons target icon made sizes)
 endfunction()
 
 function(miraui_app target)
-    cmake_parse_arguments(PARSE_ARGV 1 app "OWN_DLLS" "NAME;ID;VERSION;ICON;ABOUT;PUBLISHER" "CATEGORIES;OPENS;SCHEMES;TEST")
+    cmake_parse_arguments(PARSE_ARGV 1 app "OWN_DLLS" "NAME;ID;VERSION;ICON;ABOUT;PUBLISHER;PAGE" "CATEGORIES;OPENS;SCHEMES;TEST")
     if(NOT app_NAME)
         set(app_NAME ${target})
     endif()
@@ -87,7 +101,7 @@ function(miraui_app target)
     add_executable(${target} ${app_UNPARSED_ARGUMENTS})
     target_link_libraries(${target} PRIVATE miraui::miraui)
     set(sizes "")
-    if(app_ICON)
+    if(app_ICON AND NOT EMSCRIPTEN) # a page has it as it is
         miraui_make_icons(${target} ${app_ICON} ${made} sizes)
     endif()
 
@@ -160,6 +174,52 @@ function(miraui_app target)
             endif()
         endif()
         install(TARGETS ${target} RUNTIME DESTINATION . COMPONENT ${target} ${miraui_app_rules})
+    elseif(EMSCRIPTEN)
+        set(head "")
+        foreach(what NAME ABOUT)
+            string(TOLOWER ${what} to)
+            string(REPLACE "&" "&amp;" ${to} "${app_${what}}")
+            string(REPLACE "<" "&lt;" ${to} "${${to}}")
+            string(REPLACE "\"" "&quot;" ${to} "${${to}}")
+            string(REPLACE "\\" "\\\\" ${to}_json "${app_${what}}")
+            string(REPLACE "\"" "\\\"" ${to}_json "${${to}_json}")
+        endforeach()
+        if(about)
+            string(APPEND head "<meta name=\"description\" content=\"${about}\">\n")
+        endif()
+        set(there $<TARGET_FILE_DIR:${target}>/$<TARGET_FILE_BASE_NAME:${target}>)
+        set(next_to_it "")
+        set(copy "")
+        if(app_ICON) # browsers offer to install it then
+            get_filename_component(icon_file ${app_ICON} ABSOLUTE)
+            miraui_look_at_icon(${target} ${icon_file})
+            configure_file(${icon_file} ${made}/${target}.png COPYONLY)
+            configure_file(${templates}/app.webmanifest.in ${made}/${target}.webmanifest @ONLY)
+            set(next_to_it ${made}/${target}.png ${made}/${target}.webmanifest)
+            set(copy COMMAND ${CMAKE_COMMAND} -E copy ${next_to_it} $<TARGET_FILE_DIR:${target}>)
+            string(APPEND head "<link rel=\"icon\" href=\"${target}.png\">\n<link rel=\"apple-touch-icon\" href=\"${target}.png\">\n<link rel=\"manifest\" href=\"${target}.webmanifest\">")
+        else()
+            string(APPEND head "<link rel=\"icon\" href=\"data:,\">")
+        endif()
+        if(app_PAGE)
+            get_filename_component(page ${app_PAGE} ABSOLUTE)
+        else()
+            set(page ${made}/page.html)
+            configure_file(${templates}/page.html.in ${page}.in @ONLY)
+            file(GENERATE OUTPUT ${page} INPUT ${page}.in)
+        endif()
+        add_custom_command(OUTPUT ${made}/copied.txt
+            COMMAND ${CMAKE_COMMAND} -E copy ${page} ${there}.html
+            ${copy}
+            COMMAND ${CMAKE_COMMAND} -E touch ${made}/copied.txt
+            DEPENDS ${page} ${next_to_it} COMMENT "Making the page of ${target}" VERBATIM)
+        target_sources(${target} PRIVATE ${made}/copied.txt)
+        install(TARGETS ${target} RUNTIME DESTINATION . COMPONENT ${target} ${miraui_app_rules})
+        install(FILES ${there}.wasm ${there}.data DESTINATION . COMPONENT ${target} OPTIONAL ${miraui_app_rules}) # emcc's --preload-file makes the second one
+        install(FILES ${page} DESTINATION . RENAME index.html COMPONENT ${target} ${miraui_app_rules})
+        if(next_to_it)
+            install(FILES ${next_to_it} DESTINATION . COMPONENT ${target} ${miraui_app_rules})
+        endif()
     else()
         string(REPLACE "\\" "\\\\" name "${app_NAME}")
         string(REPLACE "\\" "\\\\" about "${app_ABOUT}")
@@ -211,6 +271,9 @@ function(miraui_app target)
         target_compile_options(${target}_test PRIVATE $<TARGET_PROPERTY:${target},COMPILE_OPTIONS>)
         target_link_libraries(${target}_test PRIVATE $<TARGET_PROPERTY:${target},LINK_LIBRARIES>)
         add_dependencies(${target}_test ${target}) # what's generated is made once
+        if(EMSCRIPTEN)
+            set_target_properties(${target}_test PROPERTIES CROSSCOMPILING_EMULATOR "${miraui_run_in_browser}")
+        endif()
         add_test(NAME ${target} COMMAND ${target}_test)
     endif()
 endfunction()

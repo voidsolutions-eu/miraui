@@ -6,13 +6,16 @@ project(miraui LANGUAGES C CXX)
 
 # win32: Win32 window + D3D11, keeps the acrylic blur (windows only)
 # glfw:  GLFW window + Vulkan, used on linux and also builds on windows
-if(WIN32)
+# web:   a page in a browser + WebGL 2, for emscripten
+if(EMSCRIPTEN)
+    set(miraui_default_platform web)
+elseif(WIN32)
     set(miraui_default_platform win32)
 else()
     set(miraui_default_platform glfw)
 endif()
-set(MIRAUI_PLATFORM ${miraui_default_platform} CACHE STRING "Window and renderer backend: win32 or glfw")
-set_property(CACHE MIRAUI_PLATFORM PROPERTY STRINGS win32 glfw)
+set(MIRAUI_PLATFORM ${miraui_default_platform} CACHE STRING "Window and renderer backend: win32, glfw or web")
+set_property(CACHE MIRAUI_PLATFORM PROPERTY STRINGS win32 glfw web)
 option(MIRAUI_WAYLAND "Build GLFW with native Wayland support (needs the wayland dev packages), X11 is used when both are available" OFF)
 
 # an app using MiraUI adds this directory (add_subdirectory or FetchContent) and links miraui::miraui, see docs/app.md
@@ -357,8 +360,27 @@ elseif(MIRAUI_PLATFORM STREQUAL "glfw")
         list(APPEND miraui_sources ui/win32/hotkeys_win32.cpp ui/win32/starts_win32.cpp) # they don't need the rest of what's there
     endif()
     set(other_sources ${volk_SOURCE_DIR}/volk.c)
+elseif(MIRAUI_PLATFORM STREQUAL "web")
+    if(NOT EMSCRIPTEN)
+        message(FATAL_ERROR "MIRAUI_PLATFORM=web only builds with emscripten: emcmake cmake ...")
+    endif()
+
+    # shaders are compiled at build time to spir-v like for vulkan, and written again as what webgl takes (glslang-tools and spirv-cross packages)
+    include(cmake/miraui_find_glslang.cmake)
+    miraui_find_glslang()
+    find_program(MIRAUI_SPIRV_CROSS spirv-cross HINTS $ENV{VULKAN_SDK}/bin REQUIRED)
+
+    list(APPEND miraui_sources
+        ui/web/canvas_webgl.cpp
+        ui/web/effects_webgl.cpp
+        ui/web/files_web.cpp
+        ui/web/memory_webgl.cpp
+        ui/web/platform_web.cpp
+        ui/web/renderer_webgl.cpp
+        ui/web/system_web.cpp
+    )
 else()
-    message(FATAL_ERROR "unknown MIRAUI_PLATFORM '${MIRAUI_PLATFORM}', use win32 or glfw")
+    message(FATAL_ERROR "unknown MIRAUI_PLATFORM '${MIRAUI_PLATFORM}', use win32, glfw or web")
 endif()
 
 add_library(miraui STATIC ${miraui_sources} ${font_sources} ${other_sources})
@@ -453,19 +475,24 @@ foreach(pass cover halve soften place drawing) # what the renderers run before a
         ${CMAKE_CURRENT_SOURCE_DIR}/ui/shaders/effect.hlsli ${CMAKE_CURRENT_SOURCE_DIR}/ui/shaders/batched.hlsli)
     target_sources(miraui PRIVATE ${header})
 endforeach()
-target_include_directories(miraui PRIVATE ${CMAKE_CURRENT_BINARY_DIR}) # they're included as shaders/<name>_dxbc.h or _spirv.h
-if(MIRAUI_SHADER_RELOAD)
+target_include_directories(miraui PRIVATE ${CMAKE_CURRENT_BINARY_DIR}) # they're included as shaders/<name>_dxbc.h, _spirv.h or _glsl.h
+if(MIRAUI_SHADER_RELOAD AND NOT EMSCRIPTEN) # a page can't see those files
     target_compile_definitions(miraui PUBLIC $<$<CONFIG:Debug>:MIRAUI_SHADER_RELOAD>)
 endif()
 
-if(MIRAUI_PLATFORM STREQUAL "win32")
+if(NOT MIRAUI_PLATFORM STREQUAL "glfw") # vulkan's textures are white by themselves, and it clears parts of an image without a shader
     foreach(pass clear drawing_mask)
         miraui_compile_shader(${pass} ui/shaders/${pass}.hlsl pixel header array DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/ui/shaders/drawing.hlsl
             ${CMAKE_CURRENT_SOURCE_DIR}/ui/shaders/effect.hlsli ${CMAKE_CURRENT_SOURCE_DIR}/ui/shaders/batched.hlsli)
         target_sources(miraui PRIVATE ${header})
     endforeach()
+endif()
+if(MIRAUI_PLATFORM STREQUAL "win32")
     target_compile_definitions(miraui PRIVATE UNICODE _UNICODE) # same character set as the vcxproj
     target_link_libraries(miraui PRIVATE d3d11 dcomp dwmapi imm32 runtimeobject uiautomationcore)
+elseif(MIRAUI_PLATFORM STREQUAL "web")
+    target_link_options(miraui PUBLIC -sMIN_WEBGL_VERSION=2 -sMAX_WEBGL_VERSION=2 -sALLOW_MEMORY_GROWTH -sSTACK_SIZE=1MB "SHELL:--js-library ${CMAKE_CURRENT_SOURCE_DIR}/ui/web/page.js")
+    set_property(TARGET miraui APPEND PROPERTY INTERFACE_LINK_DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/ui/web/page.js)
 else()
     target_include_directories(miraui PRIVATE ${vulkan_headers_SOURCE_DIR}/include ${volk_SOURCE_DIR})
     target_link_libraries(miraui PRIVATE glfw ${CMAKE_DL_LIBS})
@@ -485,6 +512,9 @@ target_link_libraries(miraui_icons PRIVATE miraui)
 
 if(MIRAUI_BUILD_TESTS)
     enable_testing()
+    if(EMSCRIPTEN)
+        set(CMAKE_CROSSCOMPILING_EMULATOR ${miraui_run_in_browser})
+    endif()
 endif()
 
 if(MIRAUI_BUILD_EXAMPLES)

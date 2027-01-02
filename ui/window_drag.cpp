@@ -222,7 +222,7 @@ void mira::window::drag() { // once it's drawn
             resizing = over;
             start = resized_to = platform::window_rect();
         }
-        else if (platform::window_state() != platform::window_fullscreen && t_rect(0.f, 0.f, ui::size.x, style::titlebar::height).contains(input::mouse_in_window())) {
+        else if (platform::window_state() <= platform::window_maximized && t_rect(0.f, 0.f, ui::size.x, style::titlebar::height).contains(input::mouse_in_window())) {
             if (platform::resizable && input::mouse_clicks(input::left) == 2)
                 platform::window_state() == platform::window_maximized ? platform::restore() : platform::maximize();
             else {

@@ -11,7 +11,7 @@
 namespace mira::given {
 	struct t_offer { // what the other program says that there is
 		std::vector<std::string> paths; // utf-8
-		std::vector<std::string> names; // of files that aren't there yet, when there are no paths. for a picture that has none it's "picture.png"
+		std::vector<std::string> names; // of files that aren't there yet, when there are no paths. for a picture that has none it's "picture.png". an empty one isn't known before it's dropped
 		bool text = false;
 	};
 	struct t_contents { // of those, it can take a while to get them

@@ -34,7 +34,7 @@ static void buttons() {
 	t_vec2 pos(ui::size.x - gap - size, gap);
 	const char* names[] = { "##minimize", "##maximize", "##close" };
 	for (const e_button button : { e_button::close, e_button::maximize, e_button::minimize }) {
-		if (button != e_button::close && !style::titlebar::buttons || button == e_button::maximize && !platform::resizable || button == e_button::minimize && windows::stays_above())
+		if (button != e_button::close && !style::titlebar::buttons || button == e_button::maximize && !platform::resizable || button == e_button::minimize && (windows::stays_above() || !platform::minimizes))
 			continue;
 		const t_rect bb(pos, pos + t_vec2(size, size));
 		pos.x -= size + whole(gap * 0.5f);
@@ -74,6 +74,6 @@ void mira::render::titlebar() {
 
 	render::text::draw(drawlist_window, t_vec2(accent_first ? x + render::text::size(accent, nullptr, font).x : x, y_center), look.text, name, nullptr, font);
 	render::text::draw(drawlist_window, t_vec2(accent_first ? x : x + name_size.x, y_center), look.accent, accent, nullptr, font);
-	if (style::titlebar::buttons || !windows::is_first()) // the app's other windows can always be closed
+	if ((style::titlebar::buttons || !windows::is_first()) && platform::window_state() != platform::window_in_page) // the app's other windows can always be closed
 		buttons();
 }

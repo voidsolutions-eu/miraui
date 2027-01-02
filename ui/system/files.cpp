@@ -26,6 +26,12 @@ static constexpr std::chrono::seconds patience(5); // with a system that doesn't
 static std::vector<t_asked> all;
 static t_by_name<std::string> folders; // where something was picked the last time
 
+#ifdef __EMSCRIPTEN__
+static bool own_one() { return dialog::own_file_window && !platform::on_screen(); } // in a page it would only see what's in the app's memory
+#else
+static bool own_one() { return dialog::own_file_window; }
+#endif
+
 static t_asked* find(std::string_view name) {
     const auto it = std::find_if(all.begin(), all.end(), [name](const t_asked& one) { return one.name == name; });
     return it != all.end() ? &*it : nullptr;
@@ -48,7 +54,7 @@ static void ask(dialog::t_pick::e_what what, std::string_view name, const dialog
     if (std::filesystem::path all_of_it = std::filesystem::absolute(path_of(folder), error); !folder.empty() && !error) // it goes to another program
         folder = tidy(all_of_it);
     one->pick->shows = !platform::on_screen(); // a test is the user then
-    if (dialog::own_file_window)
+    if (own_one())
         one->pick->state = dialog::t_pick::missing;
     else if (platform::on_screen()) {
         platform::pick_files(one->pick);

@@ -2,6 +2,9 @@
 #ifdef _WIN32
 #include <windows.h>
 #include "win32/utf16.h"
+#elif defined(__EMSCRIPTEN__)
+#include "web/page.h"
+#include "web/ui_web.h"
 #else
 #include "glfw/dbus.h"
 #include <chrono>
@@ -12,6 +15,8 @@
 // there's no window. why is on the console, but most people don't start an app from there
 #ifdef _WIN32
 static void say_so(const char* title) { MessageBoxW(nullptr, mira_win32::wide(mira::platform::no_window).c_str(), mira_win32::wide(title).c_str(), MB_ICONERROR); }
+#elif defined(__EMSCRIPTEN__)
+static void say_so(const char*) { miraui_say_so(mira::platform::no_window); } // in its place
 #else
 static void say_so(const char* title) { // like any other notification, see glfw/notices_dbus.cpp
     using namespace mira_glfw::dbus;
@@ -51,6 +56,9 @@ int mira::ui::run(const char* title, void (*window)()) {
         say_so(title);
         return 1;
     }
+#ifdef __EMSCRIPTEN__
+    mira_web::run(window); // main() doesn't go on after this
+#endif
     while (platform::poll())
         render(window);
     platform::destroy();

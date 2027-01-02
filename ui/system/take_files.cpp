@@ -41,7 +41,7 @@ static bool pasting = false;     // that was pressed, and it isn't known yet whe
 static int frame = -1;
 
 static bool fits(const t_place& place, std::string_view path, bool folder) {
-    return folder ? place.folders : place.endings.empty() || has_ending(path, place.endings);
+    return folder ? place.folders : place.endings.empty() || path.empty() || has_ending(path, place.endings);
 }
 
 static std::vector<char> folders_of(const std::vector<std::string>& paths) {

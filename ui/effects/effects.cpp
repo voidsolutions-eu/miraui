@@ -68,7 +68,7 @@ static bool goes_on = false;  // something in the frame moves with the time
 static double last_time = 0.0; // ui::time of the frame before
 
 bool mira::effects::goes_by() { // also while the tools have the focus, they're about it
-    return (input::focused() || core::costs::counting || watch) && !accessibility::less_motion && time_speed > 0.f;
+    return (input::focused() || while_unfocused || core::costs::counting || watch) && !accessibility::less_motion && time_speed > 0.f;
 }
 
 void mira::effects::go_on(const t_shader& shader, double seconds) {

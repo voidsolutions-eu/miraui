@@ -428,12 +428,13 @@ namespace mira {
 		inline t_vec2 min_size = { 320.f, 200.f }; // the user can't make it smaller, at scale 1
 		inline t_rect maximize_button;             // where the window has one this frame, windows 11 shows its layouts when the mouse is on it. render::titlebar() sets it, for one of your own do it every frame
 
-		enum e_window_state { window_normal, window_maximized, window_fullscreen };
+		enum e_window_state { window_normal, window_maximized, window_fullscreen, window_in_page }; // in_page: it's a part of a page in a browser, which says where and how large it is
 		e_window_state window_state();
 		void maximize();   // the screen without the taskbar
 		void fullscreen(); // all of the screen the window is on
 		void restore();    // from full screen to what it was before, from maximized to its own size
 		void minimize();   // while it is display_size() is 0
+		inline bool minimizes = true; // there's somewhere to, a page in a browser has no taskbar
 		void focus();      // in front of the others and with the keyboard, when the system lets it
 		void hide();       // it isn't on the screen anymore nor in the taskbar, and neither are the windows that stay above it. the app goes on, see tray()
 		void show();       // it is again, and in front. focus() does that too
@@ -459,7 +460,7 @@ namespace mira {
 		void show_preview(const t_preview& preview); // every frame while there's one
 		std::vector<uint32_t> preview_corners(const t_preview& preview, int* corner); // for the platform to draw it with: its corners and a pixel between them, 2 * corner + 1 wide and high, 0xAARRGGBB multiplied by the alpha
 
-		void* native_window(); // the HWND, or x11's Window. null off-screen
+		void* native_window(); // the HWND, x11's Window or webgl's context. null off-screen
 		// windows only: every message the app's windows get, before miraui handles it. for hotkeys, the tray and the like. true when
 		// it's handled, result is what windows gets back then. windows::is_first() says whether it's for the window from create()
 		inline std::function<bool(unsigned int message, uintptr_t w_param, intptr_t l_param, intptr_t& result)> on_message;
@@ -590,6 +591,7 @@ namespace mira {
 		// for tests and the platform
 		ui::t_state* state(std::string_view title); // its ui, for ui::within and ui::meanwhile. null when it isn't open
 		bool step(bool draw = true); // a frame of each of them, see ui::show(). true when nothing moves in any of them
+		float turn(void (*draw)()); // in place of poll() for a system that calls the app, like a browser: builds the frames that are due, draw is the first one's. returns in how many seconds the next one is, below 0 once it's closed
 		void start();       // for platform::create(), nothing is left of what was done to the one before
 		void destroy();     // all of them, platform::destroy() calls it
 		void each(const std::function<void()>& f); // calls f for every window that's there, with its ui being the one that's worked with

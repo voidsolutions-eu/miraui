@@ -18,6 +18,7 @@ namespace mira {
 		void start(const std::shared_ptr<t_job>& job, bool first = false);
 		void finish(t_job& job);
 		void stop(t_job& job);
+		bool next(); // only in a page, which has no other threads: makes one of those that wait, between two frames. false when there's none
 		void end(); // no thread begins with another one, waits for the ones that are at it. platform::destroy_textures() calls it
 	}
 

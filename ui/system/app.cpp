@@ -2,6 +2,9 @@
 #include "paths.h"
 #ifdef _WIN32
 #include <windows.h>
+#elif defined(__EMSCRIPTEN__)
+#include "../web/page.h"
+#include <cstdlib>
 #endif
 
 #ifdef _WIN32
@@ -12,6 +15,13 @@ std::filesystem::path mira::own_program() {
         path.resize(path.size() * 2);
     path.resize(size);
     return path;
+}
+#elif defined(__EMSCRIPTEN__)
+std::filesystem::path mira::own_program() { // a page has no folders, only the script it's in
+    char* const name = miraui_script();
+    const std::filesystem::path out = std::filesystem::path("/") / name;
+    free(name);
+    return out;
 }
 #else
 std::filesystem::path mira::own_program() {

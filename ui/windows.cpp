@@ -431,45 +431,68 @@ static void wait_for_display() {
     });
 }
 
+static void built_first() { // its frame is done
+    platform::free_destroyed_textures();
+    built(first);
+    if (input::used())
+        tell_others(first);
+}
+
+static float next_in() { // the seconds until the next frame of any of them
+    double next = DBL_MAX;
+    each_turn([&next](const t_turn& turn) { next = smaller(next, turn.due); });
+    return (float)larger(next - now(), 0.0);
+}
+
+static bool build_others() { // those that are due, after what came in. true when it's the first one's turn as well
+    const bool all = woken.exchange(false);
+    if (all)
+        windows::make_calls();
+    each_turn([all](t_turn& turn) {
+        if (turn.came || all)
+            bring_forward(turn);
+    });
+    for (size_t i = 0; i < list.size(); i++)
+        if (list[i]->made && list[i]->turn.ready && list[i]->turn.due <= now())
+            build(*list[i]);
+    return first.ready && first.due <= now();
+}
+
 bool mira::platform::poll() {
     if (!on_screen()) {
         windows::make_calls();
         windows::step();
         return true;
     }
-    platform::free_destroyed_textures();
-    built(first);
-    if (input::used())
-        tell_others(first);
+    built_first();
     for (;;) {
         change_list();
-        double next = DBL_MAX;
-        each_turn([&next](const t_turn& turn) { next = smaller(next, turn.due); });
         const double start = now();
-        const float wait = (float)larger(next - start, 0.0);
+        const float wait = next_in();
         if (wait == 0.f)
             wait_for_display();
         handle_events(wait);
-        const bool all = woken.exchange(false);
-        if (all)
-            windows::make_calls();
-        bool known = all;
+        bool known = woken;
         each_turn([&known](const t_turn& turn) { known |= turn.came; });
         if (!known && wait > 0.001f && now() < start + wait - 0.001)
             first.came = true; // it was something that isn't known here, the app may
-        each_turn([all](t_turn& turn) {
-            if (turn.came || all)
-                bring_forward(turn);
-        });
-
-        for (size_t i = 0; i < list.size(); i++)
-            if (list[i]->made && list[i]->turn.ready && list[i]->turn.due <= now())
-                build(*list[i]);
+        const bool its_turn = build_others();
         if (closed())
             return false;
-        if (first.ready && first.due <= now())
+        if (its_turn)
             return true;
     }
+}
+
+float mira::windows::turn(void (*draw)()) {
+    change_list();
+    const bool its_turn = build_others();
+    if (its_turn && !platform::closed()) {
+        ui::render(draw);
+        built_first();
+    }
+    change_list();
+    return platform::closed() ? -1.f : next_in();
 }
 
 static const ui::t_kept shared(ui::of_app, list, first, closed_at);

@@ -122,6 +122,10 @@ void mira::platform::finish_textures(const t_draw_data* shown) {
     for (size_t i = 0; shown && i < effects::commands.size(); i++)
         for (const t_texture texture : effects::commands[i].textures)
             finish_one(texture);
+#ifdef __EMSCRIPTEN__
+    if (!on_screen()) // the browser gets no turn between the frames of a test, see loading.cpp
+        loading::next();
+#endif
     finish(std::find_if(waiting.begin(), waiting.end(), [](const t_held* t) { return t->loading->ready(); }));
 }
 

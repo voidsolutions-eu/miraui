@@ -243,6 +243,7 @@ namespace mira::effects {
 
 	// for what moves by itself
 	bool goes_by(); // the time does. not while the window isn't focused, or the user wants less motion
+	inline bool while_unfocused = false; // it does then too, in a browser that's so
 	void go_on(const t_shader& shader, double seconds = -1.0); // it has something new in that many of the shaders' seconds, the window can rest until then. below 0: in every frame
 	float shader_time(double seconds); // as a shader gets it. it starts over before a float gets too coarse, after a few hours. sin(time * speed) goes on where it was for a speed in steps of 0.0005
 

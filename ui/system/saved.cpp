@@ -16,6 +16,10 @@
 #else
 #include <unistd.h>
 #endif
+#ifdef __EMSCRIPTEN__
+#include "../web/page.h"
+#include <emscripten/eventloop.h>
+#endif
 
 using namespace mira;
 using t_clock = std::chrono::steady_clock;
@@ -63,6 +67,9 @@ static bool until_it_works(const std::function<bool()>& f) {
 
 static bool read_whole(const std::filesystem::path& path, std::string* text) { // true with nothing in it when there's no such file
     std::error_code error;
+#ifdef __EMSCRIPTEN__
+    miraui_kept_file(path.c_str()); // a page's files are only in its memory. the browser has this one, another page of the app may have written it
+#endif
     return until_it_works([&] { return read_file(utf8_of(path), text) || (!std::filesystem::exists(path, error) && !error); });
 }
 
@@ -169,14 +176,18 @@ static bool change_file(const std::string& file, const t_changes& changes) {
     bool ok = write_whole(made, text);
     if (ok && !is_new)
         fs::permissions(made, fs::status(path, error).permissions(), error);
-    if (ok && until_it_works([&] { return fs::rename(made, path, error), !error; }))
+    if (ok && until_it_works([&] { return fs::rename(made, path, error), !error; })) {
+#ifdef __EMSCRIPTEN__
+        miraui_keep_file(path.c_str());
+#endif
         return true;
+    }
     fs::remove(made, error);
     std::cerr << "[settings] " << file << " can't be written" << std::endl;
     return false;
 }
 
-static void write_files() { // the thread
+static void write_files() { // what the thread does
     std::unique_lock lock(writer.guard);
     for (bool works = true; works && !writer.files.empty(); ) {
         for (;;) {
@@ -199,6 +210,18 @@ static void write_files() { // the thread
     writer.running = false;
 }
 
+#ifdef __EMSCRIPTEN__
+static constexpr bool has_thread = false; // a page has the one that runs. it writes a second later
+static void start_writing() { emscripten_set_timeout([](void*) { saved::write_now(); }, 1000.0, nullptr); }
+#else
+static constexpr bool has_thread = true;
+static void start_writing() {
+    if (writer.thread.joinable())
+        writer.thread.join();
+    writer.thread = std::thread(write_files);
+}
+#endif
+
 void mira::saved::set(e_file file, std::string_view name, const std::string* value) {
     t_file& in = read(file);
     if (value)
@@ -219,12 +242,9 @@ void mira::saved::set(e_file file, std::string_view name, const std::string* val
     const std::string name_of_app = platform::name_of_app().empty() ? platform::id_of_app() : platform::name_of_app();
     changes.about = (file == settings ? "# what's set in " + name_of_app : "# where " + name_of_app + " has its windows") + ". it can be changed here while that isn't running\n";
     changes.values.insert_or_assign(std::string(name), value ? std::optional(*value) : std::nullopt);
-    if (writer.running)
+    if (std::exchange(writer.running, true))
         return;
-    if (writer.thread.joinable())
-        writer.thread.join();
-    writer.running = true;
-    writer.thread = std::thread(write_files);
+    start_writing();
     platform::at_end(write_now);
 }
 
@@ -233,7 +253,7 @@ void mira::saved::write_now() {
     {
         const std::lock_guard lock(writer.guard);
         writer.ends = true;
-        again = !writer.running;
+        again = !writer.running || !has_thread;
     }
     writer.ends_now.notify_all();
     if (writer.thread.joinable())
