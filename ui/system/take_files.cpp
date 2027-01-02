@@ -151,8 +151,9 @@ static void begin_frame() { // at the first one in it
     if (pasting) // no widget had the keyboard and took it
         if (const auto place = std::find_if(places.begin(), places.end(), [](const t_place& one) { return one.anywhere; }); place != places.end())
             paste(*place);
-    const bool control = input::key_down(keys::control) && !input::key_down(keys::alt), shift = input::key_down(keys::shift);
-    pasting = !core::typing() && ((control && input::key_pressed('V', false)) || (shift && input::key_pressed(keys::insert, false)));
+    pasting = !core::typing() && std::any_of(input::typed().begin(), input::typed().end(), [](const input::t_typed& one) { // ctrl may be up again by now
+        return ((one.key == 'V' && one.control && !one.alt) || (one.key == keys::insert && one.shift)) && input::key_pressed(one.key, false);
+    });
     if (pasting)
         ui::animate();
 }

@@ -457,6 +457,14 @@ static void given_files() {
     app.click("Cancel");
     app.paste({ { note } });
     check(took() == "window: note \xC3\xBC.txt", "the window takes it from wherever the keyboard is");
+    app.use([] {
+        input::add_key(keys::control, true);
+        for (const bool down : { true, false })
+            input::add_key('V', down);
+        input::add_key(keys::control, false);
+    });
+    app.settle();
+    check(took() == "window: note \xC3\xBC.txt", "also when ctrl is up again before the next frame");
     app.click("Plain");
     plain.clear();
     app.paste({ { note } });
